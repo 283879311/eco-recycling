@@ -13,7 +13,9 @@
 
 但有三条边界条件，会把风险定级从「权限绕过」下调为「数据一致性缺口」。三条都有代码或数据证据，逐条列在第二节。
 
-**修订结论**：P1-01 不能按原 B-1 开工。新版设计见第四节，从 2 个拦截点扩为 3 层约束。
+**修订结论**：P1-01 不能按原 B-1 开工。新版设计见第四节，从 2 个拦截点扩为**四层约束**。
+
+> **v2 补充（本版核心修正）**：v1 的 L2 仍不够。`SysUserUpdateReq.Generate()` 无条件执行 `model.RoleId = s.RoleId`，所以即使账号类型不变，管理员仍可改**现有员工**的角色。修复必须包含「目标记录类型检查」，而不能只检查「类型是否被改变」。详见 4.1 L2。v1 的「四条路径全封」结论**作废**。
 
 ---
 
@@ -37,7 +39,7 @@
 `backend/app/admin/service/sys_user.go`
 
 - `Insert`（`:92-124`）：只做「用户名重复」检查 → `c.Generate(&data)` → `Create`。**无角色校验、无类型校验、无编号生成、无站点绑定。**
-- `Update`（`:125-157`）：`First` + `Permission` 范围 → `Generate` → `Updates`。**只保护「改自己」**（`:141-145` 当 `model.UserId == callerId` 时回填 roleId/deptId/status），**改别人不保护 `user_type` 与 `role_id`**。
+- `Update`（`:125-157`）：`First` + `Permission` 范围 → `Generate` → `Updates`。**只保护「改自己」**（`:141-145` 当 `model.UserId == callerId` 时回填 roleId/deptId/status）；改别人时**不校验目标记录类型**，`user_type` 与 `role_id` 均可写（API 层的 `EnforceRoleFor` 对 admin 直接放行，见 2.6）。
 - 全文件 `grep "biz\|Staff\|lockAssignableRole"` → **零命中**。admin 层与 biz 层不存在任何调用关系。
 
 ### 2.3 边界条件一：只有超级管理员可达（定级依据）
@@ -87,7 +89,11 @@ if v["rolekey"] == "admin" {
 
 ### 2.6 原报告未覆盖的第二个入口：Update 转类型
 
-质疑只点了 Insert，实际上 `Update` 更隐蔽：`SysUserUpdateReq.UserType != 0` 就写入，且改别人时**没有任何保护**。可把一个 `recycler` 直接改成 `station_chief`，同时改 `role_id`，全程绕过 `lockAssignableRole` 的角色状态复核。
+质疑只点了 Insert，实际上 `Update` 更隐蔽：`SysUserUpdateReq.UserType != 0` 就写入；**`Generate` 里的 `model.RoleId = s.RoleId` 则是无条件执行**，与类型是否改变无关。
+
+API 层对「改别人」确有一道 `EnforceRoleFor`（`apis/sys_user.go:164`），但该函数在 `permission.go:82` 对 `rolekey == "admin"` 直接返回 true——所以**对超级管理员等同不存在**。再叠加 `/api/v1/sys-user` PUT 本身在 `CasbinExclude` 表内，这条路对 admin 全程无角色校验。
+
+结果：可把一个 `recycler` 直接改成 `station_chief` 并换 `role_id`，全程绕过 `lockAssignableRole` 的角色状态复核。**这是 v1 遗漏、v2 修正的核心缺口。**
 
 这一条必须与 Insert 一并封，否则只封创建等于没封。
 
@@ -107,7 +113,7 @@ if v["rolekey"] == "admin" {
 
 ## 四、修订后的 P1-01 设计
 
-### 4.1 三层约束（取代原「2 个拦截点」）
+### 4.1 四层约束（取代原「2 个拦截点」）
 
 **L1 · DTO/Service 层：`/sys-user` 只创建系统用户**
 
@@ -120,35 +126,87 @@ if c.UserType != 0 && c.UserType != models.UserTypeSystem {
 c.UserType = models.UserTypeSystem
 ```
 
-**L2 · Service 层：`/sys-user` 禁止改变账号类型**
+**L2 · Service 层：目标记录必须是系统用户，否则只允许本人操作**
+
+> **本节为二次修订。** 初版 L2 只校验「账号类型是否被改变」，漏掉了「**目标记录本身是员工**」的情形，因此并未封住员工角色变更。原「四条路径全封」的结论**作废**。
 
 ```go
-// Update()：只禁止"改变"，回传原值放行，避免误伤
+// Update()：读目标记录之后、Generate 之前
+if model.UserType != models.UserTypeSystem {
+    // 员工记录不能由管理员经本接口维护：
+    // 角色、站点、启用状态一律走 biz-staff（那里有 lockAssignableRole）
+    if model.UserId != callerId {
+        return errors.New("员工账号请在「员工管理」中维护")
+    }
+    // 本人改自己（个人中心）：敏感字段一律钉死为库中原值
+    c.RoleId = model.RoleId
+    c.UserType = model.UserType
+    c.DeptId = model.DeptId
+    c.Status = model.Status
+}
 if c.UserType != 0 && c.UserType != model.UserType {
     return errors.New("不允许修改账号类型，公司员工请走员工管理")
 }
-// Updates 时显式 Omit("user_type")，双保险
 ```
 
-选择「改变才拒」而非「一律拒 0」，是因为前端编辑表单目前不传该字段（实测），若以后改成回传原值也不会误伤。
+**为什么必须做「目标记录类型检查」，而不是只做「变更检查」：**
 
-**L3 · 入口收敛：`/sys-user` 的 `role_id` 不额外限制（刻意不做）**
+`SysUserUpdateReq.Generate()` 里 `model.RoleId = s.RoleId` 是**无条件执行**的。员工记录经本接口更新时，只要请求带 `userType`（或干脆不带，因为类型没变所以校验通过），`roleId` 照写。仅靠 `Omit("user_type")` 与类型变更校验，员工角色仍可被改。
 
-不限制 `role_id` 的理由：`user_type`（人的归属）与 `is_staff`（角色能否作员工角色）是两个正交维度，二者组合的语义在现有设计里**没有定义**。`station_admin` 是 `is_staff=1` 但 `need_station=0`，若按 `is_staff` 拦会误伤；若按 `role_key` 白名单拦，等于又引入新的硬编码，与「角色解耦」方向相悖。
+这条路径的现实可达性已逐环验证：
 
-只约束 `user_type` 已能切断「从用户接口造员工」这条路径——因为员工列表、派单、审核全部以 `user_type=2` 为入口条件。
+| 环节 | 事实 | 位置 |
+|---|---|---|
+| 路由跳过 Casbin | `/api/v1/sys-user` PUT **在排除表内** | `middleware/settings.go` 末条 |
+| 中间件特例 | `rolekey == "admin"` 直接放行，连排除判断都不到 | `permission.go:25` |
+| API 层改别人 | `req.UserId != callerId` 时调 `EnforceRoleFor` | `apis/sys_user.go:164` |
+| 该函数也放行 admin | `if v["rolekey"] == "admin" { return true }` | `permission.go:82` |
+| Service 层无校验 | `Generate` 无条件 `model.RoleId = s.RoleId` | `dto/sys_user.go:165` |
 
-**L1/L2 之后，`station_chief` 的 B-1/B-2 决策才真正覆盖全部路径。**
+**结论：超级管理员可通过 `PUT /sys-user` 修改任意 `user_type=2` 员工的 `roleId`，全程不经过 `lockAssignableRole`。** 这是实际可达的路径，不是理论推演。
 
-### 4.2 若选 B-1，仍保留原两处拦截
+**关于「改自己」不能一刀切拒掉：** `web/src/views/profile/userInfo.vue:73` 的个人中心编辑正是走 `PUT /sys-user`，且提交整个 `userForm` 对象。若对员工一律拒绝，员工将无法修改自己的昵称与电话——属真实误伤。因此设计为「非本人 → 拒；本人 → 允许但钉死敏感字段」。现有代码已有 `RoleId/DeptId/Status` 回填（`:141-145`），只需补 `UserType`。
+
+**L3 · `Updates` 显式 Omit 敏感列（额外防线，不替代 L2）**
+
+```go
+update := e.Orm.Model(&model).Where("user_id = ?", &model.UserId).
+    Omit("password", "salt", "user_type").Updates(&model)
+```
+
+Omit 只防「意外写入」，防不住「有意指定角色」——因为角色走的是 `model.RoleId` 主字段，不在 Omit 列表。所以它只是第二道保险，**不能当作 L2 的替代**。
+
+**修订后的路径覆盖矩阵（六条）**
+
+| # | 路径 | 封堵点 |
+|---|---|---|
+| 1 | `/sys-user` 创建 `user_type=2` | L1 拒 |
+| 2 | `/sys-user` 把系统用户改成员工 | L2 类型变更拒 |
+| 3 | `/sys-user` 改**员工**的 `roleId`（管理员） | **L2 目标类型检查拒（本次补充）** |
+| 4 | `/sys-user` 改员工的类型/状态/部门 | L2 目标类型检查拒 |
+| 5 | `/sys-user` 本人改自己（个人中心） | L2 钉死敏感字段，角色不变 |
+| 6 | `/biz-staff` 任意角色变更 | `lockAssignableRole`（原有） |
+
+**L1+L2+L3 之后，`station_chief` 的「阻止新分配」才真正覆盖全部路径。**
+
+### 4.2 `station_chief`：阻止新分配，保留角色定义
+
+**不做 B-2（置 `status=1`），也不做 B-3（补策略）。** 理由：
+
+- B-2 只是让 `lockAssignableRole` 拒绝分配，但 `/sys-user` 不查角色状态；且 `driver/apis/base.go:90/99` 按 `role_key` 判断、**不看 `status`**——禁用后建出的站长在小程序端照样可用。所以「置为禁用」不能宣称安全。
+- B-3 需要先有权限矩阵，否则是凭猜测授权。
+
+选定做法：**保留角色定义（`status` 维持 2），阻止新分配**，两处拦截：
 
 ```
 app/biz/service/staff_service.go
-  :155  RoleOptions 查询       → 排除 station_chief（带注释：策略未就绪，临时闸门）
+  :155  RoleOptions 查询       → 排除 station_chief（带注释：权限矩阵未确认，暂不开放分配）
   :71   lockAssignableRole     → 复核分支拒绝 station_chief
 ```
 
-即：**L1 + L2（堵 `/sys-user`）+ B-1 两处（堵 `biz-staff`）= 四条路径全封**。
+配合 L1/L2 封住 `/sys-user`，共六条路径（见 4.1 矩阵）全部收敛。
+
+**遗留待查（不在本批代码修改内）：** 已有的 `user_type=2`、`role_id=3` 账号在小程序端的授权行为需单独审查。当前存量 **0 个站长账号**，所以本批无迁移成本，但该项须写入 P1-01 关闭证据的核查清单。
 
 ### 4.3 不建议的做法
 
@@ -168,8 +226,14 @@ app/biz/service/staff_service.go
 | T1-9 | `PUT /sys-user` 把 `user_type=1` 账号改为 `2` + 换员工角色 | **400**，类型与角色均不变 | 质疑未覆盖的入口 |
 | T1-10 | `PUT /sys-user` 改自己的角色 | 角色不变（现有保护回归） | 已有逻辑，防回退 |
 | T1-11 | 正常改昵称/手机号（不传 `userType`） | 200，`user_type` 与原角色不变 | 防误伤 |
+| **T1-12** | **admin 改现有 `user_type=2` 员工的 `roleId`，请求不传 `userType`** | **拒绝**（400），`role_id` 不变 | **本次补充：类型没变，旧 L2 会放行** |
+| **T1-13** | **admin 改现有员工的 `roleId`，同时传 `userType=2`（类型未变）** | **拒绝**，`role_id` 不变 | 同上，换个写法再打一次 |
+| **T1-14** | **员工本人经个人中心改昵称/电话** | 200，`role_id`/`user_type`/`status` 均不变 | 防误伤，必须验证 |
+| **T1-15** | admin 改**系统用户**的 `roleId`（`user_type=1`） | 200，角色生效 | 保留合法能力，防过度收紧 |
 
-**T1-6 与 T1-9 必须用手工构造的 HTTP 请求**，不能走页面——否则只验证了前端有没有藏字段。
+**T1-12 / T1-13 是本轮发现的缺口，必须在修复前先跑出「成功改掉角色」的红，再验证修复后变绿。** 这是 P1-01 的缺陷复现证据。
+
+**T1-6 / T1-12 / T1-13 必须用手工构造的 HTTP 请求**，不能走页面——否则只验证了前端有没有藏字段。
 
 ### 存量数据核查（新增，必做）
 
@@ -182,6 +246,33 @@ WHERE user_type = 2 AND (staff_no IS NULL OR staff_no = '');
 ```
 
 预期 0 行（当前 `sys_user` 仅 2 行：admin + 1 个 recycler）。若有行，需单独决定回填编号还是转类型，**不并入代码修复批次**。
+
+**修复完成后必须重新执行一次，不能用修复前的快照当修复结果。** 同时复跑：
+
+```sql
+-- 确认没有员工被改到未开放角色
+SELECT user_id, username, role_id FROM sys_user
+WHERE user_type = 2 AND deleted_at = 0 AND role_id = 3;
+```
+
+---
+
+## 五之二、P1-01 关闭标准
+
+| # | 测试 | 预期 |
+|---|---|---|
+| 1 | `/sys-user` 创建 `user_type=1` | 正常 |
+| 2 | `/sys-user` 创建 `user_type=2` | 拒绝 |
+| 3 | `/sys-user` 将系统用户改为员工 | 拒绝 |
+| 4 | `/sys-user` 更新现有员工角色 | **拒绝** |
+| 5 | `/sys-user` 正常更新系统用户角色 | 正常 |
+| 6 | `/biz-staff` 创建员工并分配允许角色 | 正常 |
+| 7 | `/biz-staff` 分配 `station_chief` | 拒绝（按产品决策） |
+| 8 | `/biz-staff` 修改员工角色 | 经过角色锁 |
+| 9 | 非超级管理员调用 `/sys-user` | 仍然拒绝 |
+| 10 | 员工本人经个人中心改资料 | 正常，角色/类型不变 |
+
+第 9 条是回归项：`/sys-user` PUT 在 Casbin 排除表内，非 admin 改别人靠 `EnforceRoleFor` 的 `e.Enforce` 拦住（零策略 → false）。修复不得把这条排除项一并移除，否则非 admin 会失去「改自己」的能力。
 
 ---
 
@@ -211,17 +302,27 @@ WHERE user_type = 2 AND (staff_no IS NULL OR staff_no = '');
 
 ---
 
-## 八、待决策
+## 八、决策状态
 
-| # | 决策点 | 选项 | 建议 |
+| # | 决策点 | 状态 | 结论 |
 |---|---|---|---|
-| 1 | `/sys-user` 怎么封 | **L1+L2 拒绝（推荐）** / 仅静默钉死类型 / 不封只记录 | L1+L2，400 明确拒绝 |
-| 2 | `station_chief` 去留 | B-1 代码闸门 / B-2 置 status=1 / B-3 补策略 | B-2（零代码、可逆、当前 0 账号），但须知 B-2 不影响小程序端可用性 |
-| 3 | 两项是否同批 | P1-01 含 `/sys-user` 一起做 / 拆两批 | **同批**。不封 `/sys-user`，B-1 就是假闭环 |
-| 4 | 存量残缺员工 | 先查再定 | 先执行第五节的核查 SQL |
+| 1 | `/sys-user` 怎么封 | **已定** | L1+L2（含目标记录类型检查）+ L3 Omit 作额外防线；400 明确拒绝，不静默 |
+| 2 | `station_chief` 去留 | **已定** | **阻止新分配，保留角色定义**（不置 `status=1`、不补策略）。见 4.2 |
+| 3 | 是否同批 | **已定** | 同批。创建、更新、角色分配必须一起封闭 |
+| 4 | 存量残缺员工 | **已查** | 0 行；修复后须重新核对，不得复用修复前快照 |
+| 5 | 代码修改授权 | **未授权** | 方案冻结后才可申请 |
 
 ---
 
-## 九、本文件未做的事
+## 九、修订记录
+
+| 版本 | 变更 | 原因 |
+|---|---|---|
+| v1（23:45） | L1+L2+L3 三层约束，结论「四条路径全封」 | 初版 |
+| **v2（本版）** | **L2 增加「目标记录必须是系统用户，否则仅限本人」检查**；新增 L2b 钉死敏感字段；结论改为「六条路径」；补 T1-12～T1-15、关闭标准 10 条 | **v1 的 L2 只校验类型是否被改变，未校验目标记录本身是员工。`Generate` 无条件写 `model.RoleId`，管理员改现有员工角色可绕过 `lockAssignableRole`。v1「四条路径全封」的结论作废** |
+
+---
+
+## 十、本文件未做的事
 
 未改代码、未改数据库、未建分支、未 push、未重启服务。`main` 仍是 `2f4efb0`，工作区 0 改动。所有结论来自只读 grep/sed 与只读 SQL。
