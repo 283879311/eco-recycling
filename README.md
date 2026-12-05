@@ -13,9 +13,10 @@
 | [`reports/2026-12-05-p1-baseline.md`](reports/2026-12-05-p1-baseline.md) | 批次 0 · P1 修复前基线 | 坐标偏移表、三项 P1 的逐文件修复设计、测试矩阵 |
 | [`reports/2026-12-05-p1-01-entry-review.md`](reports/2026-12-05-p1-01-entry-review.md) | P1-01 入口复核与方案修订 v2（冻结） | 核实外部审查质疑、补出第二个未覆盖入口、重新定级、三层约束设计 |
 | [`reports/2026-12-05-p1-01-entry-review-v3.md`](reports/2026-12-05-p1-01-entry-review-v3.md) | P1-01 方案 v3 | 范围追加角色绑定约束（`is_staff`）、DTO 字段存在性核查、存量核查 0 行、新增 T1-16~T1-20、新增待裁定 D-5 |
-| [`reports/2026-12-05-p1-01-entry-review-v4.md`](reports/2026-12-05-p1-01-entry-review-v4.md) | P1-01 方案 v4（当前候选） | D-5 纳入同批：占用即禁改 `is_staff`、统一锁序与读视图规则、`IsStaff *int`、补 `SysUser.Insert` 事务缺口、T1-21~T1-28 |
+| [`reports/2026-12-05-p1-01-entry-review-v4.md`](reports/2026-12-05-p1-01-entry-review-v4.md) | P1-01 方案 v4 | D-5 纳入同批：占用即禁改 `is_staff`、统一锁序与读视图规则、`IsStaff *int`、补 `SysUser.Insert` 事务缺口、T1-21~T1-28 |
+| [`reports/2026-12-05-p1-01-entry-review-v5.md`](reports/2026-12-05-p1-01-entry-review-v5.md) | P1-01 方案 v5（当前候选） | 实施前锁矩阵（五条写入口实测）、锁序实证（全仓无用户行锁）、`IsStaff` 三态、T1-26 事务屏障规格、v4 行号勘误 |
 
-五份是**递进**关系：问题清单 → 修复设计 → 入口复核（v2）→ 范围扩展与核查（v3）→ 角色属性保护（v4）。P1 全部关闭后统一替换为「已修复」版本。
+六份是**递进**关系：问题清单 → 修复设计 → 入口复核（v2）→ 范围扩展与核查（v3）→ 角色属性保护（v4）→ 实施前锁矩阵（v5）。P1 全部关闭后统一替换为「已修复」版本。
 
 ## 维护规则
 
