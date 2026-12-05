@@ -1,6 +1,6 @@
 # 审查报告分支（audit）
 
-本分支**只存放代码审查与修复设计文档**，不含源代码。
+本分支**只存放代码审查与修复设计文档**，不含源码树；`artifacts/` 仅放审查用的补丁与记录打包。
 
 - **代码主体**：[`main` 分支](https://github.com/283879311/eco-recycling)
 - **审查基线**：`2f4efb03a71034a179d8211f91044aea4fcbe9a6`
@@ -16,8 +16,10 @@
 | [`reports/2026-12-05-p1-01-entry-review-v4.md`](reports/2026-12-05-p1-01-entry-review-v4.md) | P1-01 方案 v4 | D-5 纳入同批：占用即禁改 `is_staff`、统一锁序与读视图规则、`IsStaff *int`、补 `SysUser.Insert` 事务缺口、T1-21~T1-28 |
 | [`reports/2026-12-05-p1-01-entry-review-v5.md`](reports/2026-12-05-p1-01-entry-review-v5.md) | P1-01 方案 v5（当前候选） | 实施前锁矩阵（五条写入口实测）、锁序实证（全仓无用户行锁）、`IsStaff` 三态、T1-26 事务屏障规格、v4 行号勘误 |
 | [`reports/2026-12-06-p1-01-red-round.md`](reports/2026-12-06-p1-01-red-round.md) | P1-01 红轮证据 | 修复前 `2f4efb0` 运行时复现 T1-16/17/18/21/22，含线上二进制落后基线的偏差记录、新发现 N-1（`staff_no` 空串唯一索引）、数据恢复核对 |
+| [`reports/2026-12-06-p1-01-implementation-review-blocked.md`](reports/2026-12-06-p1-01-implementation-review-blocked.md) | P1-01 首版实施交付（第三方） | 首版补丁与审查记录，结论 `REVIEW_BLOCKED`；补丁与实施记录打包在 `artifacts/` |
+| [`reports/2026-12-06-p1-01-host-verification.md`](reports/2026-12-06-p1-01-host-verification.md) | P1-01 首版补丁主机核验（本轮） | 校验链、真实 MySQL 编译与 6 条集成测试（替换 `NOT_COVERED`）、B-01/B-02 复核、新增 N-2/N-3 |
 
-七份是**递进**关系：问题清单 → 修复设计 → 入口复核（v2）→ 范围扩展与核查（v3）→ 角色属性保护（v4）→ 实施前锁矩阵（v5）→ 红轮证据。P1 全部关闭后统一替换为「已修复」版本。
+九份是**递进**关系：问题清单 → 修复设计 → 入口复核（v2）→ 范围扩展与核查（v3）→ 角色属性保护（v4）→ 实施前锁矩阵（v5）→ 红轮证据 → 首版实施 → 主机核验。P1 全部关闭后统一替换为「已修复」版本。
 
 ## 维护规则
 
