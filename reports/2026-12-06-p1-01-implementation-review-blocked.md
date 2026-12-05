@@ -73,3 +73,12 @@
 - 并发证据仍须按冻结要求现读隔离级别、记录事务时序和 SQL；无权限读取的 data_locks 仍标记 NOT_COVERED，不以替代证据宣称等价。
 
 修订版必须从基线 2f4efb0 重新生成，并重新计算 ZIP、补丁和报告的哈希。
+
+## 6. GitHub 审阅入口
+
+- 本审阅记录：reports/2026-12-06-p1-01-implementation-review-blocked.md
+- 审阅材料包：artifacts/p1-01-review-artifacts.tar.gz（包含首版 patch 与修订后的实施记录）
+- 材料包 SHA-256：5dedab671daae6c667fef9f9ec872eac3903f7e6f348a9ed6b374dc12f51c278
+- Git blob SHA：0ed246526bd5657b27302edc1f23d5d646798dad
+
+材料包二进制已按 Base64 写入 Git blob，并以本地 git hash-object 与 GitHub 返回的 blob SHA 比对一致。修改后源码 ZIP 未包含在材料包中；其 SHA-256 在第 1 节列明。
