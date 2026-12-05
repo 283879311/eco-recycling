@@ -1,0 +1,50 @@
+<view class="page">
+  <!-- 搜索栏吸顶：列表长了往下翻，搜索框仍可随时改词 -->
+  <view class="search-bar">
+    <input
+      class="search-input"
+      placeholder="搜索小区名、路名或地标"
+      placeholder-class="search-ph"
+      value="{{keyword}}"
+      confirm-type="search"
+      bindinput="onKeywordInput"
+      bindconfirm="onConfirmSearch"
+    />
+    <text class="search-clear" wx:if="{{keyword}}" bindtap="clearKeyword">清除</text>
+  </view>
+
+  <view class="card">
+    <view class="kv"><text class="k">当前位置</text><text class="v">{{originText || '未解析出地址'}}</text></view>
+    <text class="hint">列表按距离由近到远排列。选中后会用该地址自身的坐标记录，比 GPS 更准。</text>
+  </view>
+
+  <view class="card">
+    <view class="row-between">
+      <text class="sec-title">{{keyword ? '搜索结果' : '附近地址'}}</text>
+      <text class="count" wx:if="{{!loading && list.length}}">{{list.length}} 条</text>
+    </view>
+
+    <text class="hint" wx:if="{{loading}}">正在搜索附近地址…</text>
+    <block wx:elif="{{error}}">
+      <text class="hint err">{{error}}</text>
+      <button class="ghost-btn" style="margin-top:16rpx" bindtap="retry">重试</button>
+    </block>
+    <text class="hint" wx:elif="{{!list.length}}">{{emptyHint}}</text>
+
+    <view
+      class="place-row"
+      wx:for="{{list}}"
+      wx:key="key"
+      data-index="{{index}}"
+      bindtap="pick"
+    >
+      <view class="place-main">
+        <text class="place-name ellipsis">{{item.name}}</text>
+        <text class="place-addr ellipsis" wx:if="{{item.showAddress}}">{{item.address}}</text>
+      </view>
+      <text class="place-dist">{{item.distanceText}}</text>
+    </view>
+  </view>
+
+  <text class="hint footer-tip">找不到？返回后可以重新定位，或直接提交——位置不对不影响记录，后台会按员工归属站点兜底。</text>
+</view>

@@ -1,0 +1,80 @@
+<view class="page">
+  <!-- 筛选：状态 + 时间。都给「全部」兜底，避免一进来就是空列表 -->
+  <view class="filter-row">
+    <text
+      class="chip {{statusIdx === index ? 'on' : ''}}"
+      wx:for="{{statusList}}"
+      wx:key="label"
+      data-idx="{{index}}"
+      bindtap="pickStatus"
+    >{{item.label}}</text>
+  </view>
+  <view class="filter-row">
+    <text
+      class="chip chip-sm {{rangeIdx === index ? 'on' : ''}}"
+      wx:for="{{rangeList}}"
+      wx:key="label"
+      data-idx="{{index}}"
+      bindtap="pickRange"
+    >{{item.label}}</text>
+  </view>
+
+  <view class="total-line" wx:if="{{inited && !errText}}">
+    <text class="hint">共 {{total}} 条</text>
+    <text class="hint" wx:if="{{total}}">点开任意一单可查看作业回溯</text>
+  </view>
+
+  <!-- 单据卡片 -->
+  <view
+    class="o-card"
+    wx:for="{{list}}"
+    wx:key="id"
+    data-id="{{item.id}}"
+    bindtap="openDetail"
+  >
+    <view class="o-head">
+      <text class="o-no">{{item.orderNo}}</text>
+      <text class="tag {{item.statusClass}}">{{item.statusText}}</text>
+    </view>
+
+    <view class="o-line">
+      <text class="o-driver ellipsis">{{item.driverName || '未指派回收员'}}</text>
+      <text class="o-station ellipsis" wx:if="{{item.stationNames}}">{{item.stationNames}}</text>
+      <text class="o-station o-station-empty" wx:else>未绑定站点</text>
+    </view>
+
+    <text class="o-addr ellipsis" wx:if="{{item.addressText}}">{{item.addressText}}</text>
+
+    <view class="o-meta">
+      <text class="o-meta-item">{{item.pointCount}} 个点位</text>
+      <text class="o-dot">·</text>
+      <text class="o-meta-item">{{item.weightText}}</text>
+      <text class="o-dot">·</text>
+      <text class="o-meta-item">{{item.timeText}}</text>
+    </view>
+
+    <view class="o-thumbs" wx:if="{{item.thumbs.length}}">
+      <view class="o-thumb" wx:for="{{item.thumbs}}" wx:for-item="src" wx:key="*this">
+        <image src="{{src}}" mode="aspectFill" lazy-load />
+      </view>
+      <view class="o-thumb o-thumb-more" wx:if="{{item.moreCount}}">
+        <text>+{{item.moreCount}}</text>
+      </view>
+    </view>
+  </view>
+
+  <!-- 空态 / 错误 -->
+  <view class="card empty-card" wx:if="{{errText}}">
+    <text class="card-title">加载失败</text>
+    <text class="hint">{{errText}}</text>
+    <button class="ghost-btn retry-btn" bindtap="retry">重新加载</button>
+  </view>
+  <view class="card empty-card" wx:elif="{{inited && !list.length}}">
+    <text class="card-title">没有符合条件的回收单</text>
+    <text class="hint">换一个状态或时间范围试试；站长账号只显示自己站点范围内的单据。</text>
+  </view>
+
+  <text class="hint more-hint" wx:if="{{loading}}">正在加载…</text>
+  <text class="hint more-hint" wx:elif="{{hasMore}}">上拉加载更多</text>
+  <text class="hint more-hint" wx:elif="{{list.length && list.length >= total}}">已经到底了</text>
+</view>

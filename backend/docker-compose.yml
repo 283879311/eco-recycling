@@ -1,0 +1,20 @@
+services:
+  go-admin-api:
+    container_name: go-admin
+    build: .
+    image: go-admin:latest
+    privileged: true
+    restart: always
+    ports:
+      - 18000:8000
+    stop_grace_period: 30s
+    volumes:
+      - ./config/settings.yml:/config/settings.yml    # ← 关键：挂到正确路径
+      - ./static/:/go-admin-api/static/
+      - ./temp/:/go-admin-api/temp/
+    networks:
+      - myweb
+
+networks:
+  myweb:
+    driver: bridge

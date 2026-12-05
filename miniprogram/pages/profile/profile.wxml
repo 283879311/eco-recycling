@@ -1,0 +1,79 @@
+<view class="page">
+  <!--
+    首次微信登录的补昵称态（?first=1）。
+    微信不会把昵称交给小程序，只能请司机点输入框、在键盘上方选「使用微信昵称」。
+    填完自动保存并继续；不想填可以「先跳过」，跳过记录在本地，之后不再打扰。
+  -->
+  <view wx:if="{{first}}" class="first-tip">
+    <text class="first-tip__title">还差一个昵称</text>
+    <text class="first-tip__body">微信不会把昵称直接给小程序。点下面的输入框，键盘上方会弹出「使用微信昵称」，点一下就好；不想填也可以先跳过，后台会显示你的员工编号。</text>
+  </view>
+
+  <view class="card">
+    <view class="row-between">
+      <text class="card-title">{{first ? '完善资料' : '个人中心'}}</text>
+      <text class="tag {{auditTagClass}}">{{auditText}}</text>
+    </view>
+
+    <!--
+      后台看到的名字未必等于昵称：姓名优先，姓名空才用昵称。
+      直接把结果摊给司机看，省得他填了昵称还来问「后台怎么还是编号」。
+    -->
+    <view class="name-preview">
+      <text class="name-preview__label">后台显示的名字</text>
+      <text class="name-preview__value">{{displayName}}</text>
+    </view>
+
+    <view class="kv">
+      <text class="k">员工编号</text>
+      <text class="v">{{staffNo || '—'}}</text>
+    </view>
+    <view class="kv">
+      <text class="k">姓名</text>
+      <text class="v">{{nickName || '未填写（由管理员维护）'}}</text>
+    </view>
+    <view class="kv">
+      <text class="k">手机号</text>
+      <text class="v">{{phone || '未填写'}}</text>
+    </view>
+    <text class="hint" wx:if="{{auditStatus === 2 && auditRemark}}">驳回原因：{{auditRemark}}</text>
+  </view>
+
+  <view class="card">
+    <text class="card-title">{{first ? '你的昵称' : '用户昵称'}}</text>
+    <text class="hint">
+      {{first ? '点输入框 → 键盘上方选「使用微信昵称」，填入后自动保存并继续。' : '点输入框可以一键使用微信昵称。留空也不影响打卡，后台会显示员工编号。'}}
+    </text>
+    <input
+      class="field nick-field"
+      type="nickname"
+      value="{{wxNickName}}"
+      focus="{{autoFocus}}"
+      placeholder="点击填写昵称"
+      placeholder-class="nick-placeholder"
+      maxlength="32"
+      bindinput="onNickInput"
+      bindblur="onNickBlur"
+    />
+    <view class="btn-row">
+      <button
+        wx:if="{{first}}"
+        class="ghost-btn flex1"
+        disabled="{{saving}}"
+        bindtap="skipFirst"
+      >先跳过</button>
+      <button
+        class="primary-btn flex1"
+        loading="{{saving}}"
+        disabled="{{saving || !dirty || (first && !wxNickName)}}"
+        bindtap="saveNick"
+      >{{first ? '保存并继续' : '保存昵称'}}</button>
+    </view>
+    <text wx:if="{{!first}}" class="hint">姓名由管理员在后台维护，这里改不了；昵称只是让后台认人更方便。</text>
+  </view>
+
+  <view class="footer-row">
+    <button wx:if="{{!first}}" class="text-btn" bindtap="goHome">返回首页</button>
+    <button class="text-btn" bindtap="doLogout">退出登录</button>
+  </view>
+</view>

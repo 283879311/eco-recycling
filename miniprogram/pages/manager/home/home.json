@@ -1,0 +1,6 @@
+{
+  "navigationBarTitleText": "管理台",
+  "navigationBarBackgroundColor": "#04201e",
+  "navigationBarTextStyle": "white",
+  "enablePullDownRefresh": true
+}

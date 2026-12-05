@@ -1,0 +1,32 @@
+<view class="page">
+  <view class="card audit-card">
+    <view class="badge {{status === 0 ? 'pending' : 'rejected'}}">{{statusText}}</view>
+
+    <text class="audit-title">
+      {{status === 0 ? '账号正在审核中' : '审核未通过'}}
+    </text>
+
+    <text class="hint">
+      {{status === 0
+        ? '不用再填写任何资料，站点管理员审核通过后即可接单，通常在一个工作日内处理。'
+        : '请按下面的说明联系站点管理员，处理后会重新审核。'}}
+    </text>
+
+    <!-- 注册不收集姓名，这个编号就是本人在后台的唯一标识，报给管理员即可 -->
+    <view class="staffno-box" wx:if="{{staffNo}}">
+      <text class="staffno-k">您的员工编号</text>
+      <text class="staffno-v">{{staffNo}}</text>
+      <text class="staffno-hint">管理员审核时需要它，报给管理员即可</text>
+    </view>
+
+    <view class="remark-box" wx:if="{{status === 2 && remark}}">
+      <text class="remark-k">驳回原因</text>
+      <text class="remark-v">{{remark}}</text>
+    </view>
+
+    <view class="btn-row">
+      <button class="primary-btn flex1" loading="{{checking}}" bindtap="refresh">刷新状态</button>
+      <button class="ghost-btn flex1" bindtap="doLogout">退出登录</button>
+    </view>
+  </view>
+</view>

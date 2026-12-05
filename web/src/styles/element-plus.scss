@@ -1,0 +1,197 @@
+// ══════════════════════════════════════════════════════════════════
+//  Element Plus adjustments
+//
+//  Colour, radius and elevation are NOT set here -- they come from the design
+//  tokens in styles/tokens.css, which drive Element Plus through its own CSS
+//  variables. This file is only for the handful of structural tweaks that no
+//  variable expresses: density, type scale and a few borders element-plus
+//  draws that this layout does not want.
+//
+//  No `!important` anywhere. This stylesheet loads after element-plus's own,
+//  so equal specificity already wins. If a rule seems to need !important, the
+//  usual cause is that it belongs in tokens.css as a variable instead.
+//
+//  It replaced 18KB of hard-coded colour overrides carrying 105 !important
+//  declarations; keep it that way.
+// ══════════════════════════════════════════════════════════════════
+
+// ── Card ──────────────────────────────────────────────────────────
+.el-card {
+  border-color: var(--ga-border-light);
+
+  // No hover elevation: on a table page every card lifting under the cursor
+  // turns the whole screen into a relief map.
+  .el-card__header {
+    padding: 14px 16px;
+    min-height: unset;
+    font-size: 14px;
+    font-weight: 600;
+  }
+
+  .el-card__body {
+    padding: 16px;
+  }
+}
+
+// ── Button ────────────────────────────────────────────────────────
+.el-button {
+  font-weight: 400;
+
+  &--small {
+    padding: 5px 11px;
+  }
+}
+
+// ── Table ─────────────────────────────────────────────────────────
+.el-table {
+  border-radius: var(--ga-radius-lg);
+  overflow: hidden;
+  font-size: 13px;
+  border: 1px solid var(--ga-border-light);
+
+  // element-plus paints a 1px pseudo-element border on the wrapper; the card
+  // around the table already provides that edge.
+  &::before,
+  &::after {
+    display: none;
+  }
+
+  th.el-table__cell {
+    font-weight: 600;
+    font-size: 13px;
+    padding: 10px 0;
+    background: var(--ga-bg-subtle);
+    border-bottom: 1px solid var(--ga-border-light);
+
+    // The nowrap has to sit on .cell, not on the th: .cell is what holds the
+    // label and the sort caret, and it does not inherit through. With it on the
+    // th only, a narrow sortable column wrapped its caret under its label and
+    // made the whole header row double height.
+    .cell {
+      white-space: nowrap;
+    }
+  }
+
+  td.el-table__cell {
+    padding: 9px 0;
+    font-size: 13px;
+  }
+
+  .el-table__row:last-child td.el-table__cell {
+    border-bottom: none;
+  }
+}
+
+// ── Form ──────────────────────────────────────────────────────────
+.el-form-item {
+  margin-bottom: 18px;
+
+  &__label {
+    font-weight: 500;
+    font-size: 13px;
+    line-height: 1.5;
+  }
+
+  &__error {
+    font-size: 12px;
+    padding-top: 2px;
+  }
+}
+
+// ── Dialog ────────────────────────────────────────────────────────
+.el-dialog {
+  overflow: hidden;
+
+  &:not(.is-fullscreen) {
+    margin-top: 6vh;
+  }
+
+  .el-dialog__header {
+    padding: 15px 20px;
+    margin-right: 0;
+    border-bottom: 1px solid var(--ga-border-light);
+  }
+
+  .el-dialog__body {
+    padding: 20px;
+  }
+
+  .el-dialog__footer {
+    padding: 12px 20px;
+    border-top: 1px solid var(--ga-border-light);
+  }
+}
+
+// ── Pagination ────────────────────────────────────────────────────
+.el-pagination {
+  font-weight: 400;
+}
+
+// ── Misc layout fixes ─────────────────────────────────────────────
+// Date range inputs collapse without an explicit inline-flex
+.el-range-editor.el-input__inner {
+  display: inline-flex;
+}
+
+.el-range-separator {
+  box-sizing: content-box;
+}
+
+.el-tree-node__content > .el-checkbox {
+  margin-right: 8px;
+}
+
+// Utility classes used by table columns across several pages
+.cell .el-tag {
+  margin-right: 0;
+}
+
+.small-padding .cell {
+  padding-left: 5px;
+  padding-right: 5px;
+}
+
+.fixed-width .el-button--mini {
+  padding: 7px 10px;
+  width: 60px;
+}
+
+.status-col .cell {
+  padding: 0 10px;
+  text-align: center;
+}
+
+.delete-popconfirm {
+  margin-left: 10px;
+}
+
+// ── 暗色：主色实底上的文字 ─────────────────────────────────────
+// 暗色把主色提亮到 teal-500（#14b8a6），白字压上去只有 2.3:1 -- 看得见
+// 但读不动。Element Plus 给实底组件默认配白字/白勾/白圆点，这里统一改成
+// near-black，对回 7:1。浅色模式主色是 teal-700，白字 5.4:1，不用动。
+//
+// is-plain / is-text / is-link 必须排除：它们的主色是前景而不是背景，
+// 一起改会让文字和底板同色。
+.dark {
+  .el-button--primary:not(.is-plain):not(.is-text):not(.is-link) {
+    --el-button-text-color: #04211f;
+    --el-button-hover-text-color: #04211f;
+    --el-button-active-text-color: #04211f;
+    --el-button-disabled-text-color: rgba(4, 33, 31, 0.45);
+  }
+
+  // 分页有两种形态：默认是文字高亮，is-background 是实色方块。后者
+  // Element Plus 用了四级选择器，只用 .el-pager li.is-active 会被它压住。
+  .el-pager li.is-active,
+  .el-pagination.is-background .el-pager li.is-active {
+    color: #04211f;
+  }
+
+  .el-checkbox__input.is-checked .el-checkbox__inner::after {
+    border-color: #04211f;
+  }
+
+  .el-radio__input.is-checked .el-radio__inner::after {
+    background-color: #04211f;
+  }
+}

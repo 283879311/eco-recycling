@@ -1,0 +1,78 @@
+<view class="page">
+  <!-- 顶部身份条：一眼看到自己是谁、哪个编号，右侧是切管理台 / 退出 -->
+  <view class="hero">
+    <view class="hero-top">
+      <view class="hero-id">
+        <text class="hero-name">{{displayName}}</text>
+        <text class="hero-meta">{{roleText}}{{me && me.staffNo ? ' · ' + me.staffNo : ''}}</text>
+      </view>
+      <view class="hero-actions">
+        <text class="hero-link" wx:if="{{isManager}}" bindtap="goManager">管理台</text>
+        <text class="hero-link" bindtap="doLogout">退出</text>
+      </view>
+    </view>
+    <text class="hero-title">今日作业</text>
+    <text class="hero-sub">拍照记录 · 装车打卡 · 回场结算</text>
+  </view>
+
+  <!-- 当前趟次 -->
+  <view class="card active-card" wx:if="{{active}}">
+    <view class="row-between">
+      <text class="card-title">进行中趟次</text>
+      <text class="tag tag-active">{{activeStatusText}}</text>
+    </view>
+    <view class="kv"><text class="k">作业单号</text><text class="v">{{active.orderNo}}</text></view>
+    <view class="kv"><text class="k">来源</text><text class="v">{{activeSourceText}}</text></view>
+    <view class="kv"><text class="k">已收现场</text><text class="v">{{active.pointCount}} 处</text></view>
+
+    <!-- 一单多现场：把已记录的现场列出来，司机才知道还差哪些 -->
+    <view class="site-block" wx:if="{{siteList.length}}">
+      <text class="section-title">本趟收运现场</text>
+      <view class="site-item" wx:for="{{siteList}}" wx:key="key">
+        <view class="row-between">
+          <text class="site-seq">第 {{item.seq}} 点位</text>
+          <text class="tag">{{item.modeText}}</text>
+        </view>
+        <text class="site-name ellipsis" wx:if="{{item.stationName}}">{{item.stationName}}</text>
+        <text class="site-addr ellipsis">{{item.address}}</text>
+        <view class="row-between">
+          <text class="hint ellipsis">{{item.goods}}</text>
+          <text class="hint">{{item.photoCount}} 张照片</text>
+        </view>
+      </view>
+      <text class="hint" wx:if="{{siteMore}}">另有 {{siteMore}} 个现场未展开</text>
+    </view>
+    <text class="hint" wx:else>还没有收运现场，点下方按钮开始第一次记录。</text>
+
+    <view class="btn-row">
+      <button class="primary-btn flex1" bindtap="goLoad">{{active.pointCount ? '继续添加收运现场' : '开始收运记录'}}</button>
+      <button class="ghost-btn flex1" bindtap="goSettle">回场结算</button>
+    </view>
+    <text class="hint">回场结算后订单完成；未做结算的订单保持收运中，由后台补录结单。</text>
+  </view>
+
+  <view class="card empty-card" wx:else>
+    <text class="card-title">暂无进行中趟次</text>
+    <text class="hint">可选取派给您的作业单开始，或直接拍照记录（自动生成回收员自建单）</text>
+    <view class="btn-row">
+      <button class="primary-btn flex1" bindtap="goLoad">拍照记录</button>
+      <button class="ghost-btn flex1" bindtap="goHistory">查看历史</button>
+    </view>
+  </view>
+
+  <!-- 待开始作业单 -->
+  <view class="card" wx:if="{{pending.length}}">
+    <view class="row-between"><text class="card-title">待装车作业单</text><text class="hint">点击选单开始</text></view>
+    <view class="order-item" wx:for="{{pending}}" wx:key="id" data-id="{{item.id}}" bindtap="pickOrder">
+      <view class="row-between"><text class="order-no">{{item.orderNo}}</text><text class="tag">{{item.sourceText}}</text></view>
+      <view class="order-address ellipsis">{{item.planAddress || '未填写收运地址'}}</view>
+      <view class="row-between"><text class="hint">{{item.goodsDesc || '无货物描述'}}</text><text class="hint">{{item.appointTimeText}}</text></view>
+    </view>
+  </view>
+
+  <view class="footer-row">
+    <button class="text-btn" bindtap="goHistory">记录历史</button>
+    <button class="text-btn" bindtap="goProfile">个人中心</button>
+    <button class="text-btn" bindtap="doLogout">退出登录</button>
+  </view>
+</view>

@@ -1,0 +1,124 @@
+<view class="page" wx:if="{{detail}}">
+  <!-- 单号 + 状态 -->
+  <view class="t-head">
+    <view class="row-between">
+      <text class="t-no">{{detail.orderNo}}</text>
+      <text class="tag {{detail.statusClass}}">{{detail.statusText}}</text>
+    </view>
+    <view class="t-head-sub">
+      <text class="t-driver">{{detail.driverName || '未指派回收员'}}</text>
+      <text class="t-dot">·</text>
+      <text class="t-time">{{detail.createdText}}</text>
+    </view>
+    <text class="t-readonly">只读视图 · 修改请到后台电脑端操作</text>
+  </view>
+
+  <!-- 单据概要 -->
+  <view class="card">
+    <text class="card-title">单据信息</text>
+    <view class="kv"><text class="k">单据来源</text><text class="v">{{detail.sourceText}}</text></view>
+    <view class="kv" wx:if="{{detail.regionText}}"><text class="k">收运区域</text><text class="v">{{detail.regionText}}</text></view>
+    <view class="kv" wx:if="{{detail.planAddress}}"><text class="k">计划地址</text><text class="v">{{detail.planAddress}}</text></view>
+    <view class="kv"><text class="k">收运点位</text><text class="v">{{detail.pointCount}} 处</text></view>
+    <view class="kv"><text class="k">总重量</text><text class="v strong">{{detail.weightText}}</text></view>
+    <view class="kv" wx:if="{{detail.appointText}}"><text class="k">预约时间</text><text class="v">{{detail.appointText}}</text></view>
+    <view class="kv" wx:if="{{detail.photoTotal}}"><text class="k">现场照片</text><text class="v">{{detail.photoTotal}} 张</text></view>
+    <view class="kv" wx:if="{{detail.remark}}"><text class="k">备注</text><text class="v">{{detail.remark}}</text></view>
+  </view>
+
+  <!-- 收运现场 -->
+  <view class="section-head" wx:if="{{detail.pointCount}}">
+    <text class="card-title no-mb">收运现场</text>
+    <text class="hint">共 {{detail.pointCount}} 个点位</text>
+  </view>
+
+  <view
+    class="card point-card"
+    wx:for="{{detail.points}}"
+    wx:for-item="p"
+    wx:for-index="oi"
+    wx:key="id"
+  >
+    <view class="row-between">
+      <text class="p-seq">第 {{p.seq}} 点位</text>
+      <text class="tag {{p.sourceClass}}">{{p.sourceText}}</text>
+    </view>
+
+    <text class="p-station" wx:if="{{p.stationName}}">{{p.stationName}}</text>
+    <text class="p-addr">{{p.address || '未记录地址'}}</text>
+
+    <view class="p-meta">
+      <text class="hint">{{p.timeText}}</text>
+      <text class="hint" wx:if="{{p.photos.length}}">{{p.photos.length}} 张照片</text>
+    </view>
+
+    <view class="goods-wrap" wx:if="{{p.goods.length}}">
+      <text class="goods-chip" wx:for="{{p.goods}}" wx:for-item="g" wx:for-index="gi" wx:key="*this">{{g}}</text>
+    </view>
+    <text class="hint p-remark" wx:if="{{p.remark}}">{{p.remark}}</text>
+
+    <view class="photo-grid" wx:if="{{p.photos.length}}">
+      <view
+        class="photo"
+        wx:for="{{p.photos}}"
+        wx:for-item="src"
+        wx:for-index="pi"
+        wx:key="*this"
+        data-group="p{{oi}}"
+        data-idx="{{pi}}"
+        bindtap="previewPhoto"
+      >
+        <image src="{{src}}" mode="aspectFill" lazy-load />
+      </view>
+    </view>
+  </view>
+
+  <view class="card empty-card" wx:if="{{!detail.pointCount}}">
+    <text class="card-title">还没有收运现场记录</text>
+    <text class="hint">这单由后台录入，司机尚未打卡；现场明细要等司机在小程序里装车打卡后才有。</text>
+  </view>
+
+  <!-- 回场结算 -->
+  <view class="section-head" wx:if="{{detail.settle}}">
+    <text class="card-title no-mb">回场结算</text>
+    <text class="hint">收运结束</text>
+  </view>
+
+  <view class="card point-card" wx:if="{{detail.settle}}">
+    <view class="row-between">
+      <text class="p-seq">回场 · {{detail.settle.timeText}}</text>
+      <text class="tag {{detail.settle.sourceText === '后台补录' ? 'tag-admin' : 'tag-active'}}">{{detail.settle.sourceText}}</text>
+    </view>
+    <view class="kv"><text class="k">分拣站</text><text class="v">{{detail.settle.stationName || '未记录'}}</text></view>
+    <view class="kv"><text class="k">回场总重</text><text class="v strong">{{detail.settle.weightText}}</text></view>
+    <text class="hint p-remark" wx:if="{{detail.settle.remark}}">{{detail.settle.remark}}</text>
+
+    <view class="photo-grid" wx:if="{{detail.settle.photos.length}}">
+      <view
+        class="photo"
+        wx:for="{{detail.settle.photos}}"
+        wx:for-item="src"
+        wx:for-index="si"
+        wx:key="*this"
+        data-group="settle"
+        data-idx="{{si}}"
+        bindtap="previewPhoto"
+      >
+        <image src="{{src}}" mode="aspectFill" lazy-load />
+      </view>
+    </view>
+  </view>
+
+  <view class="footer-row">
+    <button class="text-btn" bindtap="goList">返回列表</button>
+  </view>
+</view>
+
+<!-- 加载 / 错误 -->
+<view class="page" wx:if="{{!detail}}">
+  <view class="card empty-card">
+    <text class="card-title">{{errText ? '打不开这张单据' : '正在加载…'}}</text>
+    <text class="hint" wx:if="{{errText}}">{{errText}}</text>
+    <button class="ghost-btn retry-btn" wx:if="{{errText}}" bindtap="retry">重新加载</button>
+  </view>
+</view>

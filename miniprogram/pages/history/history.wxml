@@ -1,0 +1,35 @@
+<view class="page">
+  <view class="filter-bar">
+    <button class="filter-btn {{filter === 'all' ? 'on' : ''}}" data-filter="all" bindtap="setFilter">全部</button>
+    <button class="filter-btn {{filter === 'load' ? 'on' : ''}}" data-filter="load" bindtap="setFilter">装车</button>
+    <button class="filter-btn {{filter === 'settle' ? 'on' : ''}}" data-filter="settle" bindtap="setFilter">回场</button>
+  </view>
+
+  <view class="card" wx:for="{{groups}}" wx:for-item="group" wx:key="day">
+    <text class="card-title">{{group.day}}</text>
+    <view class="timeline-item" wx:for="{{group.items}}" wx:for-item="item" wx:key="key">
+      <view class="timeline-dot">
+        <view class="dot"></view>
+        <view class="line"></view>
+      </view>
+      <view class="timeline-body">
+        <view class="row-between">
+          <text class="item-title">{{item.kind === 'load' ? '装车 · 第' + item.pointSeq + '点位' : '回场结算'}}</text>
+          <text class="hint">{{item.time}}</text>
+        </view>
+        <view class="kv"><text class="k">作业单号</text><text class="v">{{item.orderNo}}</text></view>
+        <view class="kv" wx:if="{{item.kind === 'load'}}"><text class="k">记录方式</text><text class="v">{{item.modeLabel}}</text></view>
+        <view class="kv" wx:if="{{item.kind === 'load'}}"><text class="k">货物</text><text class="v ellipsis">{{item.goods}}</text></view>
+        <view class="kv" wx:if="{{item.kind === 'settle'}}"><text class="k">回场站点</text><text class="v">{{item.stationLabel}}</text></view>
+        <view class="kv" wx:if="{{item.kind === 'settle'}}"><text class="k">总重</text><text class="v">{{item.totalWeight}} kg</text></view>
+        <view class="kv"><text class="k">地址</text><text class="v ellipsis">{{item.address}}</text></view>
+        <view class="tag tag-self" wx:if="{{item.selfBuilt}}">回收员自建单</view>
+      </view>
+    </view>
+  </view>
+
+  <view class="card empty-card" wx:if="{{!groups.length && !loading}}">
+    <text class="hint">暂无记录</text>
+  </view>
+  <text class="hint more-hint" wx:if="{{hasMore}}">上拉加载更多</text>
+</view>

@@ -1,0 +1,116 @@
+/* 登录页：深青品牌区 + 上浮登录卡，与后台管理端同一套主视觉 */
+
+.login-page {
+  min-height: 100vh;
+  background: #f4f7f6;
+  display: flex;
+  flex-direction: column;
+}
+
+/* 品牌区：越往下越亮，接住白色登录卡的边 */
+.brand {
+  background: linear-gradient(160deg, #04201e 0%, #0c5a52 58%, #0f766e 100%);
+  padding: 92rpx 44rpx 150rpx;
+  color: #fff;
+}
+.brand-badge {
+  display: inline-block;
+  padding: 6rpx 18rpx;
+  border: 2rpx solid rgba(167, 243, 208, 0.5);
+  border-radius: 999rpx;
+  font-size: 22rpx;
+  color: #a7f3d0;
+  letter-spacing: 2rpx;
+}
+.brand-title {
+  display: block;
+  font-size: 56rpx;
+  font-weight: 700;
+  letter-spacing: 4rpx;
+  margin-top: 30rpx;
+}
+.brand-sub {
+  display: block;
+  font-size: 26rpx;
+  color: rgba(255, 255, 255, 0.78);
+  margin-top: 16rpx;
+}
+.brand-points {
+  display: flex;
+  align-items: center;
+  gap: 14rpx;
+  margin-top: 34rpx;
+}
+.brand-point {
+  font-size: 24rpx;
+  color: rgba(167, 243, 208, 0.92);
+}
+.brand-sep {
+  font-size: 22rpx;
+  color: rgba(255, 255, 255, 0.35);
+}
+
+/* 登录卡：负边距压住品牌区，形成层次 */
+.login-card {
+  position: relative;
+  margin: -96rpx 32rpx 0;
+  background: #fff;
+  border-radius: 28rpx;
+  padding: 12rpx 32rpx 34rpx;
+  box-shadow: 0 16rpx 48rpx rgba(6, 48, 44, 0.12);
+}
+.loading-card {
+  padding: 60rpx 32rpx;
+  text-align: center;
+}
+
+/* 两个登录方式：文字 tab + 底部指示条 */
+.tabs {
+  display: flex;
+  gap: 48rpx;
+  padding: 22rpx 0 12rpx;
+  border-bottom: 2rpx solid #f0f2f1;
+  margin-bottom: 30rpx;
+}
+.tab {
+  font-size: 30rpx;
+  color: #8a9099;
+  padding-bottom: 14rpx;
+  position: relative;
+}
+.tab.on {
+  color: #0f766e;
+  font-weight: 600;
+}
+.tab.on::after {
+  content: '';
+  position: absolute;
+  left: 50%;
+  bottom: -2rpx;
+  transform: translateX(-50%);
+  width: 48rpx;
+  height: 6rpx;
+  border-radius: 999rpx;
+  background: #0f766e;
+}
+
+.login-btn {
+  width: 100%;
+  margin-top: 12rpx;
+  border-radius: 14rpx;
+}
+.login-hint {
+  margin-top: 22rpx;
+  text-align: center;
+}
+
+.login-foot {
+  margin-top: auto;
+  padding: 48rpx 0 56rpx;
+  text-align: center;
+}
+.foot-text {
+  font-size: 22rpx;
+  color: #a6adb6;
+  letter-spacing: 1rpx;
+}

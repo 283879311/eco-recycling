@@ -1,0 +1,68 @@
+/* 选择附近地址：搜索栏吸顶 + 混排列表 */
+
+.search-bar {
+  position: sticky;
+  top: 0;
+  z-index: 10;
+  display: flex;
+  align-items: center;
+  gap: 16rpx;
+  padding: 8rpx 0 20rpx;
+  background: #f4f7f6;
+}
+.search-input {
+  flex: 1;
+  min-width: 0;
+  height: 80rpx;
+  padding: 0 24rpx;
+  background: #fff;
+  border-radius: 999rpx;
+  font-size: 28rpx;
+  box-shadow: 0 2rpx 12rpx rgba(31, 35, 41, 0.05);
+}
+.search-ph { color: #a8adb5; }
+.search-clear {
+  flex-shrink: 0;
+  font-size: 26rpx;
+  color: #0f766e;
+  padding: 12rpx 8rpx;
+}
+
+/* 标题与右侧条数同一行，避免和全局 .section-title 的上下 margin 打架 */
+.sec-title { font-size: 30rpx; font-weight: 600; }
+.count { font-size: 24rpx; color: #8a9099; }
+.err { color: #f53f3f; }
+
+.place-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16rpx;
+  padding: 22rpx 0;
+  border-bottom: 2rpx solid #f2f3f5;
+}
+.place-row:last-child { border-bottom: none; }
+.place-row:active { background: #f6f8f7; }
+
+.place-main { flex: 1; min-width: 0; }
+.place-name {
+  display: block;
+  font-size: 30rpx;
+  color: #1f2329;
+  line-height: 1.4;
+}
+.place-addr {
+  display: block;
+  font-size: 24rpx;
+  color: #8a9099;
+  margin-top: 6rpx;
+}
+.place-dist {
+  flex-shrink: 0;
+  font-size: 26rpx;
+  color: #0f766e;
+  min-width: 110rpx;
+  text-align: right;
+}
+
+.footer-tip { display: block; padding: 0 8rpx 40rpx; }

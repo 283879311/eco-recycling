@@ -1,0 +1,109 @@
+<view class="m-page">
+  <!-- 深青头区：身份 + 数据范围 + 时间切换 -->
+  <view class="m-hero">
+    <view class="m-top">
+      <view class="m-id">
+        <text class="m-name">{{displayName}}</text>
+        <text class="m-role">{{roleText}}</text>
+      </view>
+      <text class="m-logout" bindtap="doLogout">退出</text>
+    </view>
+
+    <view class="m-scope">
+      <text class="m-scope-label">数据范围</text>
+      <text class="m-scope-value">{{scope && scope.allStations ? '全部站点' : scopeText}}</text>
+    </view>
+
+    <view class="range-row">
+      <text class="range-chip {{range === 'today' ? 'on' : ''}}" data-range="today" bindtap="switchRange">今日</text>
+      <text class="range-chip {{range === 'week' ? 'on' : ''}}" data-range="week" bindtap="switchRange">近 7 天</text>
+      <text class="range-chip {{range === 'month' ? 'on' : ''}}" data-range="month" bindtap="switchRange">近 30 天</text>
+    </view>
+  </view>
+
+  <!-- 四个指标 -->
+  <view class="stat-grid">
+    <view class="stat">
+      <text class="stat-num">{{cards.orders}}</text>
+      <text class="stat-label">回收单</text>
+    </view>
+    <view class="stat">
+      <text class="stat-num">{{cards.points}}</text>
+      <text class="stat-label">收运点位</text>
+    </view>
+    <view class="stat">
+      <text class="stat-num">{{weightText}}</text>
+      <text class="stat-label">回场重量</text>
+    </view>
+    <view class="stat">
+      <text class="stat-num">{{cards.pending}}</text>
+      <text class="stat-label">进行中</text>
+    </view>
+  </view>
+
+  <!-- 趋势 -->
+  <view class="card">
+    <view class="row-between">
+      <text class="card-title">回场重量趋势</text>
+      <text class="hint">{{rangeText}}</text>
+    </view>
+    <canvas type="2d" id="trendCanvas" class="chart"></canvas>
+    <text class="hint chart-empty" wx:if="{{!hasTrend}}">这段时间还没有回场结算记录</text>
+  </view>
+
+  <!-- 品类占比 -->
+  <view class="card" wx:if="{{categories.length}}">
+    <text class="card-title">品类占比</text>
+    <view class="cat" wx:for="{{categories}}" wx:key="name">
+      <view class="row-between">
+        <text class="cat-name ellipsis">{{item.name}}</text>
+        <text class="cat-meta">{{item.times}} 次 · {{item.percentText}}</text>
+      </view>
+      <view class="cat-track">
+        <view class="cat-bar" style="width: {{item.percentText}}"></view>
+      </view>
+    </view>
+  </view>
+
+  <!-- 人员排行 -->
+  <view class="card" wx:if="{{ranking.length}}">
+    <view class="row-between">
+      <text class="card-title">回收员排行</text>
+      <text class="hint">按单量</text>
+    </view>
+    <view class="rank" wx:for="{{ranking}}" wx:key="userId">
+      <text class="rank-no {{index < 3 ? 'rank-no-top' : ''}}">{{index + 1}}</text>
+      <text class="rank-name ellipsis">{{item.name}}</text>
+      <text class="rank-meta">{{item.trips}} 单 · {{item.kgText}}</text>
+    </view>
+  </view>
+
+  <!-- 最近回收单：点单进回溯，点「查看全部」进列表 -->
+  <view class="card" wx:if="{{recent.length}}">
+    <view class="row-between head-link" bindtap="goOrders">
+      <text class="card-title">最近回收单</text>
+      <text class="link-text">查看全部 ›</text>
+    </view>
+    <view class="recent" wx:for="{{recent}}" wx:key="id" data-id="{{item.id}}" bindtap="goOrder">
+      <view class="row-between">
+        <text class="recent-no">{{item.orderNo}}</text>
+        <text class="tag {{item.statusClass}}">{{item.statusText}}</text>
+      </view>
+      <view class="row-between recent-sub">
+        <text class="hint">{{item.driverName || '未指派'}} · {{item.pointCount}} 个点位</text>
+        <text class="hint">{{item.timeText}}</text>
+      </view>
+    </view>
+  </view>
+
+  <view class="card empty-card" wx:if="{{!loading && !cards.orders}}">
+    <text class="card-title">这段时间没有数据</text>
+    <text class="hint">换一个时间范围试试；如果是站长账号看到这里，说明你的站点还没有回收单。</text>
+    <button class="ghost-btn empty-btn" bindtap="goOrders">查看全部回收单</button>
+  </view>
+
+  <view class="footer-row">
+    <button class="text-btn" wx:if="{{isChief}}" bindtap="goWorkbench">去收运</button>
+    <button class="text-btn" bindtap="doLogout">退出登录</button>
+  </view>
+</view>

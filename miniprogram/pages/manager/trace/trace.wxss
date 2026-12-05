@@ -1,0 +1,120 @@
+/* 作业回溯：单据头 + 概要 + 现场卡 + 回场卡 */
+
+.page { padding: 20rpx 24rpx 40rpx; }
+
+/* ---- 单据头 ---- */
+.t-head {
+  background: #fff;
+  border-radius: 20rpx;
+  padding: 26rpx;
+  margin-bottom: 24rpx;
+  box-shadow: 0 2rpx 12rpx rgba(31, 35, 41, 0.05);
+  border-left: 8rpx solid #0f766e;
+}
+.t-no {
+  font-size: 34rpx;
+  font-weight: 700;
+  letter-spacing: 0.6rpx;
+}
+.t-head-sub {
+  display: flex;
+  align-items: center;
+  gap: 10rpx;
+  margin-top: 12rpx;
+}
+.t-driver {
+  font-size: 26rpx;
+  color: #1f2329;
+}
+.t-dot {
+  font-size: 24rpx;
+  color: #c9cdd4;
+}
+.t-time {
+  font-size: 24rpx;
+  color: #8a9099;
+}
+.t-readonly {
+  display: block;
+  font-size: 22rpx;
+  color: #8a9099;
+  margin-top: 14rpx;
+}
+
+/* ---- 分节标题 ---- */
+.section-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  padding: 8rpx 4rpx 12rpx;
+}
+.no-mb {
+  margin-bottom: 0;
+}
+
+/* ---- 现场 / 回场卡 ---- */
+.point-card {
+  position: relative;
+}
+.p-seq {
+  font-size: 27rpx;
+  font-weight: 600;
+  color: #0f766e;
+}
+.p-station {
+  display: block;
+  font-size: 30rpx;
+  font-weight: 600;
+  margin-top: 14rpx;
+}
+.p-addr {
+  display: block;
+  font-size: 26rpx;
+  color: #4e535b;
+  line-height: 1.5;
+  margin-top: 8rpx;
+  word-break: break-all;
+}
+.p-meta {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-top: 12rpx;
+}
+.p-remark {
+  margin-top: 12rpx;
+  color: #5a616b;
+}
+
+/* ---- 货物标签 ---- */
+.goods-wrap {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10rpx;
+  margin-top: 16rpx;
+}
+.goods-chip {
+  font-size: 22rpx;
+  color: #0b5c55;
+  background: #e6f4f1;
+  padding: 6rpx 18rpx;
+  border-radius: 8rpx;
+}
+
+.strong {
+  color: #0f766e;
+  font-weight: 600;
+}
+
+.empty-card {
+  margin: 24rpx 0 0;
+  text-align: center;
+}
+.retry-btn {
+  margin-top: 24rpx;
+}
+
+/* 底部只有一个「返回列表」，居中比两端对齐自然 */
+.footer-row {
+  justify-content: center;
+}

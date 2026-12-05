@@ -1,0 +1,79 @@
+/* 审核状态页：状态靠颜色区分，避免只有一个灰字让人分不清卡在哪一步 */
+.audit-card {
+  padding-top: 48rpx;
+  padding-bottom: 40rpx;
+}
+
+.badge {
+  display: inline-block;
+  padding: 8rpx 24rpx;
+  border-radius: 999rpx;
+  font-size: 24rpx;
+  margin-bottom: 24rpx;
+}
+.badge.pending {
+  background: #fff3e8;
+  color: #d46b08;
+}
+.badge.rejected {
+  background: #ffece8;
+  color: #f53f3f;
+}
+
+.audit-title {
+  display: block;
+  font-size: 36rpx;
+  font-weight: 600;
+  margin-bottom: 16rpx;
+}
+
+/* 员工编号：注册不填姓名，这串字符是申请人在后台唯一的身份标记，
+   做成一整块独立区域，让本人一眼看到、能照着念给管理员 */
+.staffno-box {
+  margin-top: 28rpx;
+  padding: 24rpx;
+  background: #f2f6ff;
+  border-radius: 12rpx;
+  border-left: 6rpx solid #3a7afe;
+}
+.staffno-k {
+  display: block;
+  font-size: 24rpx;
+  color: #8a9099;
+  margin-bottom: 8rpx;
+}
+.staffno-v {
+  display: block;
+  font-size: 44rpx;
+  font-weight: 700;
+  letter-spacing: 4rpx;
+  color: #1f2329;
+  font-family: Consolas, Menlo, monospace;
+}
+.staffno-hint {
+  display: block;
+  margin-top: 10rpx;
+  font-size: 24rpx;
+  color: #8a9099;
+}
+
+.remark-box {
+  margin-top: 28rpx;
+  padding: 24rpx;
+  background: #fff7f6;
+  border-radius: 12rpx;
+  border-left: 6rpx solid #f53f3f;
+}
+.remark-k {
+  display: block;
+  font-size: 24rpx;
+  color: #8a9099;
+  margin-bottom: 10rpx;
+}
+.remark-v {
+  display: block;
+  font-size: 28rpx;
+  color: #1f2329;
+  line-height: 1.6;
+  word-break: break-all;
+}

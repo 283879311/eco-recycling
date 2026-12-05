@@ -1,0 +1,17 @@
+[Unit]
+Description=Gaclean API (go-admin backend, 8000, hp 用户级)
+After=network-online.target
+
+[Service]
+Type=simple
+WorkingDirectory=/home/hp/go-admin/backend
+ExecStart=/home/hp/go-admin/backend/go-admin server -c config/settings.yml
+Restart=on-failure
+RestartSec=3
+# 上传目录与日志需可写；gin 上传时会把目录 chmod 成 0750，故这里必须是目录属主 hp
+LimitNOFILE=65535
+StandardOutput=journal
+StandardError=journal
+
+[Install]
+WantedBy=default.target

@@ -1,0 +1,55 @@
+# ============================================================
+# 仓库根 .gitignore  —— 公开仓库，敏感信息一律不入库
+# 规则顺序有意义：先排除，再反排除 example。
+# ============================================================
+
+# ---------- 二进制与备份文件 ----------
+# 15 个 92MB 的 go-admin 历史二进制，以及 160 个 .bak-* 源码/配置副本。
+backend/go-admin*
+backend/main
+backend/checksilent
+*.bak
+*.bak-*
+*.bak[0-9]*
+.bak-*
+*_test_output.txt
+
+# ---------- 构建产物与依赖 ----------
+web/node_modules/
+web/dist/
+backend/temp/
+backend/static/uploadfile/
+*.log
+**/*.log
+
+# ---------- 配置文件真身：仓库只保留 example ----------
+backend/config/settings*.yml
+!backend/config/settings.example.yml
+
+# ---------- 含真实数据的 SQL ----------
+# db.sql 含 sys_user 的 admin 密码 hash 与 seed 手机号；
+# _rollback/ 是带真实 INSERT 的回滚备份。
+backend/config/db.sql
+backend/config/db.sql.bak-*
+_rollback/
+miniprogram.bak-*
+
+# ---------- 业务文档不公开 ----------
+/*.md
+!README.md
+**/AGENTS.md
+
+# ---------- 小程序本地真身（含服务器地址） ----------
+miniprogram/config.js
+!miniprogram/config.example.js
+
+# ---------- 调试产物 ----------
+web/dbg.png
+web/staff-*.png
+
+# ---------- 编辑器 / 本地环境 ----------
+.idea/
+.vscode/
+.DS_Store
+.workbuddy/
+.claude/

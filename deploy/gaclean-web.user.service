@@ -1,0 +1,25 @@
+[Unit]
+Description=Gaclean Web (dist static + /api /app /static reverse proxy, port 18000)
+Documentation=file:///home/hp/go-admin/deploy/web-server.mjs
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=simple
+WorkingDirectory=/home/hp/go-admin/deploy
+ExecStart=/home/hp/miniconda3/envs/goadminui/bin/node /home/hp/go-admin/deploy/web-server.mjs
+Restart=always
+RestartSec=3
+
+# 只读前端产物 + 反代到本机 8000：不需要任何写权限
+Environment=NODE_ENV=production
+Environment=WEB_ROOT=/home/hp/go-admin/web/dist
+Environment=WEB_PORT=18000
+Environment=API_HOST=127.0.0.1
+Environment=API_PORT=8000
+
+StandardOutput=journal
+StandardError=journal
+
+[Install]
+WantedBy=default.target

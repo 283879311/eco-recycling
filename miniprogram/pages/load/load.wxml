@@ -1,0 +1,109 @@
+<view class="page">
+  <!-- 作业单信息：一单多现场时，这里显示本次是第几个点位 -->
+  <view class="card">
+    <view class="row-between">
+      <text class="card-title">装车记录</text>
+      <text class="tag tag-active" wx:if="{{orderId}}">第 {{nextSeq}} 点位</text>
+    </view>
+    <block wx:if="{{orderId}}">
+      <view class="kv"><text class="k">作业单号</text><text class="v">{{orderNo || '加载中…'}}</text></view>
+      <view class="kv"><text class="k">已收现场</text><text class="v">{{siteCount}} 处</text></view>
+      <block wx:if="{{siteCount}}">
+        <view class="text-btn" bindtap="toggleSites">{{sitesExpanded ? '收起已收现场' : '展开已收现场'}}</view>
+        <block wx:if="{{sitesExpanded}}">
+          <view class="site-item" wx:for="{{sites}}" wx:key="key">
+            <view class="row-between">
+              <text class="site-seq">第 {{item.seq}} 点位</text>
+              <text class="hint">{{item.photoCount}} 张照片</text>
+            </view>
+            <text class="site-name ellipsis" wx:if="{{item.stationName}}">{{item.stationName}}</text>
+            <text class="site-addr ellipsis">{{item.address}}</text>
+            <text class="hint ellipsis">{{item.goods}}</text>
+          </view>
+        </block>
+      </block>
+      <text class="hint">本次提交将记录为第 {{nextSeq}} 个收运现场；同一作业单可多次记录。</text>
+    </block>
+    <text class="hint" wx:else>拍照记录：提交后自动生成「回收员自建单」，并作为该单第 1 个收运现场。</text>
+  </view>
+
+  <!-- 记录方式：对齐钉钉考勤口径，有站点走站点记录，没站点走外勤 -->
+  <view class="card mode-card {{checkMode === 'station' ? 'mode-station' : 'mode-field'}}">
+    <text class="section-title">本次记录方式</text>
+    <text class="mode-text">{{checkModeText}}</text>
+    <text class="hint">附近有站点会自动匹配；没有站点则记录当前定位作为外勤记录，两者都能提交。</text>
+  </view>
+
+  <view class="card">
+    <text class="section-title">定位信息</text>
+    <view class="kv"><text class="k">位置</text><text class="v">{{locationText}}</text></view>
+    <text class="hint" style="color:#0f766e" wx:if="{{locationPicked}}">已手动选择，记录用的坐标取自该地址本身，比手机定位更准。</text>
+    <text class="hint" style="color:#d46b08" wx:if="{{lowAccuracy}}">定位精度约 {{accuracyText}}，可能不够准，建议点下方「选择附近地址」确认一下。</text>
+    <text class="hint" style="color:#f53f3f" wx:if="{{locateFail}}">{{locateFail.reason}}<text wx:if="{{locateFail.detail}}">（{{locateFail.detail}}）</text></text>
+
+    <!-- 地址不对是真实场景：GPS 偏几百米，解析出来就是隔壁停车场 -->
+    <view class="pick-entry" wx:if="{{location}}" bindtap="openPickLocation">
+      <text class="pick-entry-text">位置不对？选择附近地址</text>
+      <text class="pick-entry-arrow">›</text>
+    </view>
+
+    <button class="ghost-btn" style="margin-top:16rpx" loading="{{locating}}" bindtap="locate">重新定位</button>
+    <button class="ghost-btn" style="margin-top:16rpx" wx:if="{{locateFail}}" bindtap="openLocationSetting">去开启定位权限</button>
+    <text class="hint">逆地址解析失败不影响记录，坐标会照常提交；定位失败也可以提交，只是位置留空。</text>
+  </view>
+
+  <view class="card">
+    <text class="section-title">附近站点（按当前定位，可点选）</text>
+    <text class="hint" wx:if="{{nearbyLoading}}">正在查找附近站点…</text>
+    <text class="hint" wx:elif="{{nearbyError}}">附近站点查询失败：{{nearbyError}}（仍可外勤记录）</text>
+    <text class="hint" wx:elif="{{!location}}">{{locateFail ? '定位未成功，暂时无法匹配附近站点，仍可按外勤记录提交。' : '先点「重新定位」，定位成功后自动查附近站点。'}}</text>
+    <text class="hint" wx:elif="{{!nearbyList.length}}">附近 {{nearbyDistance}} 米内没有可用的收运站点（分拣站不计入收运现场），将按外勤记录。</text>
+    <view
+      class="station-row {{item.selected ? 'station-on' : ''}}"
+      wx:for="{{nearbyList}}" wx:key="id"
+      data-id="{{item.id}}" bindtap="selectStation"
+    >
+      <view class="station-main">
+        <text class="station-name">{{item.name}}</text>
+        <text class="tag">{{item.typeText}}</text>
+      </view>
+      <text class="station-dist">{{item.distanceText}}</text>
+    </view>
+    <text class="hint" wx:if="{{autoSelected}}">已自动选中最近站点（3 公里内）；可点其他站点更换，再点一次可取消并改为外勤记录。</text>
+    <text class="hint" wx:elif="{{selectedStationId}}">已选中站点；再点一次可取消，改为外勤记录。</text>
+  </view>
+
+  <view class="card">
+    <text class="section-title">现场照片（最多 9 张，单张 ≤ 10MB）</text>
+    <view class="photo-grid">
+      <view class="photo" wx:for="{{photos}}" wx:key="*this">
+        <image src="{{item}}" mode="aspectFill" data-url="{{item}}" bindtap="previewPhoto" />
+        <view class="remove" data-index="{{index}}" catchtap="removePhoto">×</view>
+      </view>
+      <view class="add-photo" wx:if="{{photos.length < 9}}" bindtap="choosePhotos">+</view>
+    </view>
+    <text class="hint">上传失败不允许提交；请先完成照片上传。</text>
+  </view>
+
+  <view class="card">
+    <text class="section-title">货物分类（必选，可添加多行）</text>
+    <view class="goods-row" wx:for="{{goodsList}}" wx:key="index">
+      <view class="goods-picker">
+        <picker mode="selector" range="{{categoryLabels}}" data-index="{{index}}" bindchange="onCategoryChange">
+          <view class="picker full {{item.categoryIndex >= 0 ? '' : 'picker-empty'}}">{{item.categoryIndex >= 0 ? categoryLabels[item.categoryIndex] : '请选择货物分类'}}</view>
+        </picker>
+      </view>
+      <text class="del" data-index="{{index}}" bindtap="removeGoods">删除</text>
+    </view>
+    <button class="text-btn" bindtap="addGoods">+ 添加一行货物</button>
+    <text class="hint" wx:if="{{categoryLabels.length}}">分类来自后台「分类设置」，没有需要的分类请联系管理员新增。</text>
+  </view>
+
+  <view class="card">
+    <text class="section-title">备注（可选）</text>
+    <textarea class="field" placeholder="现场情况说明" value="{{remark}}" bindinput="onRemarkInput" auto-height />
+  </view>
+
+  <button class="primary-btn" loading="{{submitting}}" bindtap="submit">提交本次收运现场</button>
+  <button class="ghost-btn" wx:if="{{submitFailed}}" style="margin-top:16rpx" bindtap="submit">重试提交（沿用幂等键）</button>
+</view>

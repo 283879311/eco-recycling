@@ -1,0 +1,29 @@
+/* 回场页样式复用 app.wxss 全局定义 */
+
+/* 分拣站选择列表（与装车页 station-row 同款，各自页面独立定义避免跨页依赖） */
+.station-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 20rpx 0;
+  border-bottom: 2rpx solid #f2f3f5;
+}
+.station-row:last-child { border-bottom: none; }
+.station-main {
+  display: flex;
+  flex-direction: column;
+  gap: 4rpx;
+  flex: 1;
+  min-width: 0;
+}
+.station-name {
+  font-size: 28rpx;
+  color: #1f2329;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.station-addr { font-size: 24rpx; color: #8a9099; }
+.station-dist { font-size: 26rpx; color: #8a9099; margin-left: 16rpx; flex-shrink: 0; }
+.station-on .station-name { color: #0f766e; font-weight: 600; }
+.station-on .station-dist { color: #0f766e; }

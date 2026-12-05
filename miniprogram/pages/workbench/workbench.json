@@ -1,0 +1,6 @@
+{
+  "navigationBarTitleText": "今日作业",
+  "navigationBarBackgroundColor": "#04201e",
+  "navigationBarTextStyle": "white",
+  "enablePullDownRefresh": true
+}

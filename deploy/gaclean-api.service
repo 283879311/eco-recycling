@@ -1,0 +1,28 @@
+[Unit]
+Description=Gaclean API (go-admin backend, port 8000)
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=simple
+# 服务用户必须是上传目录 backend/static/uploadfile 的属主：gin v1.12 的
+# SaveUploadedFile 写文件前会 os.Chmod(dir, 0750)，非属主进程直接 EPERM → 上传 500。
+# 该目录当前属主为 hp，故服务用 hp；若改用 www，需先 chown -R www:www static temp。
+User=hp
+Group=hp
+WorkingDirectory=/home/hp/go-admin/backend
+
+# 静态编译产物，不依赖 conda 环境与 CC
+ExecStart=/home/hp/go-admin/backend/go-admin server -c config/settings.yml
+
+Restart=on-failure
+RestartSec=3
+
+LimitNOFILE=65535
+
+StandardOutput=journal
+StandardError=journal
+SyslogIdentifier=gaclean-api
+
+[Install]
+WantedBy=multi-user.target

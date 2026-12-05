@@ -1,0 +1,62 @@
+<view class="page">
+  <!-- 本趟汇总：多现场时先核对再结算，避免漏点 -->
+  <view class="card">
+    <text class="card-title">本趟汇总</text>
+    <view class="kv"><text class="k">作业单号</text><text class="v">{{orderNo || '加载中…'}}</text></view>
+    <view class="kv"><text class="k">收运现场</text><text class="v">{{siteCount}} 处</text></view>
+    <view class="kv" wx:if="{{goodsSummary}}"><text class="k">货物合计</text><text class="v ellipsis">{{goodsSummary}}</text></view>
+    <text class="hint">核对无误后填写整车总重并提交；提交后订单置为「已完成」。</text>
+    <text class="hint">若本次不结算，订单会保持「收运中」，由后台补录完成结单。</text>
+  </view>
+
+  <!-- 回场分拣站：选填，后台结算必填，这里给司机留出不回场的余地 -->
+  <view class="card">
+    <text class="section-title">回场分拣站（选填）</text>
+    <text class="hint" wx:if="{{stationLoading}}">正在加载分拣站…</text>
+    <text class="hint" wx:elif="{{stationError}}">分拣站加载失败：{{stationError}}（不影响提交，可留空由后台补录）</text>
+    <text class="hint" wx:elif="{{!stations.length}}">暂无可用分拣站，可直接提交，由后台补录回场站点。</text>
+    <view
+      class="station-row {{item.selected ? 'station-on' : ''}}"
+      wx:for="{{stations}}" wx:key="id"
+      data-id="{{item.id}}" bindtap="selectStation"
+    >
+      <view class="station-main">
+        <text class="station-name">{{item.name}}</text>
+        <text class="station-addr ellipsis" wx:if="{{item.address}}">{{item.address}}</text>
+      </view>
+      <text class="station-dist">{{item.distanceText}}</text>
+    </view>
+    <text class="hint" wx:if="{{selectedStationName}}">已选：{{selectedStationName}}；再点一次可取消。</text>
+  </view>
+
+  <view class="card">
+    <text class="section-title">整车总重</text>
+    <input class="field weight-input" type="digit" placeholder="例如 123.456" value="{{totalWeight}}" bindinput="onWeightInput" />
+    <text class="hint">必填，单位 kg，精度 3 位小数；一趟只允许一次回场记录。</text>
+  </view>
+
+  <view class="card">
+    <text class="section-title">回场照片（最多 9 张，单张 ≤ 10MB）</text>
+    <view class="photo-grid">
+      <view class="photo" wx:for="{{photos}}" wx:key="*this">
+        <image src="{{item}}" mode="aspectFill" data-url="{{item}}" bindtap="previewPhoto" />
+        <view class="remove" data-index="{{index}}" catchtap="removePhoto">×</view>
+      </view>
+      <view class="add-photo" wx:if="{{photos.length < 9}}" bindtap="choosePhotos">+</view>
+    </view>
+  </view>
+
+  <view class="card">
+    <text class="section-title">回场定位</text>
+    <view class="kv"><text class="k">位置</text><text class="v">{{locationText}}</text></view>
+    <button class="ghost-btn" style="margin-top:16rpx" loading="{{locating}}" bindtap="locate">重新定位</button>
+  </view>
+
+  <view class="card">
+    <text class="section-title">备注（可选）</text>
+    <textarea class="field" placeholder="回场情况说明" value="{{remark}}" bindinput="onRemarkInput" auto-height />
+  </view>
+
+  <button class="primary-btn" loading="{{submitting}}" bindtap="submit">提交回场结算</button>
+  <button class="ghost-btn" wx:if="{{submitFailed}}" style="margin-top:16rpx" bindtap="submit">重试提交（沿用幂等键）</button>
+</view>

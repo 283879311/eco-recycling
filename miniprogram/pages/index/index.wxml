@@ -1,0 +1,46 @@
+<view class="login-page">
+  <!-- 品牌区：与后台登录页同一套深青主视觉 -->
+  <view class="brand">
+    <view class="brand-badge">公益服务平台</view>
+    <text class="brand-title">大件垃圾清运</text>
+    <text class="brand-sub">小区指定投放点 · 大件垃圾清运</text>
+    <view class="brand-points">
+      <text class="brand-point">投放更省心</text>
+      <text class="brand-sep">/</text>
+      <text class="brand-point">清运更环保</text>
+    </view>
+  </view>
+
+  <!-- 登录卡：默认账号登录，管理账号只能用这一种方式 -->
+  <view class="login-card" wx:if="{{!booting}}">
+    <view class="tabs">
+      <text class="tab {{loginMode === 'pwd' ? 'on' : ''}}" data-mode="pwd" bindtap="switchLoginMode">账号登录</text>
+      <text class="tab {{loginMode === 'wx' ? 'on' : ''}}" data-mode="wx" bindtap="switchLoginMode">微信登录</text>
+    </view>
+
+    <block wx:if="{{loginMode === 'pwd'}}">
+      <input
+        class="field"
+        placeholder="账号 / 手机号 / 员工编号"
+        value="{{identifier}}"
+        bindinput="onIdentifierInput"
+      />
+      <input class="field" password placeholder="密码" value="{{password}}" bindinput="onPasswordInput" />
+      <button class="primary-btn login-btn" loading="{{loggingIn}}" bindtap="doLogin">登 录</button>
+      <text class="hint login-hint">站长、站点管理员与系统管理员请使用账号登录</text>
+    </block>
+
+    <block wx:else>
+      <button class="primary-btn login-btn" loading="{{wxLoggingIn}}" bindtap="doWxLogin">微信一键登录</button>
+      <text class="hint login-hint">仅限一线回收员使用。管理账号请切到「账号登录」，微信登录会新建一个回收员账号。</text>
+    </block>
+  </view>
+
+  <view class="login-card loading-card" wx:else>
+    <text class="hint">正在进入…</text>
+  </view>
+
+  <view class="login-foot">
+    <text class="foot-text">本市大件垃圾规范投放与清运要求</text>
+  </view>
+</view>

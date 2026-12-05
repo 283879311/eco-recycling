@@ -1,0 +1,31 @@
+{
+  "pages": [
+    "pages/index/index",
+    "pages/workbench/workbench",
+    "pages/manager/home/home",
+    "pages/manager/orders/orders",
+    "pages/manager/trace/trace",
+    "pages/load/load",
+    "pages/pick-location/pick-location",
+    "pages/settle/settle",
+    "pages/history/history",
+    "pages/audit/audit",
+    "pages/profile/profile"
+  ],
+  "window": {
+    "navigationBarTitleText": "大件回收通",
+    "navigationBarBackgroundColor": "#ffffff",
+    "navigationBarTextStyle": "black",
+    "backgroundColor": "#f4f7f6",
+    "backgroundTextStyle": "light"
+  },
+  "permission": {
+    "scope.userLocation": {
+      "desc": "装车与回场记录需要定位留痕"
+    }
+  },
+  "requiredPrivateInfos": ["getLocation"],
+  "style": "v2",
+  "sitemapLocation": "sitemap.json",
+  "lazyCodeLoading": "requiredComponents"
+}
