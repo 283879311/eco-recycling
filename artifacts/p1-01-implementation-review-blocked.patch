@@ -1,0 +1,688 @@
+diff --git a/backend/app/admin/apis/sys_role.go b/backend/app/admin/apis/sys_role.go
+index 9cbf94a..4ace191 100644
+--- a/backend/app/admin/apis/sys_role.go
++++ b/backend/app/admin/apis/sys_role.go
+@@ -175,16 +175,23 @@ func (e SysRole) Update(c *gin.Context) {
+ 
+ 	req.SetUpdateBy(user.GetUserId(c))
+ 
+-	// roleKey 为空时用库里的值兜底。两个原因：一是 Generate 会无条件覆盖
+-	// role_key，漏传就会把它清空；二是下面判断「是不是系统管理员角色」时
+-	// 需要真实的 role_key，否则 admin 能被改成员工角色。
++	// 始终读取当前角色：即使请求带了 roleKey，也不能让请求体决定当前角色
++	// 是否为 admin。IsStaff 为指针，nil 表示保留数据库值，*0 是明确设置为 0。
++	var cur models.SysRole
++	if qerr := e.Orm.First(&cur, req.RoleId).Error; qerr != nil {
++		e.Error(http.StatusBadRequest, qerr, "角色不存在")
++		return
++	}
+ 	if req.RoleKey == "" {
+-		var cur models.SysRole
+-		if qerr := e.Orm.First(&cur, req.RoleId).Error; qerr == nil {
+-			req.RoleKey = cur.RoleKey
+-		}
++		req.RoleKey = cur.RoleKey
+ 	}
+-	if msg := validateRoleStaffFlags(req.RoleKey, req.Admin, req.IsStaff, req.NeedStation); msg != "" {
++	effectiveIsStaff := cur.IsStaff
++	if req.IsStaff != nil {
++		effectiveIsStaff = *req.IsStaff
++	}
++	// admin 属性只允许在当前角色和请求均非 admin 时进入员工角色。
++	effectiveAdmin := cur.Admin || req.Admin || cur.RoleKey == "admin"
++	if msg := validateRoleStaffFlags(req.RoleKey, effectiveAdmin, effectiveIsStaff, req.NeedStation); msg != "" {
+ 		e.Error(http.StatusBadRequest, fmt.Errorf("%s", msg), msg)
+ 		return
+ 	}
+@@ -200,6 +207,12 @@ func (e SysRole) Update(c *gin.Context) {
+ 	err = s.Update(&req, cb)
+ 	if err != nil {
+ 		e.Logger.Error(err)
++		var inUse *service.RoleInUseError
++		if errors.As(err, &inUse) {
++			e.Error(http.StatusBadRequest, err, err.Error())
++		} else {
++			e.Error(500, err, err.Error())
++		}
+ 		return
+ 	}
+ 
+diff --git a/backend/app/admin/apis/sys_user.go b/backend/app/admin/apis/sys_user.go
+index 5d595de..59cc1e9 100644
+--- a/backend/app/admin/apis/sys_user.go
++++ b/backend/app/admin/apis/sys_user.go
+@@ -120,7 +120,12 @@ func (e SysUser) Insert(c *gin.Context) {
+ 	err = s.Insert(&req)
+ 	if err != nil {
+ 		e.Logger.Error(err)
+-		e.Error(500, err, err.Error())
++		var ruleErr *service.SysUserRuleError
++		if errors.As(err, &ruleErr) {
++			e.Error(http.StatusBadRequest, err, ruleErr.Error())
++		} else {
++			e.Error(500, err, err.Error())
++		}
+ 		return
+ 	}
+ 
+@@ -181,6 +186,12 @@ func (e SysUser) Update(c *gin.Context) {
+ 	err = s.Update(&req, p, callerId)
+ 	if err != nil {
+ 		e.Logger.Error(err)
++		var ruleErr *service.SysUserRuleError
++		if errors.As(err, &ruleErr) {
++			e.Error(http.StatusBadRequest, err, ruleErr.Error())
++		} else {
++			e.Error(500, err, err.Error())
++		}
+ 		return
+ 	}
+ 	e.OK(req.GetId(), "更新成功")
+diff --git a/backend/app/admin/service/dto/sys_role.go b/backend/app/admin/service/dto/sys_role.go
+index 7fb94c5..e9fa2e3 100644
+--- a/backend/app/admin/service/dto/sys_role.go
++++ b/backend/app/admin/service/dto/sys_role.go
+@@ -93,7 +93,7 @@ type SysRoleUpdateReq struct {
+ 	// IsStaff / NeedStation 角色是否可作为员工角色、是否必须绑站点。
+ 	// 两个开关的语义见 models.SysRole，写入口的合法性由 api 层校验：
+ 	// admin 角色不允许置 1；needStation=1 时 isStaff 必须为 1。
+-	IsStaff     int    `form:"isStaff" comment:"1可分配为公司员工 0仅系统用户"`
++	IsStaff     *int   `form:"isStaff" comment:"1可分配为公司员工 0仅系统用户；不传不修改"`
+ 	NeedStation int    `form:"needStation" comment:"1需绑定归属站点 0不需要"`
+ 	RoleSort    int    `form:"roleSort" comment:"角色排序"` // 角色排序
+ 	Flag        string `form:"flag" comment:"标记"`       // 标记
+@@ -118,7 +118,9 @@ func (s *SysRoleUpdateReq) Generate(model *models.SysRole) {
+ 	model.RoleName = s.RoleName
+ 	model.Status = s.Status
+ 	model.RoleKey = s.RoleKey
+-	model.IsStaff = s.IsStaff
++	if s.IsStaff != nil {
++		model.IsStaff = *s.IsStaff
++	}
+ 	model.NeedStation = s.NeedStation
+ 	model.RoleSort = s.RoleSort
+ 	model.Flag = s.Flag
+diff --git a/backend/app/admin/service/dto/sys_role_update_test.go b/backend/app/admin/service/dto/sys_role_update_test.go
+new file mode 100644
+index 0000000..0a5f800
+--- /dev/null
++++ b/backend/app/admin/service/dto/sys_role_update_test.go
+@@ -0,0 +1,31 @@
++package dto
++
++import (
++	"testing"
++
++	"go-admin/app/admin/models"
++)
++
++func TestSysRoleUpdateReqGenerateIsStaffPresence(t *testing.T) {
++	tests := []struct {
++		name  string
++		value *int
++		want  int
++	}{
++		{name: "omitted preserves stored value", value: nil, want: 1},
++		{name: "explicit zero is applied", value: intPointer(0), want: 0},
++		{name: "explicit one is applied", value: intPointer(1), want: 1},
++	}
++	for _, tt := range tests {
++		t.Run(tt.name, func(t *testing.T) {
++			model := models.SysRole{IsStaff: 1}
++			req := SysRoleUpdateReq{IsStaff: tt.value}
++			req.Generate(&model)
++			if model.IsStaff != tt.want {
++				t.Fatalf("IsStaff = %d, want %d", model.IsStaff, tt.want)
++			}
++		})
++	}
++}
++
++func intPointer(v int) *int { return &v }
+diff --git a/backend/app/admin/service/p1_01_role_guard_test.go b/backend/app/admin/service/p1_01_role_guard_test.go
+new file mode 100644
+index 0000000..07e5429
+--- /dev/null
++++ b/backend/app/admin/service/p1_01_role_guard_test.go
+@@ -0,0 +1,233 @@
++package service
++
++import (
++	"errors"
++	"fmt"
++	"os"
++	"testing"
++	"time"
++
++	adminModels "go-admin/app/admin/models"
++	adminDto "go-admin/app/admin/service/dto"
++
++	coreLogger "github.com/go-admin-team/go-admin-core/v2/logger"
++	coreConfig "github.com/go-admin-team/go-admin-core/v2/sdk/config"
++	coreService "github.com/go-admin-team/go-admin-core/v2/sdk/service"
++	"gorm.io/driver/mysql"
++	"gorm.io/gorm"
++	gormLogger "gorm.io/gorm/logger"
++)
++
++const p101TestDSNEnv = "GO_ADMIN_TEST_MYSQL_DSN"
++
++func p101TestDB(t *testing.T) *gorm.DB {
++	t.Helper()
++	dsn := os.Getenv(p101TestDSNEnv)
++	if dsn == "" {
++		t.Skipf("%s 未设置；P1-01 数据库行为需在真实 MySQL 验证", dsn)
++	}
++	previousDriver := coreConfig.DatabaseConfig.Driver
++	coreConfig.DatabaseConfig.Driver = "mysql"
++	t.Cleanup(func() { coreConfig.DatabaseConfig.Driver = previousDriver })
++	db, err := gorm.Open(mysql.Open(dsn), &gorm.Config{
++		Logger: gormLogger.Default.LogMode(gormLogger.Silent),
++	})
++	if err != nil {
++		t.Fatalf("连接 MySQL 失败：%v", err)
++	}
++	if err := db.Exec("SELECT 1").Error; err != nil {
++		t.Fatalf("MySQL 不可用：%v", err)
++	}
++	return db
++}
++
++func p101Role(t *testing.T, db *gorm.DB, isStaff int) *adminModels.SysRole {
++	t.Helper()
++	key := fmt.Sprintf("p101_%d", time.Now().UnixNano())
++	role := &adminModels.SysRole{
++		RoleName:  "P1-01 test " + key,
++		RoleKey:   key,
++		Status:    adminModels.RoleStatusEnabled,
++		IsStaff:   isStaff,
++		DataScope: "1",
++	}
++	if err := db.Create(role).Error; err != nil {
++		t.Fatalf("创建测试角色：%v", err)
++	}
++	t.Cleanup(func() {
++		db.Exec("DELETE FROM sys_user WHERE role_id = ?", role.RoleId)
++		db.Exec("DELETE FROM sys_role_menu WHERE role_id = ?", role.RoleId)
++		db.Exec("DELETE FROM sys_role_dept WHERE role_id = ?", role.RoleId)
++		db.Exec("DELETE FROM sys_role WHERE role_id = ?", role.RoleId)
++	})
++	return role
++}
++
++func p101User(t *testing.T, db *gorm.DB, roleID, userType int) *adminModels.SysUser {
++	t.Helper()
++	suffix := fmt.Sprintf("%d", time.Now().UnixNano())
++	user := &adminModels.SysUser{
++		Username: "p101_" + suffix,
++		NickName: "before",
++		Phone:    "13900000000",
++		Email:    "before@example.invalid",
++		Sex:      "0",
++		RoleId:   roleID,
++		UserType: userType,
++		DeptId:   17,
++		Status:   "1",
++		StaffNo:  "P101" + suffix[len(suffix)-11:],
++	}
++	if err := db.Create(user).Error; err != nil {
++		t.Fatalf("创建测试用户：%v", err)
++	}
++	t.Cleanup(func() { db.Exec("DELETE FROM sys_user WHERE user_id = ?", user.UserId) })
++	return user
++}
++
++func p101SysUserService(db *gorm.DB) *SysUser {
++	return &SysUser{Service: coreService.Service{
++		Orm: db,
++		Log: coreLogger.NewHelper(coreLogger.NewTestLogger()),
++	}}
++}
++
++func p101SysRoleService(db *gorm.DB) *SysRole {
++	return &SysRole{Service: coreService.Service{
++		Orm: db,
++		Log: coreLogger.NewHelper(coreLogger.NewTestLogger()),
++	}}
++}
++
++func TestP101SysUserInsertRejectsEmployeeRole(t *testing.T) {
++	db := p101TestDB(t)
++	role := p101Role(t, db, 1)
++	svc := p101SysUserService(db)
++	err := svc.Insert(&adminDto.SysUserInsertReq{
++		Username: "p101_insert_" + fmt.Sprint(time.Now().UnixNano()),
++		NickName: "P1-01",
++		Phone:    "13900000001",
++		RoleId:   role.RoleId,
++		UserType: adminModels.UserTypeSystem,
++		Status:   "1",
++	})
++	var ruleErr *SysUserRuleError
++	if !errors.As(err, &ruleErr) {
++		t.Fatalf("Insert error = %v, want SysUserRuleError", err)
++	}
++}
++
++func TestP101SysUserEmployeeSelfUpdateWhitelist(t *testing.T) {
++	db := p101TestDB(t)
++	role := p101Role(t, db, 1)
++	user := p101User(t, db, role.RoleId, adminModels.UserTypeCompany)
++	svc := p101SysUserService(db)
++
++	err := svc.Update(&adminDto.SysUserUpdateReq{
++		UserId:   user.UserId,
++		Username: user.Username,
++		NickName: "after",
++		Phone:    "13800000000",
++		Email:    "after@example.invalid",
++		Sex:      "1",
++		RoleId:   role.RoleId,
++		UserType: adminModels.UserTypeCompany,
++		DeptId:   17,
++		Status:   "1",
++	}, nil, user.UserId)
++	if err != nil {
++		t.Fatalf("员工本人资料更新失败：%v", err)
++	}
++
++	var got adminModels.SysUser
++	if err := db.First(&got, user.UserId).Error; err != nil {
++		t.Fatalf("回读用户：%v", err)
++	}
++	if got.NickName != "after" || got.Phone != "13800000000" ||
++		got.Email != "after@example.invalid" || got.Sex != "1" {
++		t.Fatalf("白名单资料未更新：nick=%q phone=%q email=%q sex=%q",
++			got.NickName, got.Phone, got.Email, got.Sex)
++	}
++	if got.RoleId != role.RoleId || got.UserType != adminModels.UserTypeCompany ||
++		got.DeptId != 17 || got.Status != "1" {
++		t.Fatalf("敏感字段被改写：role=%d userType=%d dept=%d status=%q",
++			got.RoleId, got.UserType, got.DeptId, got.Status)
++	}
++}
++
++func TestP101SysUserRejectsEditingAnotherEmployee(t *testing.T) {
++	db := p101TestDB(t)
++	role := p101Role(t, db, 1)
++	user := p101User(t, db, role.RoleId, adminModels.UserTypeCompany)
++	svc := p101SysUserService(db)
++	err := svc.Update(&adminDto.SysUserUpdateReq{
++		UserId:   user.UserId,
++		Username: user.Username,
++		NickName: "not allowed",
++		Phone:    user.Phone,
++		Email:    user.Email,
++	}, nil, user.UserId+100000)
++	var ruleErr *SysUserRuleError
++	if !errors.As(err, &ruleErr) {
++		t.Fatalf("Update error = %v, want SysUserRuleError", err)
++	}
++}
++
++func TestP101SysUserEmployeeCannotChangeSensitiveFields(t *testing.T) {
++	db := p101TestDB(t)
++	role := p101Role(t, db, 1)
++	user := p101User(t, db, role.RoleId, adminModels.UserTypeCompany)
++	svc := p101SysUserService(db)
++
++	err := svc.Update(&adminDto.SysUserUpdateReq{
++		UserId:   user.UserId,
++		Username: user.Username,
++		NickName: "must not persist",
++		Phone:    user.Phone,
++		Email:    user.Email,
++		RoleId:   999999,
++		UserType: adminModels.UserTypeSystem,
++		DeptId:   999999,
++		Status:   "0",
++	}, nil, user.UserId)
++	var ruleErr *SysUserRuleError
++	if !errors.As(err, &ruleErr) {
++		t.Fatalf("Update error = %v, want SysUserRuleError", err)
++	}
++
++	var got adminModels.SysUser
++	if err := db.First(&got, user.UserId).Error; err != nil {
++		t.Fatalf("回读用户：%v", err)
++	}
++	if got.RoleId != role.RoleId || got.UserType != adminModels.UserTypeCompany ||
++		got.DeptId != 17 || got.Status != "1" || got.NickName != "before" {
++		t.Fatalf("拒绝请求后数据发生变化：role=%d userType=%d dept=%d status=%q nick=%q",
++			got.RoleId, got.UserType, got.DeptId, got.Status, got.NickName)
++	}
++}
++
++func TestP101SysRoleRejectsIsStaffFlipWhenOccupied(t *testing.T) {
++	db := p101TestDB(t)
++	role := p101Role(t, db, 1)
++	p101User(t, db, role.RoleId, adminModels.UserTypeCompany)
++	svc := p101SysRoleService(db)
++	zero := 0
++	err := svc.Update(&adminDto.SysRoleUpdateReq{RoleId: role.RoleId, IsStaff: &zero}, nil)
++	var inUse *RoleInUseError
++	if !errors.As(err, &inUse) {
++		t.Fatalf("Update error = %v, want RoleInUseError", err)
++	}
++}
++
++func TestP101SysRoleRejectsSystemUserOccupancy(t *testing.T) {
++	db := p101TestDB(t)
++	role := p101Role(t, db, 0)
++	p101User(t, db, role.RoleId, adminModels.UserTypeSystem)
++	svc := p101SysRoleService(db)
++	one := 1
++	err := svc.Update(&adminDto.SysRoleUpdateReq{RoleId: role.RoleId, IsStaff: &one}, nil)
++	var inUse *RoleInUseError
++	if !errors.As(err, &inUse) {
++		t.Fatalf("Update error = %v, want RoleInUseError", err)
++	}
++}
+diff --git a/backend/app/admin/service/sys_role.go b/backend/app/admin/service/sys_role.go
+index 9747c91..37c0dd8 100644
+--- a/backend/app/admin/service/sys_role.go
++++ b/backend/app/admin/service/sys_role.go
+@@ -28,7 +28,7 @@ type RoleInUseError struct {
+ }
+ 
+ func (e *RoleInUseError) Error() string {
+-	return fmt.Sprintf("该角色下还有 %d 名员工，不能删除或停用", e.Count)
++	return fmt.Sprintf("该角色仍被 %d 个有效账号占用，不能修改员工角色属性或删除/停用", e.Count)
+ }
+ 
+ // LockRoleById 在事务内锁住角色行（SELECT ... FOR UPDATE），返回加锁后的角色。
+@@ -216,8 +216,49 @@ func (e *SysRole) Update(c *dto.SysRoleUpdateReq, cb *casbin.SyncedEnforcer) err
+ 	}
+ 	var model = models.SysRole{}
+ 	var mlist = make([]models.SysMenu, 0)
+-	tx.Preload("SysMenu").First(&model, c.GetId())
+-	tx.Preload("SysApi").Where("menu_id in ?", c.MenuIds).Find(&mlist)
++
++	// 角色属性与账号绑定共用 role 主键锁。必须先锁角色，再读取占用数，
++	// 不能先普通 First 建立 RR read view，否则等待锁后 COUNT 仍可能看不到
++	// 等待期间刚提交的绑定账号。
++	if config.DatabaseConfig.Driver != "sqlite3" {
++		locked, lockErr := LockRoleById(tx, c.RoleId)
++		if lockErr != nil {
++			err = lockErr
++			return err
++		}
++		if c.IsStaff != nil && *c.IsStaff != locked.IsStaff {
++			var used int64
++			if err = tx.Model(&models.SysUser{}).
++				Where("role_id = ? AND deleted_at = 0", c.RoleId).Count(&used).Error; err != nil {
++				return err
++			}
++			if used > 0 {
++				err = &RoleInUseError{Count: used}
++				return err
++			}
++		}
++	} else {
++		if err = tx.First(&model, c.GetId()).Error; err != nil {
++			return err
++		}
++		if c.IsStaff != nil && *c.IsStaff != model.IsStaff {
++			var used int64
++			if err = tx.Model(&models.SysUser{}).
++				Where("role_id = ? AND deleted_at = 0", c.RoleId).Count(&used).Error; err != nil {
++				return err
++			}
++			if used > 0 {
++				err = &RoleInUseError{Count: used}
++				return err
++			}
++		}
++	}
++	if err = tx.Preload("SysMenu").First(&model, c.GetId()).Error; err != nil {
++		return err
++	}
++	if err = tx.Preload("SysApi").Where("menu_id in ?", c.MenuIds).Find(&mlist).Error; err != nil {
++		return err
++	}
+ 	err = tx.Model(&model).Association("SysMenu").Delete(model.SysMenu)
+ 	if err != nil {
+ 		e.Log.Errorf("delete policy error:%s", err)
+diff --git a/backend/app/admin/service/sys_user.go b/backend/app/admin/service/sys_user.go
+index 2a6795e..72f714f 100644
+--- a/backend/app/admin/service/sys_user.go
++++ b/backend/app/admin/service/sys_user.go
+@@ -9,6 +9,7 @@ import (
+ 	"github.com/go-admin-team/go-admin-core/v2/sdk/pkg"
+ 	"github.com/go-admin-team/go-admin-core/v2/sdk/service"
+ 	"gorm.io/gorm"
++	"gorm.io/gorm/clause"
+ 
+ 	"go-admin/common/actions"
+ 	cDto "go-admin/common/dto"
+@@ -18,6 +18,15 @@ type SysUser struct {
+ 	service.Service
+ }
+ 
++// SysUserRuleError 表示请求违反用户类型/角色分配规则，由 API 映射为 400。
++type SysUserRuleError struct {
++	Message string
++}
++
++func (e *SysUserRuleError) Error() string { return e.Message }
++
++func sysUserRule(message string) error { return &SysUserRuleError{Message: message} }
++
+ // GetPage 获取SysUser列表
+ func (e *SysUser) GetPage(c *dto.SysUserGetPageReq, p *actions.DataPermission, list *[]models.SysUser, count *int64) error {
+ 	var err error
+@@ -88,71 +98,142 @@ func (e *SysUser) Get(d *dto.SysUserById, p *actions.DataPermission, model *models.SysUser) error {
+ 	return nil
+ }
+ 
+-// Insert 创建SysUser对象
++// Insert 创建SysUser对象。系统用户只能绑定 is_staff=0 的角色；角色行锁
++// 与员工建号/角色属性修改使用同一把锁，顺序固定为 role → user。
+ func (e *SysUser) Insert(c *dto.SysUserInsertReq) error {
+-	var err error
+-	var data models.SysUser
+-	var i int64
+-	err = e.Orm.Model(&data).Where("username = ?", c.Username).Count(&i).Error
+-	if err != nil {
+-		e.Log.Errorf("db error: %s", err)
+-		return err
+-	}
+-	if i > 0 {
+-		err := errors.New("用户名已存在！")
+-		e.Log.Errorf("db error: %s", err)
+-		return err
+-	}
+-	c.Generate(&data)
+-	err = e.Orm.Create(&data).Error
+-	if err != nil {
+-		e.Log.Errorf("db error: %s", err)
+-		return err
+-	}
+-	return nil
++	return e.Orm.Transaction(func(tx *gorm.DB) error {
++		var data models.SysUser
++		c.Generate(&data)
++		if data.UserType != models.UserTypeSystem {
++			return sysUserRule("该接口只允许创建系统用户")
++		}
++		role, err := LockRoleById(tx, data.RoleId)
++		if err != nil {
++			if errors.Is(err, gorm.ErrRecordNotFound) {
++				return sysUserRule("目标角色不存在")
++			}
++			return err
++		}
++		if role.IsStaff != 0 {
++			return sysUserRule("系统用户不能绑定员工角色")
++		}
++		var count int64
++		if err := tx.Model(&models.SysUser{}).Where("username = ?", c.Username).Count(&count).Error; err != nil {
++			return err
++		}
++		if count > 0 {
++			return sysUserRule("用户名已存在！")
++		}
++		data.RoleId = role.RoleId
++		data.UserType = models.UserTypeSystem
++		return tx.Create(&data).Error
++	})
+ }
+ 
+-// Update 修改SysUser对象
+-//
+-// callerId is who is asking, not who SetUpdateBy recorded - that field only
+-// says who to blame, it never constrained who could be edited. When the
+-// target is the caller themselves, roleId/deptId/status are kept at whatever
+-// the database already has no matter what the request body carries: this is
+-// the personal-center screen's route (see CasbinExclude in settings.go, and
+-// the check in the API handler ahead of this call), and letting a caller
+-// grant themselves a different role or department through it would be a
+-// privilege escalation the exclusion was never meant to open.
++// Update 修改SysUser对象。员工账号只能由本人通过个人中心修改资料白名单；
++// 系统用户的角色变更先锁目标角色，再锁用户行，避免 user → role 的锁顺序。
++func (e *SysUser) Update(c *dto.SysUserUpdateReq, p *actions.DataPermission, callerId int) error {
++	return e.Orm.Transaction(func(tx *gorm.DB) error {
++		var snapshot models.SysUser
++		if err := tx.Scopes(actions.Permission(snapshot.TableName(), p)).First(&snapshot, c.GetId()).Error; err != nil {
++			return err
++		}
++
++		// 先做非锁定读只用于确定候选角色 ID。若用户在并发窗口内被改了角色，
++		// 后续锁定读会检测并拒绝本次旧请求，避免先锁 user 再补锁 role。
++		candidateRoleId := c.RoleId
++		if candidateRoleId <= 0 {
++			candidateRoleId = snapshot.RoleId
++		}
++		var lockedRole *models.SysRole
++		if snapshot.UserType == models.UserTypeSystem {
++			if candidateRoleId <= 0 {
++				return sysUserRule("系统用户必须绑定有效角色")
++			}
++			role, err := LockRoleById(tx, candidateRoleId)
++			if err != nil {
++				if errors.Is(err, gorm.ErrRecordNotFound) {
++					return sysUserRule("目标角色不存在")
++				}
++				return err
++			}
++			if role.IsStaff != 0 {
++				return sysUserRule("系统用户不能绑定员工角色")
++			}
++			lockedRole = role
++		}
++
++		var model models.SysUser
++		if err := tx.Clauses(clause.Locking{Strength: "UPDATE"}).
++			Scopes(actions.Permission(model.TableName(), p)).
++			First(&model, c.GetId()).Error; err != nil {
++			return err
++		}
++		if snapshot.UserType == models.UserTypeCompany && model.UserType != models.UserTypeCompany {
++			return sysUserRule("用户类型已发生变化，请刷新后重试")
++		}
++		if snapshot.UserType == models.UserTypeSystem && model.UserType == models.UserTypeSystem &&
++			c.RoleId <= 0 && model.RoleId != snapshot.RoleId {
++			return sysUserRule("用户角色已发生变化，请刷新后重试")
++		}
++
++		if model.UserType == models.UserTypeCompany {
++			if model.UserId != callerId {
++				return sysUserRule("员工只能通过个人中心修改本人资料")
++			}
++			if (c.RoleId != 0 && c.RoleId != model.RoleId) ||
++				(c.UserType != 0 && c.UserType != model.UserType) ||
++				(c.DeptId != 0 && c.DeptId != model.DeptId) ||
++				(c.Status != "" && c.Status != model.Status) {
++				return sysUserRule("员工不能通过用户管理接口修改角色、用户类型、部门或状态")
++			}
++			// 不使用 DTO Generate 或 struct Updates：这四列是员工本人资料白名单，
++			// role_id/user_type/dept_id/status 等敏感列不进入 SQL SET。
++			updates := map[string]interface{}{
++				"nick_name": c.NickName,
++				"phone":     c.Phone,
++				"email":     c.Email,
++				"sex":       c.Sex,
++				"update_by": c.UpdateBy,
++			}
++			result := tx.Model(&models.SysUser{}).Where("user_id = ?", model.UserId).Updates(updates)
++			if result.Error != nil {
++				return result.Error
++			}
++			if result.RowsAffected == 0 {
++				return errors.New("update userinfo error")
++			}
++			return nil
++		}
++
++		if model.UserType != models.UserTypeSystem {
++			return sysUserRule("不支持的用户类型")
++		}
++		if c.UserType != 0 && c.UserType != models.UserTypeSystem {
++			return sysUserRule("不能通过用户管理接口变更用户类型")
++		}
++		// 角色候选已在 user 行锁之前校验；确保本次更新实际使用的目标角色
++		// 与加锁对象一致。c.RoleId=0 表示沿用当前角色。
++		if c.RoleId > 0 && (lockedRole == nil || lockedRole.RoleId != c.RoleId) {
++			return sysUserRule("目标角色校验失败，请刷新后重试")
++		}
++		if model.UserId == callerId {
++			// 系统用户本人仍保留原有个人中心限制。
++			c.RoleId = model.RoleId
++			c.DeptId = model.DeptId
++			c.Status = model.Status
++		}
++		c.Generate(&model)
++		update := tx.Model(&model).Where("user_id = ?", model.UserId).
++			Omit("password", "salt").Updates(&model)
++		if update.Error != nil {
++			return update.Error
++		}
++		if update.RowsAffected == 0 {
++			return errors.New("update userinfo error")
++		}
++		return nil
++	})
+ }
+ 
+-// Update 修改SysUser对象
+-//
+-// callerId is who is asking, not who SetUpdateBy recorded - that field only
+-// says who to blame, it never constrained who could be edited. When the
+-// target is the caller themselves, roleId/deptId/status are kept at whatever
+-// the database already has no matter what the request body carries: this is
+-// the personal-center screen's route (see CasbinExclude in settings.go, and
+-// the check in the API handler ahead of this call), and letting a caller
+-// grant themselves a different role or department through it would be a
+-// privilege escalation the exclusion was never meant to open.
+-func (e *SysUser) Update(c *dto.SysUserUpdateReq, p *actions.DataPermission, callerId int) error {
+-	var err error
+-	var model models.SysUser
+-	db := e.Orm.Scopes(
+-		actions.Permission(model.TableName(), p),
+-	).First(&model, c.GetId())
+-	if err = db.Error; err != nil {
+-		e.Log.Errorf("Service UpdateSysUser error: %s", err)
+-		return err
+-	}
+-	if db.RowsAffected == 0 {
+-		return errors.New("无权更新该数据")
+-
+-	}
+-	if model.UserId == callerId {
+-		c.RoleId = model.RoleId
+-		c.DeptId = model.DeptId
+-		c.Status = model.Status
+-	}
+-	c.Generate(&model)
+-	update := e.Orm.Model(&model).Where("user_id = ?", &model.UserId).Omit("password", "salt").Updates(&model)
+-	if err = update.Error; err != nil {
+-		e.Log.Errorf("db error: %s", err)
+-		return err
+-	}
+-	if update.RowsAffected == 0 {
+-		err = errors.New("update userinfo error")
+-		log.Warnf("db update error")
+-		return err
+-	}
+-	return nil
+ }
