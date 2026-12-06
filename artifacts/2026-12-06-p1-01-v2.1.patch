@@ -997,7 +997,8 @@ index 0000000..634e77a
 +	var missing *RoleNotFoundError
 +	if !errors.As(err, &missing) || missing.RoleId != id {
 +		t.Fatalf("Insert error=%v, want RoleNotFoundError(%d)", err, id)
-+	}+}
++	}
++}
 +
 +func TestP101SysUserEmployeeUpdateRejectsMissingRequestedRoleWithoutMutation(t *testing.T) {
 +	db := p101TestDB(t)
