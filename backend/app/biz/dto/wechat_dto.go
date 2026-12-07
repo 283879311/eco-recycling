@@ -1,5 +1,10 @@
 package dto
 
+import (
+	"errors"
+	"strings"
+)
+
 // WxLoginReq 微信登录请求体。code 来自 wx.login()，一次性，用完即废。
 type WxLoginReq struct {
 	Code string `json:"code" binding:"required" comment:"wx.login 获取的临时凭证"`
@@ -68,4 +73,24 @@ type WxProfileReq struct {
 	Phone      *string `json:"phone" comment:"手机号，首次登录必填，11 位"`
 	WxNickName *string `json:"wxNickName" comment:"用户昵称，可为空"`
 	NickName   *string `json:"nickName" comment:"兼容旧客户端，语义等同 wxNickName"`
+}
+
+// ResolveWxNickName 归并昵称的两个入参字段。
+//
+// wxNickName 是正式字段，nickName 只用于兼容已发布的老客户端：
+//   - 只给一个：用那一个；
+//   - 两个都给且值相同：用 wxNickName，结果等价；
+//   - 两个都给但值不同：报错。同一语义只能有一个值——
+//     静默取其中一个，会让「前端以为发的是 A、库里存的是 B」永远查不出来。
+func (r *WxProfileReq) ResolveWxNickName() (*string, error) {
+	if r.WxNickName != nil && r.NickName != nil {
+		if strings.TrimSpace(*r.WxNickName) != strings.TrimSpace(*r.NickName) {
+			return nil, errors.New("wxNickName 与 nickName 不一致，请只提交其中一个")
+		}
+		return r.WxNickName, nil
+	}
+	if r.WxNickName != nil {
+		return r.WxNickName, nil
+	}
+	return r.NickName, nil
 }

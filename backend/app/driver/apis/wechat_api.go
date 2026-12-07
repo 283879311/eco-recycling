@@ -120,15 +120,18 @@ func (e WeChatApi) UpdateProfile(c *gin.Context) {
 		return
 	}
 
-	// 旧客户端只发 nickName（语义是用户昵称）：新字段缺省时沿用它，
-	// 保证已发布的版本不会因为接口扩展而失效。
+	// 昵称有两个入参名：wxNickName 是正式字段，nickName 只为老客户端保留。
+	// 归并与冲突判定放在 DTO 里（有单测），不让这段协议散落在 handler：
+	// 两个字段同时给且值不同时直接 400，避免静默取一个造成「发 A 存 B」。
+	nickName, err := req.ResolveWxNickName()
+	if err != nil {
+		fail(&e.Api, 400, err.Error())
+		return
+	}
 	in := service.UpdateProfileInput{
 		RealName:   req.RealName,
 		Phone:      req.Phone,
-		WxNickName: req.WxNickName,
-	}
-	if in.WxNickName == nil {
-		in.WxNickName = req.NickName
+		WxNickName: nickName,
 	}
 
 	res, err := service.NewWeChatService(e.Orm).UpdateProfile(driverId, in)
