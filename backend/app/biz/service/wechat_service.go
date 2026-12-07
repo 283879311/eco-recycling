@@ -15,6 +15,7 @@ import (
 	"unicode"
 	"unicode/utf8"
 
+	mysqlDriver "github.com/go-sql-driver/mysql"
 	"github.com/google/uuid"
 	"github.com/redis/go-redis/v9"
 	"gorm.io/gorm"
@@ -423,26 +424,117 @@ func (s *WeChatService) stationNames(userId int) []string {
 	return names
 }
 
-// UpdateProfile 保存司机自助填写的微信昵称。
+// UpdateProfileInput 司机自助补资料。三个字段都用指针区分两种意图：
+// nil = 本次不提交这一项；非 nil（含 ""）= 按提交值处理。
+type UpdateProfileInput struct {
+	RealName   *string
+	Phone      *string
+	WxNickName *string
+}
+
+// UpdateProfile 司机自助补资料：姓名、手机号、用户昵称。
 //
-// 只写 wx_nick_name，不动 nick_name：姓名是后台维护的正式字段（审核、派单、对账
-// 都以它为准），司机改不了，否则管理员按姓名认人会对不上号。
-// 允许传空——清空后退回显示员工编号，这比拦住不让清更符合「昵称不是必填」的定位。
-func (s *WeChatService) UpdateProfile(userId int64, nickName string) (*WxLoginResult, error) {
-	name, err := normalizeWxNickName(nickName)
-	if err != nil {
+// 三者定位不同，规则也不同：
+//   - 姓名（nick_name）是审核与派单的正式字段，只允许「从空到有」补一次；
+//     一旦有值就归后台维护，司机再提交不同的值一律拒绝——否则管理员按姓名
+//     认人会串号。
+//   - 手机号是登录标识之一，允许自助修改，但必须格式合法且唯一。
+//   - 用户昵称（wx_nick_name）纯展示，可为空、可随时改。
+//
+// 免审核校验（路由只验 JWT）：待审核的司机也得先把自己填清楚，
+// 管理员在审核列表里才认得出人。
+func (s *WeChatService) UpdateProfile(userId int64, in UpdateProfileInput) (*WxLoginResult, error) {
+	updates := map[string]interface{}{}
+
+	if in.RealName != nil {
+		name, err := normalizeRealName(*in.RealName)
+		if err != nil {
+			return nil, err
+		}
+		if name == "" {
+			return nil, bizErr(CodeWxRegisterRule, "请填写姓名")
+		}
+		var cur adminModels.SysUser
+		if err := s.db.Select("user_id, nick_name").
+			Where("user_id = ? AND deleted_at = 0", userId).First(&cur).Error; err != nil {
+			if errors.Is(err, gorm.ErrRecordNotFound) {
+				return nil, bizErr(CodeWxDeleted, "账号不存在或已被删除")
+			}
+			return nil, err
+		}
+		if existing := strings.TrimSpace(cur.NickName); existing != "" && existing != name {
+			return nil, bizErr(CodeWxRegisterRule, "姓名已登记，如需修改请联系管理员")
+		}
+		updates["nick_name"] = name
+	}
+
+	if in.Phone != nil {
+		phone, err := normalizePhone(*in.Phone)
+		if err != nil {
+			return nil, err
+		}
+		if phone == "" {
+			return nil, bizErr(CodeWxRegisterRule, "请填写手机号")
+		}
+		owner, err := phoneOwner(s.db, phone, int(userId))
+		if err != nil {
+			return nil, err
+		}
+		if owner != nil {
+			return nil, bizErr(CodeWxRegisterRule, phoneInUseMessage(owner))
+		}
+		updates["phone"] = phone
+	}
+
+	if in.WxNickName != nil {
+		name, err := normalizeWxNickName(*in.WxNickName)
+		if err != nil {
+			return nil, err
+		}
+		updates["wx_nick_name"] = name
+	}
+
+	// 三项都没提交：当成「读一次资料」，不产生写操作，也不报错。
+	if len(updates) == 0 {
+		return s.Me(userId)
+	}
+
+	if err := s.db.Model(&adminModels.SysUser{}).
+		Where("user_id = ? AND deleted_at = 0", userId).
+		Updates(updates).Error; err != nil {
+		// 并发下两个账号可能同时抢同一个手机号：预检查挡不住那一瞬，
+		// 唯一索引会以 1062 拒绝。翻译成人话，别把 SQL 错误透给司机。
+		var mysqlErr *mysqlDriver.MySQLError
+		if errors.As(err, &mysqlErr) && mysqlErr.Number == 1062 {
+			return nil, bizErr(CodeWxRegisterRule, "该手机号已被其他账号使用，请更换")
+		}
 		return nil, err
 	}
-	res := s.db.Model(&adminModels.SysUser{}).
-		Where("user_id = ? AND deleted_at = 0", userId).
-		Update("wx_nick_name", name)
-	if res.Error != nil {
-		return nil, res.Error
-	}
-	if res.RowsAffected == 0 {
-		return nil, bizErr(CodeWxDeleted, "账号不存在或已被删除")
-	}
+
+	// 不用 RowsAffected 判断账号是否存在：MySQL 的 UPDATE 返回的是「实际改变的
+	// 行数」，司机把同样的值再存一次就是 0，会被误判成「账号不存在或已被删除」。
+	// 存在性交给 Me 判断，查不到它会返回 WX_ACCOUNT_DELETED。
 	return s.Me(userId)
+}
+
+// normalizeRealName 清洗司机填的姓名。
+//
+// 与昵称同一套规则：按字符数限长（一个汉字算一个，避免 32 个汉字因 UTF-8
+// 三字节被判超长），拒绝换行与控制字符——它们会撑坏后台表格的行高。
+func normalizeRealName(raw string) (string, error) {
+	name := strings.TrimSpace(raw)
+	if name == "" {
+		return "", nil
+	}
+	if utf8.RuneCountInString(name) > 32 {
+		return "", bizErr(CodeWxRegisterRule, "姓名最长 32 个字符")
+	}
+	for _, r := range name {
+		if unicode.IsControl(r) {
+			return "", bizErr(CodeWxRegisterRule, "姓名不能包含换行或控制字符")
+		}
+	}
+	return name, nil
 }
 
 // normalizeWxNickName 清洗司机填的昵称。

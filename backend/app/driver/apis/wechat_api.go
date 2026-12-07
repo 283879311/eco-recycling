@@ -104,8 +104,9 @@ func meResp(res *service.WxLoginResult) dto.WxMeResp {
 	}
 }
 
-// UpdateProfile 保存司机自助填写的微信昵称。免审核校验（挂在只验 JWT 的路由组）：
-// 待审核的司机也应该能先把自己叫啥填上，管理员在审核列表里才认得出人。
+// UpdateProfile 司机自助补资料：姓名、手机号、用户昵称。免审核校验（挂在只验
+// JWT 的路由组）：待审核的司机也应该能先把自己填清楚，管理员在审核列表里才
+// 认得出人。三个字段都可独立提交，未提交的项保持不变。
 func (e WeChatApi) UpdateProfile(c *gin.Context) {
 	var req dto.WxProfileReq
 	if err := e.MakeContext(c).MakeOrm().Bind(&req, binding.JSON).Errors; err != nil {
@@ -119,7 +120,18 @@ func (e WeChatApi) UpdateProfile(c *gin.Context) {
 		return
 	}
 
-	res, err := service.NewWeChatService(e.Orm).UpdateProfile(driverId, req.NickName)
+	// 旧客户端只发 nickName（语义是用户昵称）：新字段缺省时沿用它，
+	// 保证已发布的版本不会因为接口扩展而失效。
+	in := service.UpdateProfileInput{
+		RealName:   req.RealName,
+		Phone:      req.Phone,
+		WxNickName: req.WxNickName,
+	}
+	if in.WxNickName == nil {
+		in.WxNickName = req.NickName
+	}
+
+	res, err := service.NewWeChatService(e.Orm).UpdateProfile(driverId, in)
 	if err != nil {
 		handleBizErr(&e.Api, err)
 		return

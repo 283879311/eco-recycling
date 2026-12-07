@@ -357,7 +357,7 @@ func (e *BizStaff) Insert(c *dto.BizStaffControl, op AuditOperator) (*dto.BizSta
 
 	// 手机号是三种登录标识之一，非空时必须唯一，否则同一个号能查出两个人，
 	// 登录结果取决于查询顺序。空值允许（账号登录、微信登录仍可用）。
-	phone, err := e.normalizePhone(c.Phone)
+	phone, err := normalizePhone(c.Phone)
 	if err != nil {
 		return nil, err
 	}
@@ -624,7 +624,7 @@ func (e *BizStaff) Update(id int, c *dto.BizStaffControl, p *actions.DataPermiss
 		return bizErr(StaffRuleCode, "无权更新该数据")
 	}
 
-	phone, err := e.normalizePhone(c.Phone)
+	phone, err := normalizePhone(c.Phone)
 	if err != nil {
 		return err
 	}
@@ -1026,7 +1026,7 @@ func uniqueIds(ids []int) []int {
 //
 // 只收 11 位大陆手机号：这个字段同时是登录标识，混进座机号会导致唯一约束
 // 约束到「同一台座机」，反而把多个员工挡在门外。
-func (e *BizStaff) normalizePhone(p string) (string, error) {
+func normalizePhone(p string) (string, error) {
 	p = strings.TrimSpace(p)
 	if p == "" {
 		return "", nil
@@ -1046,25 +1046,49 @@ func (e *BizStaff) normalizePhone(p string) (string, error) {
 //
 // 只查活跃行：唯一索引是 (phone, deleted_at)，软删的账号 deleted_at 非 0，
 // 不会和新账号冲突，把历史账号算进来反而会误报。
+// assertPhoneAvailable 校验手机号没有被其他活跃账号占用。
+//
+// 判断规则只写在 phoneOwner 一处：司机自助补资料（WeChatService）与后台员工
+// 维护（BizStaff）共用同一套口径，避免两边各写一份、日后走偏。
 func (e *BizStaff) assertPhoneAvailable(phone string, excludeUserId int) error {
-	if phone == "" {
+	owner, err := phoneOwner(e.Orm, phone, excludeUserId)
+	if err != nil {
+		e.Log.Errorf("check phone error: %s", err)
+		return err
+	}
+	if owner == nil {
 		return nil
 	}
-	q := e.Orm.Model(&adminModels.SysUser{}).
-		Where("phone = ? AND deleted_at = 0", phone)
+	return bizErr(StaffRuleCode, phoneInUseMessage(owner))
+}
+
+// phoneOwner 返回占用该手机号的活跃账号，没有占用返回 nil。
+//
+// 只查活跃行：唯一索引是 (phone, deleted_at)，软删行不会与新账号冲突，
+// 把历史账号算进来反而会误报。excludeUserId > 0 用于「改自己」的场景。
+func phoneOwner(db *gorm.DB, phone string, excludeUserId int) (*adminModels.SysUser, error) {
+	if phone == "" {
+		return nil, nil
+	}
+	q := db.Model(&adminModels.SysUser{}).Where("phone = ? AND deleted_at = 0", phone)
 	if excludeUserId > 0 {
 		q = q.Where("user_id <> ?", excludeUserId)
 	}
 	var owner adminModels.SysUser
 	if err := q.Select("user_id, nick_name, wx_nick_name, staff_no").First(&owner).Error; err != nil {
 		if errors.Is(err, gorm.ErrRecordNotFound) {
-			return nil
+			return nil, nil
 		}
-		e.Log.Errorf("check phone error: %s", err)
-		return err
+		return nil, err
 	}
-	// 提示语里不能出现 username：微信注册的账号 username 是 "wx_"+openid，
-	// 管理员看了也认不出是谁。口径与后台各列表一致：姓名 → 昵称 → 工号。
+	return &owner, nil
+}
+
+// phoneInUseMessage 手机号被占用时的提示文案。
+//
+// 提示语里不能出现 username：微信注册的账号 username 是 "wx_"+openid，
+// 管理员看了也认不出是谁。口径与后台各列表一致：姓名 → 昵称 → 工号。
+func phoneInUseMessage(owner *adminModels.SysUser) string {
 	name := owner.NickName
 	if name == "" {
 		name = owner.WxNickName
@@ -1075,5 +1099,5 @@ func (e *BizStaff) assertPhoneAvailable(phone string, excludeUserId int) error {
 	if name == "" {
 		name = "未填姓名"
 	}
-	return bizErr(StaffRuleCode, "手机号已被「"+name+"」使用，请更换或先释放该账号的手机号")
+	return "手机号已被「" + name + "」使用，请更换或先释放该账号的手机号"
 }

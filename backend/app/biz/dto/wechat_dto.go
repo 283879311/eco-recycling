@@ -43,8 +43,8 @@ type WxLoginResp struct {
 // 小程序端要把编号显示给本人，管理员按编号审核。
 type WxMeResp struct {
 	UserId int `json:"userId"`
-	// NickName 姓名（后台维护）；WxNickName 微信昵称（司机自助填）。两者并存，
-	// 小程序个人中心分别展示，姓名不可在此修改。
+	// NickName 姓名；WxNickName 用户昵称。两者并存，小程序个人中心分别展示。
+	// 姓名允许司机在首次登录时自助补录一次，之后由后台维护（见 UpdateProfile）。
 	NickName    string `json:"nickName"`
 	WxNickName  string `json:"wxNickName"`
 	Phone       string `json:"phone"`
@@ -58,7 +58,14 @@ type WxMeResp struct {
 	StationNames []string `json:"stationNames,omitempty"`
 }
 
-// WxProfileReq 司机自助修改资料。目前只有昵称一项，允许为空（清空后退回显示工号）。
+// WxProfileReq 司机自助补资料。
+//
+// 三个字段都用指针：nil 表示本次不提交这一项，非 nil（含 ""）按提交值处理。
+// 这样「只改昵称」与「姓名、手机号、昵称一起提交」共用同一个接口，
+// 旧客户端只发 nickName 也照旧生效。
 type WxProfileReq struct {
-	NickName string `json:"nickName" comment:"微信昵称，可为空"`
+	RealName   *string `json:"realName" comment:"姓名，首次登录必填；有值后只读"`
+	Phone      *string `json:"phone" comment:"手机号，首次登录必填，11 位"`
+	WxNickName *string `json:"wxNickName" comment:"用户昵称，可为空"`
+	NickName   *string `json:"nickName" comment:"兼容旧客户端，语义等同 wxNickName"`
 }
