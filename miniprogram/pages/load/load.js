@@ -11,7 +11,7 @@
  *
  * 流程：拍照 → 定位（自动一次，可手动刷新）→ 确认/选择站点 → 填货物 → 提交（带幂等键）
  */
-const driver = require('../../api/driver.js');
+const staff = require('../../api/staff.js');
 const upload = require('../../utils/upload.js');
 const location = require('../../utils/location.js');
 const { messageOf, isReplay } = require('../../utils/errors.js');
@@ -102,7 +102,7 @@ Page({
 
   /** 拉作业单：拿到单号与本趟已收现场，用于展示进度与「第 N 点位」 */
   loadOrder(id) {
-    driver.getOrder(id).then((detail) => {
+    staff.getOrder(id).then((detail) => {
       const order = (detail && detail.order) || {};
       const loads = (detail && detail.loadRecords) || [];
       const sites = loads.map((r, i) => {
@@ -137,7 +137,7 @@ Page({
    * 下拉列出全部层级——一级显示自身名，二级显示「父 / 子」，司机能看出归属。
    */
   loadCategories() {
-    driver.goodsCategories().then((list) => {
+    staff.goodsCategories().then((list) => {
       const options = (list || [])
         .map((c) => ({
           label: c.path || c.dictLabel || '',
@@ -299,7 +299,7 @@ Page({
   fetchNearby(loc, resetSelection) {
     if (!loc || loc.lat == null || loc.lng == null) return;
     this.setData({ nearbyLoading: true, nearbyError: '' });
-    driver.nearbyStations({
+    staff.nearbyStations({
       latitude: String(loc.lat),
       longitude: String(loc.lng),
       distance: String(this.data.nearbyDistance),
@@ -590,9 +590,9 @@ Page({
       if (loc.adcode) payload.adcode = loc.adcode;
     }
     // 同一次点击复用幂等键；失败后点「重试」仍用同一键
-    const key = this.data.idempotencyKey || driver.newIdempotencyKey();
+    const key = this.data.idempotencyKey || staff.newIdempotencyKey();
     this.setData({ submitting: true, idempotencyKey: key });
-    return driver.load(payload, key).then((resp) => this.onSuccess(resp), (err) => {
+    return staff.load(payload, key).then((resp) => this.onSuccess(resp), (err) => {
       if (isReplay(err)) { this.onSuccess({}); return; }
       this.setData({ submitting: false, submitFailed: true });
       wx.showToast({ icon: 'none', title: messageOf(err) });

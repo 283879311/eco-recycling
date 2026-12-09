@@ -15,7 +15,7 @@ function uploadOne(filePath) {
   return new Promise((resolve, reject) => {
     const token = getToken();
     wx.uploadFile({
-      url: config.baseURL + '/app/driver/upload',
+      url: config.baseURL + '/app/staff/upload',
       filePath,
       name: 'file',
       formData: { type: '2' },

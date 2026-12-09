@@ -24,6 +24,17 @@ const API_PORT = Number(process.env.API_PORT || 8000)
 /** 需要转发到后端的路径前缀：/api 后台接口、/app 司机端接口、/static 上传图片 */
 const PROXY_PREFIXES = ['/api/', '/app/', '/static/']
 
+/** 上游单请求最长等待。后端写超时 60s，这里留 10s 余量。 */
+const UPSTREAM_TIMEOUT_MS = Number(process.env.UPSTREAM_TIMEOUT_MS || 70_000)
+
+/**
+ * 不复用后端连接。
+ * Node 的 globalAgent 默认 keepAlive，而与后端的空闲连接会被后端按 IdleTimeout
+ * （缺省取 ReadTimeout）关掉；再拿这条死连接发请求就是 ECONNRESET。
+ * 回环地址新建连接的成本可以忽略，换来的是不再有这种竞态。
+ */
+const upstreamAgent = new http.Agent({ keepAlive: false })
+
 const MIME = {
   '.html': 'text/html; charset=utf-8',
   '.js': 'text/javascript; charset=utf-8',
@@ -131,12 +142,23 @@ function proxy(req, res) {
   headers['x-forwarded-host'] = req.headers.host || ''
 
   const upstream = http.request(
-    { host: API_HOST, port: API_PORT, method: req.method, path: req.url, headers },
+    { host: API_HOST, port: API_PORT, method: req.method, path: req.url, headers, agent: upstreamAgent },
     (upRes) => {
       res.writeHead(upRes.statusCode || 502, upRes.headers)
       upRes.pipe(res)
     }
   )
+
+  // 后端迟迟不响应时主动放弃，避免请求一直占着句柄
+  upstream.setTimeout(UPSTREAM_TIMEOUT_MS, () => {
+    upstream.destroy(new Error('upstream timeout'))
+  })
+
+  // 浏览器先断开（axios 超时、关页面）时必须释放上游请求。
+  // 否则这些请求会挂到后端返回为止，句柄越积越多。
+  res.on('close', () => {
+    if (!res.writableEnded) upstream.destroy()
+  })
 
   upstream.on('error', (err) => {
     console.error(`[proxy] ${req.method} ${req.url} -> ${err.code || err.message}`)
@@ -169,6 +191,13 @@ const server = http.createServer((req, res) => {
   }
   sendStatic(req, res)
 })
+
+// 浏览器按 keep-alive 复用连接，而默认 5s 的空闲关闭会和复用撞车：
+// 请求写进一条正在关闭的连接，后端收不到，前端只能干等满超时
+// （表现为 Request aborted / timeout of ... exceeded）。
+// 放宽到 65s；Node 要求 headersTimeout 大于 keepAliveTimeout。
+server.keepAliveTimeout = 65_000
+server.headersTimeout = 66_000
 
 server.on('error', (err) => {
   console.error('[web-server] listen failed:', err.message)

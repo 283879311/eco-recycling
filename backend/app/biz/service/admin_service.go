@@ -23,10 +23,10 @@ type AdminService struct {
 	coreService.Service
 }
 
-// DriverOptions 后台司机指派下拉：名单直接来自站点员工（biz_staff_station），
+// StaffOptions 后台司机指派下拉：名单直接来自站点员工（biz_staff_station），
 // 取启用员工对应的 sys_user 并去重；传了 stationId 时只返回该站点的员工。
-func (e *AdminService) DriverOptions(req *dto.DriverOptionReq) ([]dto.DriverOption, error) {
-	opts := make([]dto.DriverOption, 0)
+func (e *AdminService) StaffOptions(req *dto.StaffOptionReq) ([]dto.StaffOption, error) {
+	opts := make([]dto.StaffOption, 0)
 	q := e.Orm.Table("biz_staff_station ss").
 		Select("DISTINCT u.user_id, u.username, u.nick_name, u.wx_nick_name, u.staff_no").
 		Joins("JOIN sys_user u ON u.user_id = ss.user_id AND u.deleted_at = 0 AND u.status = '2'").
@@ -244,19 +244,23 @@ func (e *AdminService) fillLoadImages(list []dto.AdminOrderItem) error {
 
 // CreateOrder 后台录单：校验指派司机存在，再复用下单逻辑。
 func (e *AdminService) CreateOrder(req *dto.CreateOrderReq, createBy int) (*models.BizOrder, error) {
-	if req.DriverId <= 0 {
-		return nil, bizErr("DRIVER_INVALID", "指派司机不能为空")
+	// 过渡期：旧后台页面仍只传 driverId，回填一次，旧字段删掉后整段删除。
+	if req.StaffId <= 0 {
+		req.StaffId = req.DriverId
+	}
+	if req.StaffId <= 0 {
+		return nil, bizErr("DRIVER_INVALID", "指派回收人员不能为空")
 	}
 	if req.Source <= 0 || req.Source >= models.SourceSelfBuilt {
 		return nil, bizErr("SOURCE_INVALID", "来源无效（仅允许 1 物业 / 2 街道 / 3 公司清运计划）")
 	}
 	var n int64
 	if err := e.Orm.Table("sys_user").
-		Where("user_id = ? AND deleted_at = 0", req.DriverId).Count(&n).Error; err != nil {
+		Where("user_id = ? AND deleted_at = 0", req.StaffId).Count(&n).Error; err != nil {
 		return nil, err
 	}
 	if n == 0 {
-		return nil, bizErr("DRIVER_NOT_FOUND", "指派司机不存在")
+		return nil, bizErr("DRIVER_NOT_FOUND", "指派回收人员不存在")
 	}
 	// 图片上限 6 张，且必须是本站上传目录内的路径，防止塞外链或脏数据。
 	if len(req.Images) > 6 {
@@ -297,7 +301,7 @@ func (e *AdminService) CreateOrder(req *dto.CreateOrderReq, createBy int) (*mode
 	var order *models.BizOrder
 	if err := e.Orm.Transaction(func(tx *gorm.DB) error {
 		o, err := NewOrderService(tx).CreateByAdmin(
-			req.DriverId, req.Source, req.PlanAddress, req.PlanLng, req.PlanLat,
+			req.StaffId, req.Source, req.PlanAddress, req.PlanLng, req.PlanLat,
 			req.AppointTime, req.GoodsDesc, req.Remark, req.Images, req.TotalWeight,
 			createStatus, int64(createBy),
 		)
@@ -428,12 +432,12 @@ func (e *AdminService) Trace(orderId int64, op dto.OperatorInfo) (*dto.TraceResp
 
 	// 回收员名称：昵称优先，为空回退用户名（与回收单列表口径一致）。
 	var driverName string
-	if order.DriverId > 0 {
+	if order.StaffId > 0 {
 		if err := e.Orm.Raw(
 			"SELECT "+personNameExpr("")+" FROM sys_user WHERE user_id = ? AND deleted_at = 0 LIMIT 1",
-			order.DriverId,
+			order.StaffId,
 		).Scan(&driverName).Error; err != nil {
-			e.Log.Errorf("trace driver name %d error: %s", order.DriverId, err)
+			e.Log.Errorf("trace driver name %d error: %s", order.StaffId, err)
 		}
 	}
 
@@ -443,9 +447,9 @@ func (e *AdminService) Trace(orderId int64, op dto.OperatorInfo) (*dto.TraceResp
 	if len(loads) == 0 && settle == nil {
 		var stationIds []int64
 		if err := e.Orm.Table("biz_staff_station").
-			Where("user_id = ? AND deleted_at = 0 AND status = 1", order.DriverId).
+			Where("user_id = ? AND deleted_at = 0 AND status = 1", order.StaffId).
 			Order("id ASC").Pluck("station_id", &stationIds).Error; err != nil {
-			e.Log.Errorf("trace default site %d error: %s", order.DriverId, err)
+			e.Log.Errorf("trace default site %d error: %s", order.StaffId, err)
 		}
 		if len(stationIds) > 0 && stationIds[0] > 0 {
 			images := make([]string, 0)
@@ -459,7 +463,7 @@ func (e *AdminService) Trace(orderId int64, op dto.OperatorInfo) (*dto.TraceResp
 	}
 
 	return &dto.TraceResp{
-		Order: order, DriverName: driverName, Loads: loads,
+		Order: order, StaffName: driverName, Loads: loads,
 		Settle: settle, Timeline: timeline, DefaultSites: defaultSites,
 	}, nil
 }
@@ -513,7 +517,7 @@ func (e *AdminService) Summary() (*dto.StatResp, error) {
 // validateOrderFields 录单/编辑共用的业务校验。
 func validateOrderFields(db *gorm.DB, driverId int64, source, status int, images []string, weight *float64) error {
 	if driverId <= 0 {
-		return bizErr("DRIVER_INVALID", "指派司机不能为空")
+		return bizErr("DRIVER_INVALID", "指派回收人员不能为空")
 	}
 	if source <= 0 || source >= models.SourceSelfBuilt {
 		return bizErr("SOURCE_INVALID", "来源无效（仅允许 1 物业 / 2 街道 / 3 公司清运计划）")
@@ -528,7 +532,7 @@ func validateOrderFields(db *gorm.DB, driverId int64, source, status int, images
 		return err
 	}
 	if n == 0 {
-		return bizErr("DRIVER_NOT_FOUND", "指派司机不存在")
+		return bizErr("DRIVER_NOT_FOUND", "指派回收人员不存在")
 	}
 	if len(images) > 6 {
 		return bizErr("IMAGES_TOO_MANY", "现场图片最多上传 6 张")
@@ -547,7 +551,7 @@ func validateOrderFields(db *gorm.DB, driverId int64, source, status int, images
 // orderSnapshot 编辑日志的字段快照，只取可编辑的基础字段。
 func orderSnapshot(o *models.BizOrder) string {
 	b, _ := json.Marshal(map[string]interface{}{
-		"driverId": o.DriverId, "source": o.Source, "status": o.Status,
+		"driverId": o.StaffId, "source": o.Source, "status": o.Status,
 		"planAddress": o.PlanAddress, "planLng": o.PlanLng, "planLat": o.PlanLat,
 		"appointTime": o.AppointTime, "goodsDesc": o.GoodsDesc, "remark": o.Remark,
 		"images": o.Images, "totalWeight": o.TotalWeight,
@@ -574,6 +578,10 @@ func (e *AdminService) writeOrderOperaLog(op dto.OperatorInfo, title, method, re
 // UpdateOrder 后台编辑回收单：校验后更新基础字段，并记录变更前后的操作日志。
 // 数据权限沿用列表口径——员工只能编辑自己可见的单据。
 func (e *AdminService) UpdateOrder(id int64, req *dto.UpdateOrderReq, op dto.OperatorInfo, p *actions.DataPermission) error {
+	// 过渡期：旧后台页面仍只传 driverId，回填一次，旧字段删掉后整段删除。
+	if req.StaffId <= 0 {
+		req.StaffId = req.DriverId
+	}
 	var old models.BizOrder
 	q := e.Orm.Model(&models.BizOrder{}).Where("id = ? AND deleted_at = 0", id)
 	if p != nil {
@@ -588,12 +596,12 @@ func (e *AdminService) UpdateOrder(id int64, req *dto.UpdateOrderReq, op dto.Ope
 	if err := e.assertOrderInScope(int64(old.Id), op); err != nil {
 		return err
 	}
-	if err := validateOrderFields(e.Orm, req.DriverId, req.Source, req.Status, req.Images, req.TotalWeight); err != nil {
+	if err := validateOrderFields(e.Orm, req.StaffId, req.Source, req.Status, req.Images, req.TotalWeight); err != nil {
 		return err
 	}
 	before := orderSnapshot(&old)
 	updates := map[string]interface{}{
-		"driver_id": req.DriverId, "source": req.Source, "status": req.Status,
+		"driver_id": req.StaffId, "source": req.Source, "status": req.Status,
 		"plan_address": req.PlanAddress, "plan_lng": req.PlanLng, "plan_lat": req.PlanLat,
 		"goods_desc": req.GoodsDesc, "remark": req.Remark, "update_by": op.UserId,
 	}

@@ -65,7 +65,7 @@ func (e WeChatApi) Me(c *gin.Context) {
 		fail(&e.Api, 500, err.Error())
 		return
 	}
-	driverId := getDriverId(c)
+	driverId := getStaffId(c)
 	if driverId == 0 {
 		fail(&e.Api, 401, "回收员身份无效")
 		return
@@ -114,7 +114,7 @@ func (e WeChatApi) UpdateProfile(c *gin.Context) {
 		return
 	}
 
-	driverId := getDriverId(c)
+	driverId := getStaffId(c)
 	if driverId == 0 {
 		fail(&e.Api, 401, "回收员身份无效")
 		return
@@ -144,7 +144,7 @@ func (e WeChatApi) UpdateProfile(c *gin.Context) {
 
 // issueToken 用司机端 JWT 实例签发 token。复用同一个 PayloadFunc，
 // 保证微信登录与账号密码登录发出去的 claim 完全一致——
-// 下游 getDriverId / 审核中间件都只认 driverId 这一个字段。
+// 下游 getStaffId / 审核中间件都只认 driverId 这一个字段。
 func (e WeChatApi) issueToken(res *service.WxLoginResult, msg string) {
 	// 微信注册接口（兼容旧客户端的 /wx-register）返回的结果没有角色字段，
 	// 但这类账号必然是回收员，兜底填上，保证 token 里一定有 rolekey。
@@ -152,8 +152,8 @@ func (e WeChatApi) issueToken(res *service.WxLoginResult, msg string) {
 	if roleKey == "" {
 		roleKey = service.RecyclerRoleKey
 	}
-	token, expire, err := middleware.GetDriverAuthMiddleware().TokenGenerator(map[string]interface{}{
-		"user": handler.DriverUser{
+	token, expire, err := middleware.GetStaffAuthMiddleware().TokenGenerator(map[string]interface{}{
+		"user": handler.StaffUser{
 			UserId:   int64(res.UserId),
 			Username: res.Username,
 			RoleKey:  roleKey,

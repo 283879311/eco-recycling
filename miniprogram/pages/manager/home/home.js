@@ -11,7 +11,7 @@
  *
  * 站长是双身份：底部给一个「去收运」入口切到工作台，回来时 onShow 会自动刷新。
  */
-const driver = require('../../../api/driver.js');
+const staff = require('../../../api/staff.js');
 const { getToken } = require('../../../utils/request.js');
 const { messageOf } = require('../../../utils/errors.js');
 const { drawTrend, fmtKg } = require('../../../utils/chart.js');
@@ -54,7 +54,7 @@ Page({
       return;
     }
     // 角色每次重新取：后台把回收员提成站长后，重开小程序就该进这里。
-    driver.me().then(
+    staff.me().then(
       (me) => {
         const roleKey = (me && me.roleKey) || '';
         if (roleKey === 'recycler') {
@@ -96,7 +96,7 @@ Page({
   load(range) {
     const r = range || 'week';
     this.setData({ loading: true, range: r, rangeText: RANGE_TEXT[r] || '' });
-    return driver.dashboard(r).then((d) => {
+    return staff.dashboard(r).then((d) => {
       const data = d || {};
       const cards = data.cards || {};
       const trend = data.trend || [];
@@ -194,7 +194,7 @@ Page({
   },
 
   doLogout() {
-    driver.logout();
+    staff.logout();
     wx.reLaunch({ url: '/pages/index/index' });
   },
 });

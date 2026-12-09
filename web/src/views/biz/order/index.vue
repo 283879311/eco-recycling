@@ -80,8 +80,8 @@
       <el-table-column :label="$t('biz.order.stationNames')" prop="stationNames" min-width="140" show-overflow-tooltip>
         <template #default="{ row }">{{ row.stationNames || $t('biz.order.unassigned') }}</template>
       </el-table-column>
-      <el-table-column :label="$t('biz.order.driverName')" prop="driverName" min-width="100">
-        <template #default="{ row }">{{ row.driverName || '-' }}</template>
+      <el-table-column :label="$t('biz.order.staffName')" prop="staffName" min-width="100">
+        <template #default="{ row }">{{ row.staffName || '-' }}</template>
       </el-table-column>
       <el-table-column :label="$t('biz.order.status')" prop="status" min-width="110">
         <template #default="{ row }">

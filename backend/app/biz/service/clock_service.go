@@ -47,7 +47,7 @@ func NewClockService(db *gorm.DB) *ClockService { return &ClockService{db: db} }
 // - 写点位记录 + 货物明细，point_seq = MAX+1
 // - 首次打卡触发 10→20
 func (s *ClockService) Load(driverId int64, req *dto.LoadReq) (*dto.LoadResp, error) {
-	return s.LoadWithSource(driverId, req, models.DataSourceDriver)
+	return s.LoadWithSource(driverId, req, models.DataSourceStaff)
 }
 
 // LoadWithSource 与 Load 共用同一状态机，仅数据来源不同（后台补录传 DataSourceAdmin）。
@@ -73,7 +73,7 @@ func (s *ClockService) LoadWithSource(driverId int64, req *dto.LoadReq, dataSour
 				Where("id = ? AND driver_id = ? AND deleted_at = 0", *req.OrderId, driverId).
 				First(&order).Error
 			if errors.Is(err, gorm.ErrRecordNotFound) {
-				return bizErr(CodeNotFound, "作业单不存在或不属于当前司机")
+				return bizErr(CodeNotFound, "作业单不存在或不属于当前回收人员")
 			}
 			if err != nil {
 				return err
@@ -95,7 +95,7 @@ func (s *ClockService) LoadWithSource(driverId int64, req *dto.LoadReq, dataSour
 				goodsDesc := joinGoodsNames(req.GoodsList)
 				order = models.BizOrder{
 					OrderNo:     no,
-					DriverId:    driverId,
+					StaffId:    driverId,
 					Status:      models.OrderStatusActive,
 					Source:      models.SourceSelfBuilt,
 					PlanAddress: req.Address,
@@ -205,7 +205,7 @@ func (s *ClockService) LoadWithSource(driverId int64, req *dto.LoadReq, dataSour
 // - stationId 选填：传了必须是启用中的分拣站（type=2），没传则单据仍置完成、分拣站留空
 // - 写 settle 记录 + 状态 20→30 + 主表 total_weight 同步
 func (s *ClockService) Settle(driverId, orderId int64, req *dto.SettleReq) (*dto.SettleResp, error) {
-	return s.SettleWithSource(driverId, orderId, req, models.DataSourceDriver)
+	return s.SettleWithSource(driverId, orderId, req, models.DataSourceStaff)
 }
 
 // SettleWithSource 与 Settle 共用同一状态机，仅数据来源不同（后台补录传 DataSourceAdmin）。
@@ -222,7 +222,7 @@ func (s *ClockService) SettleWithSource(driverId, orderId int64, req *dto.Settle
 			Where("id = ? AND driver_id = ? AND deleted_at = 0", orderId, driverId).
 			First(&order).Error; err != nil {
 			if errors.Is(err, gorm.ErrRecordNotFound) {
-				return bizErr(CodeNotFound, "作业单不存在或不属于当前司机")
+				return bizErr(CodeNotFound, "作业单不存在或不属于当前回收人员")
 			}
 			return err
 		}

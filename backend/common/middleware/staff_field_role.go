@@ -20,7 +20,7 @@ func RequireFieldWorker() gin.HandlerFunc {
 		claims := jwt.ExtractClaims(c)
 		roleKey, _ := claims["rolekey"].(string)
 		if roleKey == "" {
-			if uid := driverUserId(c); uid > 0 {
+			if uid := staffUserId(c); uid > 0 {
 				if db := sdk.Runtime.GetDb(); db != nil {
 					db.Table("sys_user u").
 						Select("r.role_key").

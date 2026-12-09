@@ -121,7 +121,7 @@ function reverseAddress(base) {
   const fallback = Object.assign({}, base, { address: '', district: '', adcode: '' });
   return new Promise((resolve) => {
     request({
-      url: '/app/driver/location/reverse',
+      url: '/app/staff/location/reverse',
       method: 'GET',
       data: { lng: base.lng, lat: base.lat },
       absolute: true,

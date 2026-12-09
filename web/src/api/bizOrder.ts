@@ -13,7 +13,7 @@ import type { ApiResponse, PageQuery, PageResult, Id } from '@/types/api'
 export interface BizOrderItem {
   id?: number
   orderNo?: string
-  driverId?: number
+  staffId?: number
   status?: number
   source?: number
   planAddress?: string
@@ -22,7 +22,7 @@ export interface BizOrderItem {
   createdAt?: string
   createBy?: number
   /** 回收人员姓名（sys_user 昵称，空则用户名） */
-  driverName?: string
+  staffName?: string
   /** 收货站点：打卡选中的站点名去重、顿号分隔 */
   stationNames?: string
   /** 收货区域：打卡站点的四级区域全称去重 */
@@ -46,7 +46,7 @@ export interface BizOrderItem {
 
 export interface BizOrderQuery {
   orderNo?: string
-  driverId?: number
+  staffId?: number
   status?: number
   source?: number
   beginTime?: string
@@ -85,7 +85,7 @@ export interface OrderSettleInput {
 /** 录单/编辑表单（对应 Go dto.CreateOrderReq / dto.UpdateOrderReq） */
 export interface BizOrderForm {
   id?: number
-  driverId?: number
+  staffId?: number
   source?: number
   /** 录单初始状态：10 等待装车（默认）/ 30 已完成 / 90 已取消 */
   status?: number
@@ -138,7 +138,7 @@ export interface BizOrderSettleRecord {
   remark?: string
 }
 
-export interface DriverOption {
+export interface StaffOption {
   userId?: number
   username?: string
   nickName?: string
@@ -180,7 +180,7 @@ export interface BizTraceResp {
   /** 单据主表：复用列表行的类型定义（字段一致） */
   order?: BizOrderItem
   /** 回收员名称（昵称，为空回退用户名） */
-  driverName?: string
+  staffName?: string
   loads?: BizOrderLoadRecord[]
   settle?: BizOrderSettleRecord | null
   timeline?: BizTraceEvent[]
@@ -192,7 +192,7 @@ export interface BizTraceResp {
 }
 
 export interface BizWeightStat {
-  driverId?: number
+  staffId?: number
   day?: string
   source?: number
   totalKg?: string
@@ -228,9 +228,9 @@ export function listBizOrder(query: BizOrderQuery & PageQuery) {
 }
 
 /** 司机下拉（站点员工名单；可选按站点过滤） */
-export function listDriverOptions(keyword: string, stationId?: number) {
-  return request<ApiResponse<DriverOption[]>>({
-    url: '/api/v1/biz-order/driver-options',
+export function listStaffOptions(keyword: string, stationId?: number) {
+  return request<ApiResponse<StaffOption[]>>({
+    url: '/api/v1/biz-order/staff-options',
     method: 'get',
     params: { keyword, stationId }
   })

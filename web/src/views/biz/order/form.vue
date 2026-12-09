@@ -13,17 +13,17 @@
       :rules="form.rules"
       label-width="auto"
     >
-      <el-form-item :label="$t('biz.order.driver')" prop="driverId">
+      <el-form-item :label="$t('biz.order.driver')" prop="staffId">
         <el-select
-          v-model="form.model.driverId"
+          v-model="form.model.staffId"
           filterable
           clearable
           :placeholder="$t('biz.order.ruleDriver')"
         >
           <el-option
-            v-for="item in driverOptions"
+            v-for="item in staffOptions"
             :key="item.userId"
-            :label="driverLabel(item)"
+            :label="staffLabel(item)"
             :value="item.userId"
           />
         </el-select>
@@ -69,9 +69,9 @@
       <el-form-item :label="$t('biz.order.sites')" class="site-item">
         <div class="site-block">
           <!-- 司机打卡上报的现场只读：后台只做补录，不覆盖司机数据 -->
-          <div v-if="driverSites.length" class="site-readonly">
+          <div v-if="staffSites.length" class="site-readonly">
             <div class="site-readonly__title">{{ $t('biz.order.siteReadonlyTip') }}</div>
-            <div v-for="(rec, i) in driverSites" :key="'driver-' + i" class="site-readonly__row">
+            <div v-for="(rec, i) in staffSites" :key="'driver-' + i" class="site-readonly__row">
               <el-tag size="small" type="info">
                 {{ $t('biz.order.siteFromDriver') }} {{ rec.pointSeq }}
               </el-tag>
@@ -83,7 +83,7 @@
 
           <div v-for="(row, i) in siteRows" :key="'site-' + i" class="site-card">
             <div class="site-card__head">
-              <span class="site-card__no">{{ $t('biz.order.siteNo', { n: driverSites.length + i + 1 }) }}</span>
+              <span class="site-card__no">{{ $t('biz.order.siteNo', { n: staffSites.length + i + 1 }) }}</span>
               <el-button link type="danger" @click="removeSite(i)">
                 {{ $t('common.delete') }}
               </el-button>
@@ -124,7 +124,7 @@
           </div>
 
           <el-empty
-            v-if="!siteRows.length && !driverSites.length"
+            v-if="!siteRows.length && !staffSites.length"
             :image-size="52"
             :description="$t('biz.order.siteEmpty')"
           />
@@ -208,14 +208,14 @@ import { useI18n } from 'vue-i18n'
 import type { FormRules } from 'element-plus'
 
 import { useForm } from '@/composables'
-import { addBizOrder, getBizOrder, listDriverOptions, updateBizOrder, uploadOrderImage } from '@/api/bizOrder'
+import { addBizOrder, getBizOrder, listStaffOptions, updateBizOrder, uploadOrderImage } from '@/api/bizOrder'
 import { msgError } from '@/utils/message'
 import type { UploadFile, UploadRequestOptions } from 'element-plus'
 import { listGoodsCategoryTree } from '@/api/bizCategory'
 import { communityOptions } from '@/api/bizSetting'
 import type {
   BizOrderForm, BizOrderItem, BizOrderLoadRecord, BizTraceResp,
-  DriverOption, OrderSettleInput, OrderSiteInput
+  StaffOption, OrderSettleInput, OrderSiteInput
 } from '@/api/bizOrder'
 import type { CommunityOption } from '@/api/bizSetting'
 import type { GoodsCategoryNode } from '@/api/bizCategory'
@@ -225,7 +225,7 @@ defineOptions({ name: 'BizOrderForm' })
 
 const emit = defineEmits<{ success: [] }>()
 const { t } = useI18n()
-const driverOptions = ref<DriverOption[]>([])
+const staffOptions = ref<StaffOption[]>([])
 
 /**
  * 派单下拉里的人员名：姓名 → 微信昵称 → 员工编号，与后台各列表口径一致。
@@ -233,7 +233,7 @@ const driverOptions = ref<DriverOption[]>([])
  * 不拿 username 兜底：微信注册账号的 username 是 "wx_"+openid，下拉里显示
  * 一长串 openid，派单的人根本不知道自己选的是谁。
  */
-function driverLabel(item: DriverOption) {
+function staffLabel(item: StaffOption) {
   const name = item.nickName || item.wxNickName || item.staffNo || '未填姓名'
   // 已经有姓名/昵称时把工号放括号里，方便和员工列表、审核页对号
   return item.staffNo && name !== item.staffNo ? `${name}（${item.staffNo}）` : name
@@ -255,7 +255,7 @@ interface SiteRow {
 
 const siteRows = ref<SiteRow[]>([])
 /** 司机打卡上报的现场：只读展示，不参与提交 */
-const driverSites = ref<BizOrderLoadRecord[]>([])
+const staffSites = ref<BizOrderLoadRecord[]>([])
 const settleStationId = ref<number>()
 const settleWeight = ref<number>()
 const settleFiles = ref<UploadFile[]>([])
@@ -300,7 +300,7 @@ const currentDateTime = (): string => {
 }
 
 const rules = computed<FormRules>(() => ({
-  driverId: [{ required: true, message: t('biz.order.ruleDriver'), trigger: 'change' }],
+  staffId: [{ required: true, message: t('biz.order.ruleDriver'), trigger: 'change' }],
   source: [{ required: true, message: t('biz.order.ruleSource'), trigger: 'change' }]
 }))
 
@@ -330,7 +330,7 @@ const primaryAddress = (): string | undefined =>
 
 const form = useForm<BizOrderForm, number>({
   defaultModel: () => ({
-    driverId: undefined,
+    staffId: undefined,
     source: undefined,
     status: 10,
     appointTime: currentDateTime(),
@@ -371,7 +371,7 @@ const form = useForm<BizOrderForm, number>({
 // 总重量与现场图片由 load_record / settle_record 承载，这里不再回填主表旧字段。
 const toForm = (o: Record<string, unknown>): BizOrderForm => ({
   id: typeof o.id === 'number' ? o.id : undefined,
-  driverId: typeof o.driverId === 'number' ? o.driverId : undefined,
+  staffId: typeof o.staffId === 'number' ? o.staffId : undefined,
   source: typeof o.source === 'number' ? o.source : undefined,
   status: typeof o.status === 'number' ? o.status : 10,
   planAddress: typeof o.planAddress === 'string' ? o.planAddress : undefined,
@@ -421,9 +421,9 @@ const openEdit = async(row: BizOrderItem) => {
   if (!categoryTree.value.length) await loadCategories()
   hydrating = true
   await form.openEdit(row.id)
-  if (!driverOptions.value.length) await loadDrivers(undefined, true)
+  if (!staffOptions.value.length) await loadStaffs(undefined, true)
   const loads = editTrace.loads || []
-  driverSites.value = loads.filter((item) => item.dataSource !== 1)
+  staffSites.value = loads.filter((item) => item.dataSource !== 1)
   const adminSites = loads.filter((item) => item.dataSource === 1)
   if (adminSites.length) {
     siteRows.value = adminSites.map(toSiteRow)
@@ -458,16 +458,16 @@ const openEdit = async(row: BizOrderItem) => {
 // 司机名单来自站点员工：打开弹窗拉全量，选了收运现场后按第一个站点过滤。
 // keepSelected=true 用于编辑回填：单据上已指派的司机即便不在当前名单里也保留，
 // 避免打开编辑弹窗就把人清掉。
-const loadDrivers = async(stationId?: number, keepSelected = false) => {
+const loadStaffs = async(stationId?: number, keepSelected = false) => {
   try {
-    const res = await listDriverOptions('', stationId)
-    driverOptions.value = res.data || []
-    const hit = driverOptions.value.some((item) => item.userId === form.model.driverId)
-    if (!keepSelected && form.model.driverId !== undefined && !hit) {
-      form.model.driverId = undefined
+    const res = await listStaffOptions('', stationId)
+    staffOptions.value = res.data || []
+    const hit = staffOptions.value.some((item) => item.userId === form.model.staffId)
+    if (!keepSelected && form.model.staffId !== undefined && !hit) {
+      form.model.staffId = undefined
     }
   } catch {
-    driverOptions.value = []
+    staffOptions.value = []
   }
 }
 
@@ -485,7 +485,7 @@ const onSiteStationChange = (row: SiteRow, stationId: number) => {
   if (!hit) return
   row.address = [hit.district, hit.address || hit.name].filter(Boolean).join(' ')
   // 司机名单随第一个现场联动
-  if (siteRows.value[0] === row) void loadDrivers(stationId)
+  if (siteRows.value[0] === row) void loadStaffs(stationId)
 }
 
 const loadCommunities = async() => {
@@ -615,7 +615,7 @@ const submit = async() => {
 const onClosed = () => {
   form.reset()
   siteRows.value = []
-  driverSites.value = []
+  staffSites.value = []
   settleStationId.value = undefined
   settleWeight.value = undefined
   settleFiles.value = []
@@ -627,7 +627,7 @@ defineExpose({
   openEdit,
   open: () => {
     siteRows.value = []
-    driverSites.value = []
+    staffSites.value = []
     settleStationId.value = undefined
     settleWeight.value = undefined
     settleFiles.value = []
@@ -636,7 +636,7 @@ defineExpose({
     goodsIds.value = []
     void loadCommunities()
     void loadCategories()
-    void loadDrivers()
+    void loadStaffs()
     form.openCreate()
   }
 })

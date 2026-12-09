@@ -9,12 +9,12 @@ import (
 	ext "go-admin/config"
 )
 
-// driverAuthMiddleware 司机端独立 JWT 实例（进程内单例），与后台 admin 完全隔离。
+// staffAuthMiddleware 回收人员端独立 JWT 实例（进程内单例），与后台 admin 完全隔离。
 // 独立密钥 + 独立 payload/authenticator，admin token 拿到 /app/driver/* 会被拒。
-var driverAuthMiddleware *jwt.GinJWTMiddleware
+var staffAuthMiddleware *jwt.GinJWTMiddleware
 
-// DriverAuthInit 构建司机端 JWT 中间件。在应用启动、路由注册之前调用一次。
-func DriverAuthInit() (*jwt.GinJWTMiddleware, error) {
+// StaffAuthInit 构建司机端 JWT 中间件。在应用启动、路由注册之前调用一次。
+func StaffAuthInit() (*jwt.GinJWTMiddleware, error) {
 	secret := ext.ExtConfig.Driver.JWT.Secret
 	if secret == "" {
 		secret = "gaclean-driver-dev-secret-2026-change-in-prod"
@@ -28,15 +28,15 @@ func DriverAuthInit() (*jwt.GinJWTMiddleware, error) {
 		}
 	}
 	mw, err := jwt.New(&jwt.GinJWTMiddleware{
-		Realm:           "gaclean-driver",
+		Realm:           "gaclean-staff",
 		Key:             []byte(secret),
 		Timeout:         timeout,
 		MaxRefresh:      time.Hour,
-		PayloadFunc:     handler.DriverPayloadFunc,
-		IdentityHandler: handler.DriverIdentityHandler,
-		Authenticator:   handler.DriverAuthenticator,
-		Authorizator:    handler.DriverAuthorizator,
-		Unauthorized:    handler.DriverUnauthorized,
+		PayloadFunc:     handler.StaffPayloadFunc,
+		IdentityHandler: handler.StaffIdentityHandler,
+		Authenticator:   handler.StaffAuthenticator,
+		Authorizator:    handler.StaffAuthorizator,
+		Unauthorized:    handler.StaffUnauthorized,
 		TokenLookup:     "header: Authorization, query: token",
 		TokenHeadName:   "Bearer",
 		TimeFunc:        time.Now,
@@ -44,16 +44,16 @@ func DriverAuthInit() (*jwt.GinJWTMiddleware, error) {
 	if err != nil {
 		return nil, err
 	}
-	driverAuthMiddleware = mw
+	staffAuthMiddleware = mw
 	return mw, nil
 }
 
-// GetDriverAuthMiddleware 获取司机端 JWT 实例（懒初始化，不依赖启动顺序）。
-func GetDriverAuthMiddleware() *jwt.GinJWTMiddleware {
-	if driverAuthMiddleware == nil {
-		if _, err := DriverAuthInit(); err != nil {
-			panic("driver JWT middleware init failed: " + err.Error())
+// GetStaffAuthMiddleware 获取司机端 JWT 实例（懒初始化，不依赖启动顺序）。
+func GetStaffAuthMiddleware() *jwt.GinJWTMiddleware {
+	if staffAuthMiddleware == nil {
+		if _, err := StaffAuthInit(); err != nil {
+			panic("staff JWT middleware init failed: " + err.Error())
 		}
 	}
-	return driverAuthMiddleware
+	return staffAuthMiddleware
 }

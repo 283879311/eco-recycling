@@ -8,8 +8,11 @@ settings:
     name: testApp
     # 端口号
     port: 8000 # 服务端口号
-    readtimeout: 1
-    writertimeout: 2
+    # 单请求读/写超时（秒）。Go 的 IdleTimeout 缺省取 ReadTimeout，
+    # 过小会让空闲 keep-alive 连接被后端主动关闭，代理侧复用即 ECONNRESET。
+    # 出码要调微信、逆地理要调天地图，实测可到 2.2s，2 秒写超时会直接掐断。
+    readtimeout: 60
+    writertimeout: 60
     # 数据权限功能开关
     enabledp: false
   logger:

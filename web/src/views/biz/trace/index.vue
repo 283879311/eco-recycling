@@ -28,7 +28,7 @@
 
       <el-descriptions :column="3" border>
         <el-descriptions-item :label="$t('biz.order.orderNo')">{{ trace?.order?.orderNo || '-' }}</el-descriptions-item>
-        <el-descriptions-item :label="$t('biz.order.driver')">{{ trace?.driverName || '-' }}</el-descriptions-item>
+        <el-descriptions-item :label="$t('biz.order.driver')">{{ trace?.staffName || '-' }}</el-descriptions-item>
         <el-descriptions-item :label="$t('biz.order.status')">{{ statusLabel(trace?.order?.status as number) }}</el-descriptions-item>
         <el-descriptions-item :label="$t('biz.order.planAddress')">{{ trace?.order?.planAddress || '-' }}</el-descriptions-item>
         <el-descriptions-item :label="$t('biz.order.source')">{{ sourceLabel(trace?.order?.source as number) }}</el-descriptions-item>

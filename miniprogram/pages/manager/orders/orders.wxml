@@ -38,7 +38,7 @@
     </view>
 
     <view class="o-line">
-      <text class="o-driver ellipsis">{{item.driverName || '未指派回收员'}}</text>
+      <text class="o-staff ellipsis">{{item.staffName || item.driverName || '未指派回收员'}}</text>
       <text class="o-station ellipsis" wx:if="{{item.stationNames}}">{{item.stationNames}}</text>
       <text class="o-station o-station-empty" wx:else>未绑定站点</text>
     </view>

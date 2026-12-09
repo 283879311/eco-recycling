@@ -1,5 +1,5 @@
 {
-  "description": "大件回收通（司机端）",
+  "description": "大件回收通（回收人员端）",
   "packOptions": {
     "ignore": [
       {

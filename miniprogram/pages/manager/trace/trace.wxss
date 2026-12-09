@@ -22,7 +22,7 @@
   gap: 10rpx;
   margin-top: 12rpx;
 }
-.t-driver {
+.t-staff {
   font-size: 26rpx;
   color: #1f2329;
 }

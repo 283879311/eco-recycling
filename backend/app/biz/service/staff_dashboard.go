@@ -10,13 +10,13 @@ import (
 	"go-admin/app/biz/models"
 )
 
-// DriverDashboardService 小程序「管理台」首页的聚合看板。
+// StaffDashboardService 小程序「管理台」首页的聚合看板。
 //
 // 与后台统计页（AdminService.Summary）的区别：这里必须按角色圈范围。
 // 站长只看自己直绑站点，站点管理员与系统管理员看全部——范围口径复用
 // admin_service.go 的 applyOrderScope，与回收单列表完全一致，不会出现
 // 「看板说 5 单、点进列表只有 2 单」这种对不上的情况。
-type DriverDashboardService struct {
+type StaffDashboardService struct {
 	coreService.Service
 }
 
@@ -28,7 +28,7 @@ type trendRow struct {
 }
 
 // Dashboard 一次返回卡片、趋势、品类、排行、最近单与范围说明。
-func (e *DriverDashboardService) Dashboard(req *dto.DriverDashboardReq, op dto.OperatorInfo) (*dto.DriverDashboardResp, error) {
+func (e *StaffDashboardService) Dashboard(req *dto.StaffDashboardReq, op dto.OperatorInfo) (*dto.StaffDashboardResp, error) {
 	rangeKey, days := normalizeDashboardRange(req.Range)
 
 	now := time.Now()
@@ -36,11 +36,11 @@ func (e *DriverDashboardService) Dashboard(req *dto.DriverDashboardReq, op dto.O
 	start := today.AddDate(0, 0, -(days - 1))
 	end := today.AddDate(0, 0, 1)
 
-	resp := &dto.DriverDashboardResp{
-		Trend:      make([]dto.DriverTrendItem, 0, days),
-		Categories: make([]dto.DriverCategoryItem, 0),
-		Ranking:    make([]dto.DriverRankingItem, 0),
-		Recent:     make([]dto.DriverRecentItem, 0),
+	resp := &dto.StaffDashboardResp{
+		Trend:      make([]dto.StaffTrendItem, 0, days),
+		Categories: make([]dto.StaffCategoryItem, 0),
+		Ranking:    make([]dto.StaffRankingItem, 0),
+		Recent:     make([]dto.StaffRecentItem, 0),
 		Range:      rangeKey,
 		BeginDate:  start.Format("2006-01-02"),
 		EndDate:    today.Format("2006-01-02"),
@@ -93,14 +93,14 @@ func normalizeDashboardRange(v string) (string, int) {
 }
 
 // scopeFilter 把时间范围 + 角色范围一次落到查询上。
-func (e *DriverDashboardService) scopeFilter(start, end time.Time, op dto.OperatorInfo) *gorm.DB {
+func (e *StaffDashboardService) scopeFilter(start, end time.Time, op dto.OperatorInfo) *gorm.DB {
 	q := e.Orm.Table("biz_order").
 		Where("biz_order.deleted_at = 0 AND biz_order.created_at >= ? AND biz_order.created_at < ?", start, end)
 	return applyOrderScope(q, op)
 }
 
-func (e *DriverDashboardService) cards(start, end time.Time, op dto.OperatorInfo) (dto.DriverDashboardCards, error) {
-	var c dto.DriverDashboardCards
+func (e *StaffDashboardService) cards(start, end time.Time, op dto.OperatorInfo) (dto.StaffDashboardCards, error) {
+	var c dto.StaffDashboardCards
 
 	var orders int64
 	if err := e.scopeFilter(start, end, op).Count(&orders).Error; err != nil {
@@ -137,7 +137,7 @@ func (e *DriverDashboardService) cards(start, end time.Time, op dto.OperatorInfo
 	return c, nil
 }
 
-func (e *DriverDashboardService) trend(start, end time.Time, days int, op dto.OperatorInfo) ([]dto.DriverTrendItem, error) {
+func (e *StaffDashboardService) trend(start, end time.Time, days int, op dto.OperatorInfo) ([]dto.StaffTrendItem, error) {
 	trips := make([]trendRow, 0)
 	if err := e.scopeFilter(start, end, op).
 		Select("DATE_FORMAT(biz_order.created_at, '%Y-%m-%d') AS d, COUNT(*) AS trips").
@@ -167,11 +167,11 @@ func (e *DriverDashboardService) trend(start, end time.Time, days int, op dto.Op
 	}
 
 	// 补齐缺失日期：前端画柱状图要固定根数，不能今天没单就少一根。
-	out := make([]dto.DriverTrendItem, 0, days)
+	out := make([]dto.StaffTrendItem, 0, days)
 	for d := 0; d < days; d++ {
 		day := start.AddDate(0, 0, d)
 		key := day.Format("2006-01-02")
-		out = append(out, dto.DriverTrendItem{
+		out = append(out, dto.StaffTrendItem{
 			Date:  key,
 			Label: day.Format("01-02"),
 			Trips: tripMap[key],
@@ -181,7 +181,7 @@ func (e *DriverDashboardService) trend(start, end time.Time, days int, op dto.Op
 	return out, nil
 }
 
-func (e *DriverDashboardService) categories(start, end time.Time, op dto.OperatorInfo) ([]dto.DriverCategoryItem, error) {
+func (e *StaffDashboardService) categories(start, end time.Time, op dto.OperatorInfo) ([]dto.StaffCategoryItem, error) {
 	rows := make([]struct {
 		Name  string `gorm:"column:name"`
 		Times int64  `gorm:"column:times"`
@@ -198,7 +198,7 @@ func (e *DriverDashboardService) categories(start, end time.Time, op dto.Operato
 		return nil, err
 	}
 
-	out := make([]dto.DriverCategoryItem, 0, 6)
+	out := make([]dto.StaffCategoryItem, 0, 6)
 	if len(rows) == 0 {
 		return out, nil
 	}
@@ -215,12 +215,12 @@ func (e *DriverDashboardService) categories(start, end time.Time, op dto.Operato
 		if total > 0 {
 			ratio = float64(r.Times) / float64(total)
 		}
-		out = append(out, dto.DriverCategoryItem{Name: r.Name, Times: r.Times, Ratio: ratio})
+		out = append(out, dto.StaffCategoryItem{Name: r.Name, Times: r.Times, Ratio: ratio})
 	}
 	return out, nil
 }
 
-func (e *DriverDashboardService) ranking(start, end time.Time, op dto.OperatorInfo) ([]dto.DriverRankingItem, error) {
+func (e *StaffDashboardService) ranking(start, end time.Time, op dto.OperatorInfo) ([]dto.StaffRankingItem, error) {
 	rows := make([]struct {
 		UserId int64  `gorm:"column:user_id"`
 		Name   string `gorm:"column:name"`
@@ -254,9 +254,9 @@ func (e *DriverDashboardService) ranking(start, end time.Time, op dto.OperatorIn
 		kgMap[r.UserId] = r.Kg
 	}
 
-	out := make([]dto.DriverRankingItem, 0, len(rows))
+	out := make([]dto.StaffRankingItem, 0, len(rows))
 	for _, r := range rows {
-		out = append(out, dto.DriverRankingItem{
+		out = append(out, dto.StaffRankingItem{
 			UserId: r.UserId,
 			Name:   r.Name,
 			Trips:  r.Trips,
@@ -266,8 +266,8 @@ func (e *DriverDashboardService) ranking(start, end time.Time, op dto.OperatorIn
 	return out, nil
 }
 
-func (e *DriverDashboardService) recent(op dto.OperatorInfo) ([]dto.DriverRecentItem, error) {
-	out := make([]dto.DriverRecentItem, 0, 8)
+func (e *StaffDashboardService) recent(op dto.OperatorInfo) ([]dto.StaffRecentItem, error) {
+	out := make([]dto.StaffRecentItem, 0, 8)
 	// 最近单不受时间范围限制：选了「今天」但今天还没单时，也要能看到昨天干的活。
 	q := e.Orm.Table("biz_order").
 		Joins("LEFT JOIN sys_user u ON u.user_id = biz_order.driver_id AND u.deleted_at = 0").
@@ -282,8 +282,8 @@ func (e *DriverDashboardService) recent(op dto.OperatorInfo) ([]dto.DriverRecent
 	return out, nil
 }
 
-func (e *DriverDashboardService) scope(op dto.OperatorInfo) dto.DriverDashboardScope {
-	s := dto.DriverDashboardScope{
+func (e *StaffDashboardService) scope(op dto.OperatorInfo) dto.StaffDashboardScope {
+	s := dto.StaffDashboardScope{
 		RoleKey:     op.RoleKey,
 		AllStations: op.RoleKey != "station_chief",
 	}

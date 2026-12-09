@@ -21,7 +21,7 @@ type ManagerApi struct {
 
 // Dashboard 管理台看板：卡片 + 7/30 日趋势 + 品类占比 + 人员排行 + 最近单。
 func (e ManagerApi) Dashboard(c *gin.Context) {
-	var req dto.DriverDashboardReq
+	var req dto.StaffDashboardReq
 	if err := e.MakeContext(c).MakeOrm().Bind(&req, binding.Query).Errors; err != nil {
 		e.Error(400, err, err.Error())
 		return
@@ -32,7 +32,7 @@ func (e ManagerApi) Dashboard(c *gin.Context) {
 		return
 	}
 
-	s := service.DriverDashboardService{}
+	s := service.StaffDashboardService{}
 	if err := e.MakeService(&s.Service).Errors; err != nil {
 		e.Error(500, err, err.Error())
 		return

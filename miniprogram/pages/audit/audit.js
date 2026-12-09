@@ -12,7 +12,7 @@
  * 这是待审核账号唯一能调通 /app/driver/me 的地方，其它业务接口都会被
  * RequireApproved 中间件拦掉，所以这一页必须能独立刷新。
  */
-const driver = require('../../api/driver.js');
+const staff = require('../../api/staff.js');
 const { messageOf } = require('../../utils/errors.js');
 
 const STATUS_TEXT = { 0: '审核中', 2: '审核未通过' };
@@ -44,7 +44,7 @@ Page({
   refresh() {
     if (this.data.checking) return Promise.resolve();
     this.setData({ checking: true });
-    return driver.me().then(
+    return staff.me().then(
       (me) => {
         this.setData({ checking: false });
         if (!me) return;
@@ -73,7 +73,7 @@ Page({
   },
 
   doLogout() {
-    driver.logout();
+    staff.logout();
     wx.reLaunch({ url: '/pages/index/index' });
   },
 });

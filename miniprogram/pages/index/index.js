@@ -10,10 +10,12 @@
  *   recycler                          → /pages/workbench/workbench
  *   station_chief / station_admin / admin → /pages/manager/home/home
  *
- * 管理账号必须走「账号 / 手机号 + 密码」：微信一键登录在查不到 openid 时
- * 会当场建一个待审核的回收员号，管理员误点一次就多一个影子账号。
+ * 登录方式：微信一键登录是默认方式（一线回收员是主要用户，一步进系统）。
+ * 管理账号必须走「账号 / 手机号 + 密码」：后端在 wx-login 里就拒绝了非
+ * recycler 的绑定账号，且微信登录查不到 openid 时会当场建一个待审核的
+ * 回收员号，管理员误点一次就多一个影子账号，所以这里也把默认态说清楚。
  */
-const driver = require('../../api/driver.js');
+const staff = require('../../api/staff.js');
 const { getToken } = require('../../utils/request.js');
 const { messageOf } = require('../../utils/errors.js');
 
@@ -35,8 +37,8 @@ Page({
   data: {
     // booting：启动时已有 token，先别闪一下登录表单
     booting: true,
-    // 默认账号登录：管理账号只能用这种方式，微信登录放次要位置
-    loginMode: 'pwd',
+    // 默认微信登录：一线回收员是主要用户，账号/密码只是管理账号的入口
+    loginMode: 'wx',
     identifier: '',
     password: '',
     loggingIn: false,
@@ -53,13 +55,34 @@ Page({
       this.setData({ booting: false });
       return;
     }
-    driver.me().then(
-      (me) => this.routeAfterLogin(me),
+    staff.me().then(
+      (me) => {
+        // token 恢复也要过同一道门：补资料页杀掉小程序再打开，如果只按
+        // 角色分流就直接进系统了，等于绕过必填。
+        if (this.needsProfile(me)) {
+          wx.redirectTo({ url: '/pages/profile/profile?first=1' });
+          return;
+        }
+        this.routeAfterLogin(me);
+      },
       () => {
         // 401 已由 request.js 清掉 token；其它错误留在登录页让用户手动登录
         this.setData({ booting: false });
       }
     );
+  },
+
+  /**
+   * 首次登录必填：姓名 + 手机号。
+   *
+   * 对所有人一视同仁（含已通过、已驳回）：姓名为空时管理员在后台只能看到
+   * wx_+openid 和员工编号，审核、派单都没法认人；手机号既是联系方式也是
+   * 登录标识之一，缺了就只能靠微信登录这一条路。
+   *
+   * 用户昵称不在必填之列：它只是让后台认人更方便，不填不影响任何流程。
+   */
+  needsProfile(me) {
+    return !!me && (!me.nickName || !me.phone);
   },
 
   /** 审核状态 + 角色 → 目标页。待审核/已驳回先去审核页。 */
@@ -91,9 +114,9 @@ Page({
     }
     if (this.data.loggingIn) return;
     this.setData({ loggingIn: true });
-    driver.login(identifier, password).then(() => {
+    staff.login(identifier, password).then(() => {
       // 登录接口只回 token，审核状态与角色要再问一次 /me
-      return driver.me().then((me) => {
+      return staff.me().then((me) => {
         this.setData({ loggingIn: false });
         this.routeAfterLogin(me);
       });
@@ -114,14 +137,12 @@ Page({
           wx.showToast({ icon: 'none', title: '微信授权失败，请重试' });
           return;
         }
-        driver.wxLogin(res.code).then((d) => {
+        staff.wxLogin(res.code).then((d) => {
           this.setData({ wxLoggingIn: false });
           // 微信不会把昵称交给小程序（2022-10-25 起 getUserProfile 只返回
-          // 「微信用户」），昵称只能请司机在输入框里点一次「使用微信昵称」。
-          // 姓名和昵称都为空时先去补昵称——待审核的账号尤其需要，否则管理员
-          // 在后台只能看到一串 wx_+openid。补完由个人中心页接回正常流程。
-          // 司机点过「先跳过」就不再弹，免得每次登录都被同一页拦住。
-          if (!d.nickName && !d.wxNickName && !wx.getStorageSync('nickPromptSkipped')) {
+          // 「微信用户」），所以补资料页不做弹窗、由页面上的输入框承接。
+          // 首次登录必填的是姓名与手机号；用户昵称选填，页面会把两者分开标。
+          if (this.needsProfile(d)) {
             wx.redirectTo({ url: '/pages/profile/profile?first=1' });
             return;
           }

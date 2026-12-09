@@ -91,7 +91,7 @@
       user_id 是自增主键，删号会跳号；姓名又是选填（微信注册的账号没有昵称）。
       编号是唯一一个「短、稳定、人也能念」的标识，审核和派单都靠它对上人。
     -->
-    <el-table-column :label="$t('biz.staff.staffNo')" min-width="100">
+    <el-table-column :label="$t('biz.staff.staffNo')" min-width="90">
       <template #default="{ row }">
         <span class="staff-no">{{ row.staffNo || '-' }}</span>
       </template>
@@ -100,7 +100,7 @@
       姓名是选填：微信一键登录拿不到昵称。空值渲染成破折号而不是留白，
       否则一眼看不出是「没填」还是「列渲染坏了」。
     -->
-    <el-table-column :label="$t('biz.staff.nickName')" min-width="100">
+    <el-table-column :label="$t('biz.staff.nickName')" min-width="90">
       <template #default="{ row }">
         <span :class="{ 'staff-empty': !row.nickName }">{{ row.nickName || '—' }}</span>
       </template>
@@ -109,15 +109,15 @@
       微信昵称单独一列，不并进姓名：两者是并存字段，姓名由管理员维护、
       昵称由司机自助填写。列宽小一些，它是辅助信息，不承担认人的职责。
     -->
-    <el-table-column :label="$t('biz.staff.wxNickName')" min-width="110" show-overflow-tooltip>
+    <el-table-column :label="$t('biz.staff.wxNickName')" min-width="100" show-overflow-tooltip>
       <template #default="{ row }">
         <span :class="{ 'staff-empty': !row.wxNickName }">{{ row.wxNickName || '—' }}</span>
       </template>
     </el-table-column>
-    <el-table-column :label="$t('biz.staff.sex')" prop="sex" min-width="70">
+    <el-table-column :label="$t('biz.staff.sex')" prop="sex" min-width="60">
       <template #default="{ row }">{{ sexLabel(row.sex) }}</template>
     </el-table-column>
-    <el-table-column :label="$t('biz.staff.role')" min-width="110">
+    <el-table-column :label="$t('biz.staff.role')" min-width="100">
       <template #default="{ row }">
         <el-tag
           v-if="!row.needStation"
@@ -128,7 +128,7 @@
         <span v-else>{{ row.roleName || '—' }}</span>
       </template>
     </el-table-column>
-    <el-table-column :label="$t('biz.staff.station')" min-width="170" show-overflow-tooltip>
+    <el-table-column :label="$t('biz.staff.station')" min-width="150" show-overflow-tooltip>
       <template #default="{ row }">
         <!--
           站点管理员没有归属记录（范围就是全站），展示 stationNames 会是空的，
@@ -143,13 +143,13 @@
         <span v-else>{{ (row.stationNames || []).join('、') || '-' }}</span>
       </template>
     </el-table-column>
-    <el-table-column :label="$t('biz.staff.phone')" prop="phone" min-width="120" />
+    <el-table-column :label="$t('biz.staff.phone')" prop="phone" min-width="115" />
     <!--
       审核状态与来源合成一列：微信注册的账号在状态后面挂一个小标记，
       避免为「来源」单独开一列，把本来就不宽的表再挤窄。
       驳回时把原因挂在 tooltip 上，列表里不显示整段文字。
     -->
-    <el-table-column :label="$t('biz.staff.auditStatus')" min-width="160">
+    <el-table-column :label="$t('biz.staff.auditStatus')" min-width="140">
       <template #default="{ row }">
         <div class="audit-cell">
           <el-tooltip
@@ -167,7 +167,7 @@
         </div>
       </template>
     </el-table-column>
-    <el-table-column :label="$t('biz.staff.status')" prop="status" min-width="90">
+    <el-table-column :label="$t('biz.staff.status')" prop="status" min-width="80">
       <template #default="{ row }">
         <el-switch
           :model-value="row.status === '2'"
@@ -176,8 +176,7 @@
         />
       </template>
     </el-table-column>
-    <el-table-column :label="$t('biz.staff.remark')" prop="remark" min-width="140" show-overflow-tooltip />
-    <el-table-column :label="$t('common.createdAt')" min-width="140">
+    <el-table-column :label="$t('common.createdAt')" min-width="110">
       <template #default="{ row }"><DateCell :value="row.createdAt" /></template>
     </el-table-column>
 
@@ -285,30 +284,44 @@
       :model="form.model"
       :rules="form.rules"
       label-width="96px"
+      autocomplete="off"
     >
       <el-row :gutter="16">
         <el-col :span="12">
           <el-form-item :label="$t('biz.staff.staffNo')" prop="staffNo">
-            <!-- 编号即登录账号：新增时由后端分配，编辑时可改 -->
-            <el-input
-              v-if="form.isEdit"
-              v-model="form.model.staffNo"
-              :placeholder="$t('biz.staff.staffNoPlaceholder')"
-            />
-            <div v-else class="staff-no-auto">{{ $t('biz.staff.staffNoAuto') }}</div>
+            <!-- 编号由系统分配且不可修改：台账里永久占用，改号等于凭空作废一个号 -->
+            <div class="staff-no-auto">
+              {{ form.isEdit ? form.model.staffNo || '—' : $t('biz.staff.staffNoAuto') }}
+            </div>
           </el-form-item>
         </el-col>
         <el-col :span="12">
-          <el-form-item :label="$t('biz.staff.nickName')" prop="nickName">
+          <!--
+            登录账号新增、编辑都能改：账号写错了要能修正，员工也是靠它登录。
+            新增时留空就用系统分配的编号，编辑时必填（清空等于夺走登录凭据）。
+          -->
+          <el-form-item :label="$t('biz.staff.username')" prop="username">
             <el-input
-              v-model="form.model.nickName"
-              :placeholder="$t('biz.staff.nickNamePlaceholder')"
+              v-model="form.model.username"
+              :placeholder="form.isEdit ? $t('biz.staff.usernamePlaceholder') : $t('biz.staff.usernameOptional')"
+              autocomplete="off"
+              name="username"
             />
           </el-form-item>
         </el-col>
       </el-row>
 
       <el-row :gutter="16">
+        <el-col :span="12">
+          <el-form-item :label="$t('biz.staff.nickName')" prop="nickName">
+            <el-input
+              v-model="form.model.nickName"
+              :placeholder="$t('biz.staff.nickNamePlaceholder')"
+              autocomplete="off"
+              name="nickName"
+            />
+          </el-form-item>
+        </el-col>
         <el-col :span="12">
           <!-- 正常由司机在小程序个人中心自己填，这里是管理员代填的入口 -->
           <el-form-item :label="$t('biz.staff.wxNickName')" prop="wxNickName">
@@ -317,9 +330,14 @@
               :placeholder="$t('biz.staff.wxNickNamePlaceholder')"
               maxlength="32"
               show-word-limit
+              autocomplete="off"
+              name="wxNickName"
             />
           </el-form-item>
         </el-col>
+      </el-row>
+
+      <el-row :gutter="16">
         <el-col :span="12">
           <!--
             角色决定站点范围：站点管理员默认管全部站点，不需要绑站点，
@@ -349,9 +367,6 @@
             </el-select>
           </el-form-item>
         </el-col>
-      </el-row>
-
-      <el-row :gutter="16">
         <el-col :span="12">
           <el-form-item :label="$t('biz.staff.sex')" prop="sex">
             <el-select v-model="form.model.sex" :placeholder="$t('biz.staff.sexPlaceholder')">
@@ -362,20 +377,32 @@
           </el-form-item>
         </el-col>
         <el-col :span="12">
+          <!--
+            autocomplete="tel" 是给浏览器的明确语义。表单里有密码框时 Chrome 会把
+            保存过的后台账号填进「密码框前最后一个文本框」，也就是这一格，看起来
+            像是手机号默认带了个人名。
+          -->
           <el-form-item :label="$t('biz.staff.phone')" prop="phone">
-            <el-input v-model="form.model.phone" />
+            <el-input
+              v-model="form.model.phone"
+              autocomplete="tel"
+              name="phone"
+            />
+          </el-form-item>
+        </el-col>
+        <el-col :span="12">
+          <el-form-item :label="$t('biz.staff.password')" prop="password">
+            <el-input
+              v-model="form.model.password"
+              type="password"
+              show-password
+              autocomplete="new-password"
+              name="password"
+              :placeholder="form.isEdit ? $t('biz.staff.passwordKeep') : $t('biz.staff.passwordPlaceholder')"
+            />
           </el-form-item>
         </el-col>
       </el-row>
-
-      <el-form-item :label="$t('biz.staff.password')" prop="password">
-        <el-input
-          v-model="form.model.password"
-          type="password"
-          show-password
-          :placeholder="form.isEdit ? $t('biz.staff.passwordKeep') : $t('biz.staff.passwordPlaceholder')"
-        />
-      </el-form-item>
 
       <!--
         归属站点：一个员工可属于多个站点，空表示不绑定。
@@ -597,7 +624,9 @@ const unbindWx = async(row: StaffItem) => {
   }
   try {
     await ElMessageBox.confirm(t('biz.staff.wxUnbindConfirm'), t('biz.staff.wxUnbind'), {
-      type: 'warning'
+      type: 'warning',
+      confirmButtonText: t('common.confirm'),
+      cancelButtonText: t('common.cancel')
     })
   } catch {
     return
@@ -699,7 +728,30 @@ const onToggleStatus = async(row: StaffItem, enabled: boolean) => {
  */
 const rules = computed<FormRules>(() => ({
   // 角色必选：后端新增时不再把空值兜底成回收员，缺了直接 400。
-  roleKey: [{ required: true, message: t('biz.staff.roleRequired'), trigger: 'change' }]
+  roleKey: [{ required: true, message: t('biz.staff.roleRequired'), trigger: 'change' }],
+  // 登录账号：新增选填（留空用系统分配的编号），编辑必填——清空等于让他登录不了。
+  // 填 YG 编号会被后端拒绝（编号由系统发），在这里先拦一次。
+  username: [
+    {
+      validator: (_rule, value, callback) => {
+        const v = String(value ?? '').trim()
+        if (!v) {
+          if (form.isEdit) {
+            callback(new Error(t('biz.staff.usernameRequired')))
+            return
+          }
+          callback()
+          return
+        }
+        if (/^YG\d{3,}$/i.test(v)) {
+          callback(new Error(t('biz.staff.usernameIsStaffNo')))
+          return
+        }
+        callback()
+      },
+      trigger: 'blur'
+    }
+  ]
 }))
 
 /** 后端返回的一行 -> 表单模型。空值一律补成表单能用的初值。 */
@@ -724,12 +776,11 @@ const toForm = (row?: StaffItem): StaffFormModel => ({
 /**
  * 表单模型 -> 提交体。
  *
- * 编号可改（编号即登录账号）：后端会同步 username 并校验唯一性，旧编号进台账
- * 永久占用、不再发给别人。角色随表单一起提交：切到站点管理员时后端会清空
- * 归属站点，切回回收员时必须重新选站点，校验在后端做。
+ * 编号不提交：由系统分配且不可修改，后端收到改过的编号会直接拒绝。
+ * 登录账号新增选填、编辑可改，唯一性由后端校验。角色随表单一起提交：
+ * 切到站点管理员时后端会清空归属站点，切回回收员时必须重新选站点，校验在后端做。
  */
 const buildPayload = (): StaffForm => ({
-  staffNo: form.model.staffNo.trim(),
   username: form.model.username.trim(),
   nickName: form.model.nickName.trim(),
   wxNickName: form.model.wxNickName.trim(),

@@ -649,14 +649,14 @@ func (s *WeChatService) lockRecyclerRole(tx *gorm.DB) (int, error) {
 }
 
 func (s *WeChatService) redisKey(token string) string {
-	return middleware.DriverKeyPrefix() + wxRegisterKey + token
+	return middleware.StaffKeyPrefix() + wxRegisterKey + token
 }
 
 func (s *WeChatService) newRegisterToken(openid string) (string, error) {
 	token := uuid.NewString()
 	ctx, cancel := context.WithTimeout(context.Background(), 3*time.Second)
 	defer cancel()
-	if err := middleware.GetDriverRedis().
+	if err := middleware.GetStaffRedis().
 		Set(ctx, s.redisKey(token), openid, wxRegisterTTL).Err(); err != nil {
 		return "", bizErr(CodeWxAuthFailed, "注册服务暂不可用（缓存不可写），请稍后重试")
 	}
@@ -672,7 +672,7 @@ func (s *WeChatService) takeRegisterToken(token string) (string, error) {
 	ctx, cancel := context.WithTimeout(context.Background(), 3*time.Second)
 	defer cancel()
 
-	rdb := middleware.GetDriverRedis()
+	rdb := middleware.GetStaffRedis()
 	key := s.redisKey(token)
 	openid, err := rdb.Get(ctx, key).Result()
 	if err != nil {

@@ -6,7 +6,7 @@ import (
 	"go-admin/common/middleware"
 )
 
-// AuthApi 司机登录（3.1）——框架 LoginHandler 调用 DriverAuthenticator，
+// AuthApi 司机登录（3.1）——框架 LoginHandler 调用 StaffAuthenticator，
 // 校验 sys_user + driver 角色，签发独立 JWT。
 type AuthApi struct {
 	api.Api
@@ -15,5 +15,5 @@ type AuthApi struct {
 // Login 登录：返回 {code:200, data:{token, exp}}（框架 LoginHandler 兼容格式）
 func (e AuthApi) Login(c *gin.Context) {
 	e.MakeContext(c)
-	middleware.GetDriverAuthMiddleware().LoginHandler(c)
+	middleware.GetStaffAuthMiddleware().LoginHandler(c)
 }

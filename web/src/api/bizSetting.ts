@@ -177,7 +177,7 @@ export interface StaffQuery {
 
 /** 新增/修改提交体（对应 Go dto.BizStaffControl） */
 export interface StaffForm {
-  /** 员工编号：与登录账号合并，编辑时可改；留空表示由系统分配 */
+  /** 员工编号：系统分配、不可修改；仅回显用，不再提交 */
   staffNo?: string
   username?: string
   /** 姓名选填：微信注册的账号没有昵称，留空时后台用员工编号识别 */

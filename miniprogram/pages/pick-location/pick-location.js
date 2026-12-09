@@ -11,7 +11,7 @@
  *
  * 入口只在已定位时出现（周边搜索必须有圆心），回填通过页面事件通道回传。
  */
-const driver = require('../../api/driver.js');
+const staff = require('../../api/staff.js');
 const { messageOf } = require('../../utils/errors.js');
 
 // 搜索半径（米）。比后端默认 1500 大一些：GPS 本身可能偏几百米，
@@ -85,7 +85,7 @@ Page({
     const params = { lng: this.data.lng, lat: this.data.lat, radius: SEARCH_RADIUS };
     if (kw) params.keyword = kw;
 
-    return driver.nearbyPlaces(params).then((list) => {
+    return staff.nearbyPlaces(params).then((list) => {
       const items = (list || []).map((p, i) => ({
         // wx:key 用稳定字符串：同名不同点是常态（几家「停车场」），拼上序号防重复
         key: (p.name || 'point') + '-' + i,

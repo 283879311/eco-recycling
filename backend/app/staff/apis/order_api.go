@@ -20,9 +20,9 @@ func (e OrderApi) List(c *gin.Context) {
 		e.Error(400, err, err.Error())
 		return
 	}
-	driverId := getDriverId(c)
+	driverId := getStaffId(c)
 	if driverId == 0 {
-		fail(&e.Api, 401, "司机身份无效")
+		fail(&e.Api, 401, "回收人员身份无效")
 		return
 	}
 	page, size := req.Page, req.PageSize
@@ -52,9 +52,9 @@ func (e OrderApi) Detail(c *gin.Context) {
 		e.Error(400, err, err.Error())
 		return
 	}
-	driverId := getDriverId(c)
+	driverId := getStaffId(c)
 	if driverId == 0 {
-		fail(&e.Api, 401, "司机身份无效")
+		fail(&e.Api, 401, "回收人员身份无效")
 		return
 	}
 	order, loads, settle, err := service.NewOrderService(e.Orm).GetDetail(driverId, req.OrderId)

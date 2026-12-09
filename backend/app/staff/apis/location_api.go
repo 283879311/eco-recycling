@@ -50,8 +50,8 @@ func (e LocationApi) Reverse(c *gin.Context) {
 		return
 	}
 
-	addr, err := service.NewGeocodeService(middleware.GetDriverRedis()).
-		Reverse(getDriverId(c), req.Lng, req.Lat)
+	addr, err := service.NewGeocodeService(middleware.GetStaffRedis()).
+		Reverse(getStaffId(c), req.Lng, req.Lat)
 	if err != nil {
 		// 限流要明确告诉司机，不能静默降级——否则他会以为定位功能坏了，继续连点
 		if errors.Is(err, service.ErrGeoRateLimited) {
@@ -106,8 +106,8 @@ func (e LocationApi) Nearby(c *gin.Context) {
 		keywords = []string{kw}
 	}
 
-	list, err := service.NewGeocodeService(middleware.GetDriverRedis()).
-		SearchNearby(getDriverId(c), req.Lng, req.Lat, req.Radius, 20, keywords)
+	list, err := service.NewGeocodeService(middleware.GetStaffRedis()).
+		SearchNearby(getStaffId(c), req.Lng, req.Lat, req.Radius, 20, keywords)
 	if err != nil {
 		if errors.Is(err, service.ErrGeoRateLimited) {
 			fail(&e.Api, 429, err.Error())

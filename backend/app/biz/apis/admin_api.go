@@ -43,21 +43,21 @@ type AdminOrderApi struct {
 	api.Api
 }
 
-// DriverOptions 回收人员远程搜索（录单共用）
+// StaffOptions 回收人员远程搜索（录单共用）
 // @Summary 司机远程搜索
 // @Tags 大件垃圾清运-作业单
 // @Param keyword query string false "账号或姓名关键字"
 // @Router /api/v1/biz-order/driver-options [get]
 // @Security Bearer
-func (e AdminOrderApi) DriverOptions(c *gin.Context) {
+func (e AdminOrderApi) StaffOptions(c *gin.Context) {
 	s := service.AdminService{}
-	req := dto.DriverOptionReq{}
+	req := dto.StaffOptionReq{}
 	err := e.MakeContext(c).MakeOrm().Bind(&req, binding.Query).MakeService(&s.Service).Errors
 	if err != nil {
 		e.Error(500, err, err.Error())
 		return
 	}
-	list, err := s.DriverOptions(&req)
+	list, err := s.StaffOptions(&req)
 	if err != nil {
 		writeError(&e.Api, err)
 		return

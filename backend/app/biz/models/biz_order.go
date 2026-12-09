@@ -1,6 +1,7 @@
 package models
 
 import (
+	"encoding/json"
 	"time"
 
 	"go-admin/common/models"
@@ -24,7 +25,7 @@ const (
 
 // 数据来源
 const (
-	DataSourceDriver = 2 // 司机端上报（DDL 默认）
+	DataSourceStaff = 2 // 司机端上报（DDL 默认）
 	DataSourceAdmin  = 1 // 后台补录
 )
 
@@ -36,7 +37,7 @@ type BizOrder struct {
 	models.Model
 
 	OrderNo     string     `json:"orderNo" gorm:"column:order_no;type:varchar(32)"`
-	DriverId    int64      `json:"driverId" gorm:"column:driver_id;index:idx_driver_status,priority:1"`
+	StaffId    int64      `json:"staffId" gorm:"column:driver_id;index:idx_driver_status,priority:1"`
 	Status      int        `json:"status" gorm:"column:status;type:tinyint;index:idx_driver_status,priority:2"`
 	Source      int        `json:"source" gorm:"column:source;type:tinyint"`
 	PlanAddress *string    `json:"planAddress" gorm:"column:plan_address;type:varchar(512)"`
@@ -58,6 +59,18 @@ type BizOrder struct {
 
 	models.ControlBy
 	models.ModelTime
+}
+
+// MarshalJSON 过渡期同时输出 driverId。
+//
+// 小程序旧版本与后台旧缓存页面读的是 driverId；字段已按 staff 命名，
+// 这里补一份旧键，删除旧字段时整块删掉即可。
+func (o BizOrder) MarshalJSON() ([]byte, error) {
+	type alias BizOrder
+	return json.Marshal(struct {
+		alias
+		DriverId int64 `json:"driverId"`
+	}{alias(o), o.StaffId})
 }
 
 func (BizOrder) TableName() string { return "biz_order" }

@@ -7,7 +7,7 @@
  * 分拣站不强制：司机没回到分拣站就不做结算，订单保持「收运中」，
  * 由后台补录完成结单（后台回场结算必须选分拣站）。
  */
-const driver = require('../../api/driver.js');
+const staff = require('../../api/staff.js');
 const upload = require('../../utils/upload.js');
 const location = require('../../utils/location.js');
 const { messageOf, isReplay } = require('../../utils/errors.js');
@@ -59,7 +59,7 @@ Page({
 
   /** 拉作业单汇总：本趟收了几个现场、货物合计，供司机核对后再结算 */
   loadOrder(id) {
-    driver.getOrder(id).then((detail) => {
+    staff.getOrder(id).then((detail) => {
       const order = (detail && detail.order) || {};
       const loads = (detail && detail.loadRecords) || [];
       const goods = loads.reduce(
@@ -84,7 +84,7 @@ Page({
       params.longitude = String(loc.lng);
     }
     this.setData({ stationLoading: true, stationError: '' });
-    driver.stations(params).then((list) => {
+    staff.stations(params).then((list) => {
       const items = (list || []).map((s) => ({
         id: String(s.id),
         name: s.name,
@@ -204,9 +204,9 @@ Page({
         if (loc.adcode) payload.adcode = loc.adcode;
         this.setData({ location: loc, locationText: location.display(loc) });
       }
-      const key = this.data.idempotencyKey || driver.newIdempotencyKey();
+      const key = this.data.idempotencyKey || staff.newIdempotencyKey();
       this.setData({ idempotencyKey: key });
-      return driver.settle(Number(this.data.orderId), payload, key).then(
+      return staff.settle(Number(this.data.orderId), payload, key).then(
         () => this.onSuccess(),
         (err) => {
           if (isReplay(err)) { this.onSuccess(); return; }

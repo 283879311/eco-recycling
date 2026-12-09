@@ -4,7 +4,7 @@
       <el-tabs v-model="tab">
         <el-tab-pane :label="$t('biz.stat.tabWeight')" name="weight">
           <el-table :data="data.weight || []" border size="small">
-            <el-table-column :label="$t('biz.stat.driverId')" prop="driverId" min-width="90" />
+            <el-table-column :label="$t('biz.stat.staffId')" prop="staffId" min-width="90" />
             <el-table-column :label="$t('biz.stat.day')" prop="day" min-width="120" />
             <el-table-column :label="$t('biz.stat.source')" prop="source" min-width="90">
               <template #default="{ row }">{{ sourceLabel(row.source) }}</template>

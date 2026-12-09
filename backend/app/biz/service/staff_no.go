@@ -164,36 +164,6 @@ func ensureStaffNo(tx *gorm.DB, userId int) error {
 	return nil
 }
 
-// assertStaffNoAvailable 改号前的占用检查，三处都要查：
-//  1. 台账（发出过的号，含已被改走的旧号）；
-//  2. sys_user.staff_no（活跃与软删都算，唯一索引不看软删状态）；
-//  3. sys_user.username（老账号可能 username 是编号但 staff_no 不同）。
-func assertStaffNoAvailable(tx *gorm.DB, no string, excludeUserId int) error {
-	var n int64
-	if err := tx.Model(&bizModels.BizStaffNoLedger{}).
-		Where("staff_no = ?", no).Count(&n).Error; err != nil {
-		return err
-	}
-	if n > 0 {
-		return bizErr(StaffRuleCode, "员工编号已发放过，不能再用："+no)
-	}
-	if err := tx.Model(&adminModels.SysUser{}).Unscoped().
-		Where("staff_no = ? AND user_id <> ?", no, excludeUserId).Count(&n).Error; err != nil {
-		return err
-	}
-	if n > 0 {
-		return bizErr(StaffRuleCode, "员工编号已被使用："+no)
-	}
-	if err := tx.Model(&adminModels.SysUser{}).Unscoped().
-		Where("username = ? AND user_id <> ?", no, excludeUserId).Count(&n).Error; err != nil {
-		return err
-	}
-	if n > 0 {
-		return bizErr(StaffRuleCode, "该编号已被其他账号用作登录账号："+no)
-	}
-	return nil
-}
-
 // isDuplicateKey 判断是不是唯一索引冲突。
 //
 // 不走 mysql.MySQLError 类型断言：这个判断只用于「重试一次」这种宽松场景，

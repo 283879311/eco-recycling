@@ -31,7 +31,8 @@ func InitBizRouter() {
 	{
 		api := apis.AdminOrderApi{}
 		order.GET("", api.GetPage)
-		order.GET("/driver-options", api.DriverOptions)
+		order.GET("/driver-options", api.StaffOptions)
+		order.GET("/staff-options", api.StaffOptions)
 		order.GET("/:id", api.Get)
 		order.GET("/:id/trace", api.Trace)
 		order.POST("", api.Insert)

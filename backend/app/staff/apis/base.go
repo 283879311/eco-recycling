@@ -13,10 +13,14 @@ import (
 	"go-admin/app/biz/service"
 )
 
-// getDriverId 从司机 JWT claim 取 driverId（jwt.ExtractClaims 返回 float64/int64/json.Number 均兼容）
-func getDriverId(c *gin.Context) int64 {
+// getStaffId 从司机 JWT claim 取 driverId（jwt.ExtractClaims 返回 float64/int64/json.Number 均兼容）
+func getStaffId(c *gin.Context) int64 {
 	claims := jwt.ExtractClaims(c)
-	v := claims["driverId"]
+	v := claims["staffId"]
+	if v == nil {
+		// 旧 token 只有 driverId，过渡期内继续认。
+		v = claims["driverId"]
+	}
 	switch x := v.(type) {
 	case float64:
 		return int64(x)
@@ -56,7 +60,7 @@ func driverRoleKey(c *gin.Context) string {
 	if v, ok := claims["rolekey"].(string); ok && v != "" {
 		return v
 	}
-	uid := getDriverId(c)
+	uid := getStaffId(c)
 	if uid == 0 {
 		return ""
 	}
@@ -75,7 +79,7 @@ func driverRoleKey(c *gin.Context) string {
 
 // getDriverOperator 组装操作人信息，供 service 层的范围函数（applyOrderScope）使用。
 func getDriverOperator(c *gin.Context) dto.OperatorInfo {
-	op := dto.OperatorInfo{UserId: int(getDriverId(c)), RoleKey: driverRoleKey(c)}
+	op := dto.OperatorInfo{UserId: int(getStaffId(c)), RoleKey: driverRoleKey(c)}
 	if v, ok := jwt.ExtractClaims(c)["nice"].(string); ok {
 		op.UserName = v
 	}

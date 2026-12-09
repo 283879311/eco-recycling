@@ -19,7 +19,7 @@ import (
 // BizStaff 站点员工（回收员/工作人员）维护。
 //
 // 人员不另建表：员工就是 sys_user 中 role_id 指向 role_key='recycler' 的账号，
-// 回收员端登录（DriverAuthenticator）也正是按这个关系判定身份。这里只提供
+// 回收员端登录（StaffAuthenticator）也正是按这个关系判定身份。这里只提供
 // 「员工范围内的增删改查」，避免后台用全量用户管理去手工挑角色。
 //
 // 与站点的归属关系放在关联表 biz_staff_station：一个员工可属于多个站点。
@@ -29,7 +29,7 @@ import (
 //  2. 修改不允许改账号，密码留空表示不变；
 //  3. 删除前检查是否有未完成作业单（status 10/20），有则拒绝，提示改为停用——
 //     否则员工的历史趟次会挂在已删除的账号上；
-//  4. 状态切换即停用/启用：停用后回收员端登录立刻失效（DriverAuthenticator 校验 status）。
+//  4. 状态切换即停用/启用：停用后回收员端登录立刻失效（StaffAuthenticator 校验 status）。
 type BizStaff struct {
 	coreService.Service
 }
@@ -38,12 +38,12 @@ type BizStaff struct {
 // HTTP 200 + body.code=400；沿用 500 会让前端把「校验没过」当成服务端崩溃。
 const StaffRuleCode = "STAFF_RULE_VIOLATION"
 
-// RecyclerRoleKey 回收员角色标识，与小程序端 DriverAuthenticator 使用同一常量语义。
+// RecyclerRoleKey 回收员角色标识，与小程序端 StaffAuthenticator 使用同一常量语义。
 const RecyclerRoleKey = "recycler"
 
 // StationAdminRoleKey 站点管理员：拥有全部站点范围的业务管理员。
 //
-// 它不是小程序角色 —— DriverAuthenticator 只放行 recycler，所以这个角色的人
+// 它不是小程序角色 —— StaffAuthenticator 只放行 recycler，所以这个角色的人
 // 登录不了司机端，也就不需要（也不应该）绑定站点：站点范围直接判全量。
 // 权限上与「回收站长」的区别只有站点范围和多出的站点/商品维护，
 // 与 admin 的区别是进不了系统设置、角色权限、操作日志。
@@ -419,7 +419,7 @@ func (e *BizStaff) Insert(c *dto.BizStaffControl, op AuditOperator) (*dto.BizSta
 
 		// 站点：不需要绑站点的角色（如站点管理员）写几条归属只会误导后来的维护者
 		// ——新增站点时它不会自动补进来。需要绑站点的角色则必须至少一个，否则
-		// 派单下拉（DriverOptions 从 biz_staff_station 取人）里永远找不到他。
+		// 派单下拉（StaffOptions 从 biz_staff_station 取人）里永远找不到他。
 		if locked.NeedStation != 1 {
 			stationIds = nil
 		} else if len(stationIds) == 0 {
@@ -496,7 +496,7 @@ type AuditOperator struct {
 // 规则：
 //   - 只有「待审核」和「已驳回」的账号可以审，已通过的重复审核直接拒绝，
 //     避免把人的站点归属无意中清空；
-//   - 通过必须绑站点：派单下拉（DriverOptions）从 biz_staff_station 取人，
+//   - 通过必须绑站点：派单下拉（StaffOptions）从 biz_staff_station 取人，
 //     不绑站点的回收员即使通过也永远派不到单；
 //   - 驳回必须写原因：小程序端会把它原样展示给申请人；
 //   - 站点负责人（station_chief）只能在「自己绑定的站点」范围内通过，
@@ -661,21 +661,30 @@ func (e *BizStaff) Update(id int, c *dto.BizStaffControl, p *actions.DataPermiss
 		updates["password"] = hashed.Password
 	}
 
-	// 员工编号可改：与登录账号合并后，改编号等于改登录账号。
-	// 旧编号留在台账里永久占用，不会再发给下一个人。
+	// 员工编号由系统分配，不可修改：编号在台账里永久占用，改号等于凭空作废一个号，
+	// 也会让「我是 YG008」这种口头标识跟历史记录对不上。旧页面若还提交了改过的
+	// 编号，明确拒绝而不是静默忽略——静默忽略会让人以为改成功了。
 	if no := normalizeStaffNo(c.StaffNo); no != "" && no != user.StaffNo {
-		if !validStaffNo(no) {
-			return bizErr(StaffRuleCode, "员工编号格式应为 YG+数字，例如 YG001")
+		return bizErr(StaffRuleCode, "员工编号由系统分配，不可修改")
+	}
+
+	// 登录账号可改：它才是员工真正记住、用来登录的东西，写错了要能修。
+	// 规则与新增一致——不能占用 YG 编号格式（编号由系统发）、全局唯一
+	// （唯一索引不看软删状态，所以判定也要 Unscoped）。留空表示不改。
+	if newName := strings.TrimSpace(c.Username); newName != "" && newName != user.Username {
+		if validStaffNo(newName) {
+			return bizErr(StaffRuleCode, "登录账号不能填员工编号，编号由系统分配")
 		}
-		if err := assertStaffNoAvailable(e.Orm, no, id); err != nil {
+		var exists int64
+		if err := e.Orm.Model(&adminModels.SysUser{}).Unscoped().
+			Where("username = ? AND user_id <> ?", newName, id).Count(&exists).Error; err != nil {
+			e.Log.Errorf("check username error: %s", err)
 			return err
 		}
-		updates["staff_no"] = no
-		// 微信账号的 username 存的是 openid，不能动；其它账号同步成新编号，
-		// 保持「编号即账号」这一个概念。
-		if strings.TrimSpace(user.WxOpenid) == "" {
-			updates["username"] = no
+		if exists > 0 {
+			return bizErr(StaffRuleCode, "登录账号已存在："+newName)
 		}
+		updates["username"] = newName
 	}
 
 	// 角色：RoleKey 是指针，「未传」和「传了空串」都表示不动角色——前端漏一个

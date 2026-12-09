@@ -13,9 +13,9 @@ import (
 // 审核状态取值。与 sys_user.audit_status、app/biz/service 里的 AuditXxx 同意，
 // 常量名带 Driver 前缀是为了在 middleware 包里不与其他名字撞车。
 const (
-	DriverAuditPending  = 0
-	DriverAuditApproved = 1
-	DriverAuditRejected = 2
+	StaffAuditPending  = 0
+	StaffAuditApproved = 1
+	StaffAuditRejected = 2
 )
 
 // RequireApproved 拦住尚未通过审核的回收员账号。
@@ -28,7 +28,7 @@ const (
 // 要求用户「退出重新登录」才生效，而 token 有效期是 7 天。
 func RequireApproved() gin.HandlerFunc {
 	return func(c *gin.Context) {
-		uid := driverUserId(c)
+		uid := staffUserId(c)
 		if uid == 0 {
 			response.Error(c, 401, nil, "回收员登录已失效，请重新登录")
 			c.Abort()
@@ -66,10 +66,10 @@ func RequireApproved() gin.HandlerFunc {
 		}
 
 		switch row.AuditStatus {
-		case DriverAuditApproved:
+		case StaffAuditApproved:
 			c.Next()
 			return
-		case DriverAuditRejected:
+		case StaffAuditRejected:
 			msg := "账号审核未通过"
 			if row.AuditRemark != "" {
 				msg += "：" + row.AuditRemark
@@ -82,11 +82,15 @@ func RequireApproved() gin.HandlerFunc {
 	}
 }
 
-// driverUserId 从司机 JWT claim 取 user_id。
+// staffUserId 从司机 JWT claim 取 user_id。
 // claim 里的数字经 JSON 解析后是 float64，但同一进程内直接构造 map 时可能是 int64，
 // 两种都要认，否则审核中间件会在某些调用路径上把已登录用户判成未登录。
-func driverUserId(c *gin.Context) int64 {
+func staffUserId(c *gin.Context) int64 {
 	claims := jwt.ExtractClaims(c)
+	if id := claimInt64(claims["staffId"]); id != 0 {
+		return id
+	}
+	// 旧 token 只有 driverId，过渡期内继续认。
 	if id := claimInt64(claims["driverId"]); id != 0 {
 		return id
 	}

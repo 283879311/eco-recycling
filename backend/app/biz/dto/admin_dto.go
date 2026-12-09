@@ -1,6 +1,7 @@
 package dto
 
 import (
+	"encoding/json"
 	"time"
 
 	"github.com/shopspring/decimal"
@@ -12,7 +13,7 @@ import (
 type AdminOrderPageReq struct {
 	dto.Pagination `search:"-"`
 	OrderNo        string `form:"orderNo" search:"type:contains;column:order_no;table:biz_order"`
-	DriverId       *int64 `form:"driverId" search:"type:exact;column:driver_id;table:biz_order"`
+	StaffId       *int64 `form:"driverId" search:"type:exact;column:driver_id;table:biz_order"`
 	Status         *int   `form:"status" search:"type:exact;column:status;table:biz_order"`
 	Source         *int   `form:"source" search:"type:exact;column:source;table:biz_order"`
 	BeginTime      string `form:"beginTime" search:"type:gte;column:created_at;table:biz_order"`
@@ -57,7 +58,9 @@ type OrderSettleReq struct {
 
 // UpdateOrderReq 后台编辑回收单：字段口径与录单一致，状态允许四态自由互改。
 type UpdateOrderReq struct {
-	DriverId    int64      `json:"driverId" binding:"required"`
+	StaffId    int64      `json:"staffId"`
+	// DriverId 过渡期兼容：旧后台页面/旧脚本只传 driverId，服务层按 staffId 兜底。
+	DriverId   int64      `json:"driverId"`
 	Source      int        `json:"source" binding:"required"`
 	Status      int        `json:"status"`
 	PlanAddress *string    `json:"planAddress"`
@@ -90,7 +93,9 @@ type OperatorInfo struct {
 }
 
 type CreateOrderReq struct {
-	DriverId    int64      `json:"driverId" binding:"required"`
+	StaffId    int64      `json:"staffId"`
+	// DriverId 过渡期兼容：旧后台页面/旧脚本只传 driverId，服务层按 staffId 兜底。
+	DriverId   int64      `json:"driverId"`
 	Source      int        `json:"source" binding:"required"`
 	Status      *int       `json:"status"`
 	PlanAddress *string    `json:"planAddress"`
@@ -108,14 +113,14 @@ type CreateOrderReq struct {
 	Settle *OrderSettleReq `json:"settle"`
 }
 
-// DriverOptionReq 后台司机指派下拉（名单来自站点员工；可选按站点过滤）
-type DriverOptionReq struct {
+// StaffOptionReq 后台司机指派下拉（名单来自站点员工；可选按站点过滤）
+type StaffOptionReq struct {
 	Keyword   string `form:"keyword" search:"-"`
 	StationId *int64 `form:"stationId" search:"-"`
 }
 
-// DriverOption 司机下拉项
-type DriverOption struct {
+// StaffOption 司机下拉项
+type StaffOption struct {
 	UserId   int64  `json:"userId"`
 	Username string `json:"username"`
 	NickName string `json:"nickName"`
@@ -129,7 +134,7 @@ type DriverOption struct {
 type AdminOrderItem struct {
 	Id          int64      `json:"id"`
 	OrderNo     string     `json:"orderNo"`
-	DriverId    int64      `json:"driverId"`
+	StaffId    int64      `json:"staffId" gorm:"column:driver_id"`
 	Status      int        `json:"status"`
 	Source      int        `json:"source"`
 	PlanAddress *string    `json:"planAddress"`
@@ -139,7 +144,7 @@ type AdminOrderItem struct {
 	CreatedAt   time.Time  `json:"createdAt"`
 	CreateBy    int        `json:"createBy"`
 	// 以下为展示冗余，均由 SQL 子查询计算：
-	DriverName string `json:"driverName"` // 回收人员：sys_user.nick_name（空则回退 username）
+	StaffName string `json:"staffName" gorm:"column:driver_name"` // 回收人员：sys_user.nick_name（空则回退 username）
 	// StationNames 收货站点：有效站点名去重、顿号分隔。
 	// 有效站点 = 打卡选中的站点；无打卡站点（后台录单的单）回退为回收员在站点员工里绑定的站点。
 	StationNames string `json:"stationNames"`
@@ -152,11 +157,24 @@ type AdminOrderItem struct {
 	LoadImages string `json:"loadImages"`
 }
 
+// MarshalJSON 过渡期同时输出 driverId / driverName。
+//
+// 小程序旧版本和后台旧缓存页面读的是旧字段名，这里一次性补上，避免为了
+// 一个改名让线上正在使用的版本读不到回收人员。删旧字段时整块删掉即可。
+func (o AdminOrderItem) MarshalJSON() ([]byte, error) {
+	type alias AdminOrderItem
+	return json.Marshal(struct {
+		alias
+		DriverId   int64  `json:"driverId"`
+		DriverName string `json:"driverName"`
+	}{alias(o), o.StaffId, o.StaffName})
+}
+
 // TraceResp 回溯结果：单据详情 + 点位/回场记录 + 时间线
 type TraceResp struct {
 	Order models.BizOrder `json:"order"`
-	// DriverName 回收员名称：昵称优先，为空回退用户名
-	DriverName string                       `json:"driverName"`
+	// StaffName 回收员名称：昵称优先，为空回退用户名
+	StaffName string                       `json:"staffName"`
 	Loads      []models.BizOrderLoadRecord  `json:"loads"`
 	Settle     *models.BizOrderSettleRecord `json:"settle"`
 	Timeline   []TraceEvent                 `json:"timeline"`
@@ -164,6 +182,15 @@ type TraceResp struct {
 	// 用回收员归属站点 + 原收运地址/图片预填一行，前端「编辑」时直接带出，
 	// 保存后这类单就有了真实站点，列表展示与筛选不再依赖兜底。
 	DefaultSites []OrderSiteReq `json:"defaultSites"`
+}
+
+// MarshalJSON 过渡期同时输出 driverName，口径同 AdminOrderItem。
+func (r TraceResp) MarshalJSON() ([]byte, error) {
+	type alias TraceResp
+	return json.Marshal(struct {
+		alias
+		DriverName string `json:"driverName"`
+	}{alias(r), r.StaffName})
 }
 
 // TraceEvent 时间线事件（点位打卡 或 回场结算）
@@ -201,11 +228,20 @@ type StatResp struct {
 
 // WeightStat 口径①：趟级总重（按司机/日期/来源）
 type WeightStat struct {
-	DriverId int64           `json:"driverId"`
+	StaffId int64           `json:"staffId" gorm:"column:driver_id"`
 	StatDay  string          `json:"day"`
 	Source   int             `json:"source"`
 	TotalKg  decimal.Decimal `json:"totalKg"`
 	Trips    int64           `json:"trips"`
+}
+
+// MarshalJSON 过渡期同时输出 driverId，口径同 AdminOrderItem。
+func (w WeightStat) MarshalJSON() ([]byte, error) {
+	type alias WeightStat
+	return json.Marshal(struct {
+		alias
+		DriverId int64 `json:"driverId"`
+	}{alias(w), w.StaffId})
 }
 
 // GoodsStat 口径②：品名/品类出现件次（无重量维度）

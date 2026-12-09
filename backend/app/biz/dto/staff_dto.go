@@ -97,7 +97,7 @@ type BizStaffStatus struct {
 // BizStaffAudit 微信自助注册账号的审核请求体。
 //
 //   - Approve=true  通过：StationIds 必须是有效业务站点（type 1/3）且至少一个。
-//     不绑站点的回收员虽然能登录，但派单下拉（DriverOptions）是从
+//     不绑站点的回收员虽然能登录，但派单下拉（StaffOptions）是从
 //     biz_staff_station 取人，等于永远派不到他，所以这里强制必填。
 //   - Approve=false 驳回：Remark 必填，会原样返回给小程序端展示，
 //     让申请人知道要补什么，而不是只看得到「审核未通过」。

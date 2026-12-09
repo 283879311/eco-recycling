@@ -1,5 +1,5 @@
 /** 记录历史：装车项（货名摘要 + 归属单号 + 自建单标签）/ 回场项（总重），按日期分组 */
-const driver = require('../../api/driver.js');
+const staff = require('../../api/staff.js');
 const { messageOf } = require('../../utils/errors.js');
 
 function dayOf(iso) {
@@ -47,7 +47,7 @@ Page({
   load(append) {
     if (this.data.loading) return Promise.resolve();
     this.setData({ loading: true });
-    return driver.checkRecords({
+    return staff.checkRecords({
       page: this.data.page,
       pageSize: this.data.pageSize,
       type: this.data.filter === 'all' ? '' : this.data.filter,

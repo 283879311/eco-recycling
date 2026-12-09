@@ -12,7 +12,7 @@
  *
  * 回场结算非必经：司机未做结算时订单保持收运中，由后台补录完成结单。
  */
-const driver = require('../../api/driver.js');
+const staff = require('../../api/staff.js');
 const { getToken } = require('../../utils/request.js');
 const { messageOf } = require('../../utils/errors.js');
 
@@ -70,7 +70,7 @@ Page({
     }
     // 有 token 不代表能用：后台可能刚把审核撤回或把账号停用。
     // 每次进工作台先问一次 /me，比让它去撞业务接口的 403 更早、提示更准。
-    driver.me().then(
+    staff.me().then(
       (me) => {
         if (!this.enterIfApproved(me)) return;
         this.setData({
@@ -109,15 +109,15 @@ Page({
   /** 拉取进行中趟次与待开始作业单 */
   refresh() {
     this.setData({ loading: true });
-    const activeP = driver.listOrders({ status: 20, page: 1, pageSize: 1 });
-    const pendingP = driver.listOrders({ status: 10, page: 1, pageSize: 20 });
+    const activeP = staff.listOrders({ status: 20, page: 1, pageSize: 1 });
+    const pendingP = staff.listOrders({ status: 10, page: 1, pageSize: 20 });
     return Promise.all([activeP, pendingP]).then(([activeRes, pendingRes]) => {
       const activeList = (activeRes && activeRes.list) || [];
       let active = activeList[0] || null;
       const pending = (pendingRes && pendingRes.list) || [];
       let sites = [];
       const next = active
-        ? driver.getOrder(active.id).then((detail) => {
+        ? staff.getOrder(active.id).then((detail) => {
             const loads = (detail && detail.loadRecords) || [];
             sites = loads.map(toSite);
             active = Object.assign({}, active, {
@@ -158,7 +158,7 @@ Page({
   },
 
   doLogout() {
-    driver.logout();
+    staff.logout();
     wx.reLaunch({ url: '/pages/index/index' });
   },
 

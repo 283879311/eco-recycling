@@ -6,7 +6,7 @@
       <text class="tag {{detail.statusClass}}">{{detail.statusText}}</text>
     </view>
     <view class="t-head-sub">
-      <text class="t-driver">{{detail.driverName || '未指派回收员'}}</text>
+      <text class="t-staff">{{detail.staffName || detail.driverName || '未指派回收员'}}</text>
       <text class="t-dot">·</text>
       <text class="t-time">{{detail.createdText}}</text>
     </view>
@@ -75,7 +75,7 @@
 
   <view class="card empty-card" wx:if="{{!detail.pointCount}}">
     <text class="card-title">还没有收运现场记录</text>
-    <text class="hint">这单由后台录入，司机尚未打卡；现场明细要等司机在小程序里装车打卡后才有。</text>
+    <text class="hint">这单由后台录入，回收人员尚未打卡；现场明细要等回收人员在小程序里装车打卡后才有。</text>
   </view>
 
   <!-- 回场结算 -->

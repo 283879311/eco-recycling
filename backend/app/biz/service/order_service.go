@@ -65,7 +65,7 @@ func (s *OrderService) CreateByAdmin(driverId int64, source int, planAddress *st
 		appointTime = &t
 	}
 	o := &models.BizOrder{
-		DriverId:    driverId,
+		StaffId:    driverId,
 		Status:      status,
 		Source:      source,
 		PlanAddress: planAddress,

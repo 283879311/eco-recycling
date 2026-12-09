@@ -8,7 +8,7 @@
  * 展示顺序按业务时序：单据概要 → 各次收运现场 → 回场结算。
  * 与后台的「时间线」相比这里按点位分组，现场照片与货物不会串到别的点位。
  */
-const driver = require('../../../api/driver.js');
+const staff = require('../../../api/staff.js');
 const { getToken } = require('../../../utils/request.js');
 const { messageOf } = require('../../../utils/errors.js');
 const { fmtKg, fmtTime, fmtFullTime } = require('../../../utils/format.js');
@@ -61,7 +61,7 @@ Page({
   load() {
     if (!this.data.id) return Promise.resolve();
     this.setData({ loading: true, errText: '' });
-    return driver.manageOrderDetail(this.data.id).then(
+    return staff.manageOrderDetail(this.data.id).then(
       (d) => {
         this.setData({ loading: false, detail: this.shape(d || {}) });
       },
@@ -100,7 +100,7 @@ Page({
         stationName: l.stationName || '',
         address: l.address || '',
         timeText: fmtTime(l.serverTime || l.createdAt),
-        sourceText: l.dataSource === 1 ? '后台补录' : '司机打卡',
+        sourceText: l.dataSource === 1 ? '后台补录' : '回收人员打卡',
         sourceClass: l.dataSource === 1 ? 'tag-admin' : 'tag-active',
         goods: uniqGoods(l.goodsList),
         photos,
@@ -116,7 +116,7 @@ Page({
         stationName: d.settle.stationName || '',
         weightText: fmtKg(d.settle.totalWeight),
         timeText: fmtTime(d.settle.serverTime || d.settle.createdAt),
-        sourceText: d.settle.dataSource === 1 ? '后台补录' : '司机打卡',
+        sourceText: d.settle.dataSource === 1 ? '后台补录' : '回收人员打卡',
         photos,
         remark: d.settle.remark || '',
       };
@@ -131,7 +131,7 @@ Page({
       statusClass: STATUS_CLASS[order.status] || '',
       status: order.status,
       sourceText: SOURCE_TEXT[order.source] || '未记录',
-      driverName: d.driverName || '',
+      staffName: d.staffName || d.driverName || '',
       createdText: fmtFullTime(order.createdAt),
       appointText: order.appointTime ? fmtFullTime(order.appointTime) : '',
       regionText: order.regionName || '',

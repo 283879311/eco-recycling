@@ -7,7 +7,7 @@
  *
  * 筛选状态/时间都走服务端查询（不能在前端过滤：分页只拿到当前页）。
  */
-const driver = require('../../../api/driver.js');
+const staff = require('../../../api/staff.js');
 const { getToken } = require('../../../utils/request.js');
 const { messageOf } = require('../../../utils/errors.js');
 const { fmtKg, fmtTime } = require('../../../utils/format.js');
@@ -105,7 +105,7 @@ Page({
     if (status !== '') params.status = status;
     Object.assign(params, rangeParams((RANGE_LIST[this.data.rangeIdx] || {}).value));
 
-    return driver.manageOrders(params).then(
+    return staff.manageOrders(params).then(
       (d) => {
         const data = d || {};
         const rows = (data.list || []).map((o) => {
