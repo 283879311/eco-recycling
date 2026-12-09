@@ -428,3 +428,40 @@ export function geoReverse(lng: number, lat: number) {
     params: { lng, lat }
   })
 }
+
+/** 绑定码（对应 Go service.StaffBindQR） */
+export interface StaffBindQR {
+  /** 一次性凭证，写在小程序码里 */
+  scene: string
+  /** 图片的 base64，不含 data URI 前缀 */
+  imageBase64: string
+  /** 图片真实类型（微信实测返回 image/jpeg） */
+  imageMime: string
+  /** 过期时间（ISO） */
+  expireAt: string
+}
+
+/** 生成微信绑定码：15 分钟内一次有效，员工扫码完成绑定 */
+export function createStaffBindQR(id: Id) {
+  return request<ApiResponse<StaffBindQR>>({
+    url: '/api/v1/biz-staff/' + id + '/bind-qrcode',
+    method: 'post'
+  })
+}
+
+/** 解绑微信：清空 openid，员工改回账号 / 手机号 + 密码登录 */
+export function unbindStaffWechat(id: Id) {
+  return request<ApiResponse<null>>({
+    url: '/api/v1/biz-staff/' + id + '/unbind-wechat',
+    method: 'post'
+  })
+}
+
+/** 查询微信绑定状态：绑定弹窗轮询用 */
+export function getStaffWxBindStatus(id: Id) {
+  return request<ApiResponse<{ bound: boolean }>>({
+    url: '/api/v1/biz-staff/' + id + '/wx-bind-status',
+    method: 'get'
+  })
+}
+

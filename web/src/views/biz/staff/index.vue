@@ -183,6 +183,29 @@
 
     <template #actions="{ row }">
       <!--
+        微信绑定：未绑定的出码给员工扫；已绑定的先解绑才能重绑。
+        绑定解决的是「后台建的员工账号没有 openid」——openid 只能由员工本人
+        微信扫码产生，后台既拿不到也不该存。
+      -->
+      <el-button
+        v-if="!row.wxBound"
+        v-permisaction="['admin:bizStaff:add']"
+        link
+        type="success"
+        @click="openWxBind(row)"
+      >
+        {{ $t('biz.staff.wxBindAction') }}
+      </el-button>
+      <el-button
+        v-else
+        v-permisaction="['admin:bizStaff:add']"
+        link
+        type="warning"
+        @click="unbindWx(row)"
+      >
+        {{ $t('biz.staff.wxUnbind') }}
+      </el-button>
+      <!--
         已通过的账号不再显示审核入口：后端对重复审核是直接拒绝的，
         留着按钮只会让人点了才发现不行。
       -->
@@ -213,6 +236,41 @@
       </el-button>
     </template>
   </ProTable>
+
+  <!--
+    绑定弹窗：二维码由后端调微信小程序码接口生成，15 分钟一次有效。
+    轮询绑定状态，员工在小程序确认后这里自动变成「已绑定」，不用手动刷新。
+  -->
+  <el-dialog
+    v-model="wxBindVisible"
+    :title="$t('biz.staff.wxBindTitle')"
+    width="420px"
+    :close-on-click-modal="false"
+    @closed="closeWxBind"
+  >
+    <div v-loading="wxBindLoading" class="wx-bind">
+      <div v-if="wxBindTarget" class="wx-bind-who">
+        {{ wxBindTarget.staffNo || '—' }} ·
+        {{ wxBindTarget.nickName || wxBindTarget.wxNickName || $t('biz.staff.auditNoName') }}
+      </div>
+      <p class="wx-bind-tip">{{ $t('biz.staff.wxBindTip') }}</p>
+      <img v-if="wxBindQR" :src="wxBindQR" class="wx-bind-qr" alt="WeChat bind QR code" />
+      <p class="wx-bind-expire">{{ $t('biz.staff.wxBindExpireTip') }}</p>
+      <el-alert
+        v-if="wxBindDone"
+        :title="$t('biz.staff.wxBindDone')"
+        type="success"
+        :closable="false"
+        show-icon
+      />
+    </div>
+    <template #footer>
+      <el-button @click="closeWxBind">{{ $t('common.dialogCancel') }}</el-button>
+      <el-button type="primary" :loading="wxBindLoading" @click="regenWxBind">
+        {{ $t('biz.staff.wxBindRegen') }}
+      </el-button>
+    </template>
+  </el-dialog>
 
   <el-dialog
     v-model="form.visible"
@@ -375,8 +433,9 @@
 </template>
 
 <script setup lang="ts">
-import { computed, onMounted, ref } from 'vue'
+import { computed, onMounted, onUnmounted, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
+import { ElMessageBox } from 'element-plus'
 import type { FormRules } from 'element-plus'
 
 import ProTable from '@/components/ProTable/index.vue'
@@ -388,6 +447,9 @@ import { msgError, msgSuccess } from '@/utils/message'
 import {
   addStaff,
   communityOptions,
+  createStaffBindQR,
+  getStaffWxBindStatus,
+  unbindStaffWechat,
   delStaffBatch,
   getStaff,
   listStaff,
@@ -453,6 +515,103 @@ const table = useTable<StaffItem, StaffQuery>({
 
 /** 审核弹窗：通过/驳回都在里面，成功后刷新列表。 */
 const auditRef = ref<InstanceType<typeof StaffAuditDialog>>()
+
+/**
+ * 微信绑定：
+ *   - 未绑定 → 生成小程序码，员工用微信扫，小程序里确认后写回 openid；
+ *   - 已绑定 → 解绑（清 openid），改回账号密码登录，之后可重新绑定。
+ *
+ * 弹窗每 3 秒查一次绑定状态：员工扫码是在他自己手机上完成的，
+ * 后台这边没有推送通道，只能轮询。
+ */
+const wxBindVisible = ref(false)
+const wxBindLoading = ref(false)
+const wxBindQR = ref('')
+const wxBindTarget = ref<StaffItem | null>(null)
+const wxBindDone = ref(false)
+let wxPollTimer: ReturnType<typeof setInterval> | undefined
+
+const stopWxPoll = () => {
+  if (wxPollTimer) {
+    clearInterval(wxPollTimer)
+    wxPollTimer = undefined
+  }
+}
+
+const closeWxBind = () => {
+  stopWxPoll()
+  wxBindVisible.value = false
+  wxBindQR.value = ''
+  wxBindTarget.value = null
+  wxBindDone.value = false
+}
+
+const regenWxBind = async() => {
+  const id = wxBindTarget.value?.userId
+  if (!id) {
+    return
+  }
+  wxBindLoading.value = true
+  wxBindDone.value = false
+  try {
+    const res = await createStaffBindQR(id)
+    // 按后端嗅探出的真实类型拼 data URI：微信返回的是 JPEG 不是 PNG
+    wxBindQR.value = 'data:' + (res.data.imageMime || 'image/png') + ';base64,' + res.data.imageBase64
+  } catch (e: any) {
+    msgError(e?.message || '生成绑定码失败')
+  } finally {
+    wxBindLoading.value = false
+  }
+}
+
+const startWxPoll = () => {
+  stopWxPoll()
+  wxPollTimer = setInterval(async() => {
+    const id = wxBindTarget.value?.userId
+    if (!id) {
+      return
+    }
+    try {
+      const res = await getStaffWxBindStatus(id)
+      if (res.data.bound) {
+        wxBindDone.value = true
+        stopWxPoll()
+        void table.getList()
+      }
+    } catch {
+      // 轮询失败不打扰管理员，下一轮继续
+    }
+  }, 3000)
+}
+
+const openWxBind = async(row: StaffItem) => {
+  wxBindTarget.value = row
+  wxBindVisible.value = true
+  await regenWxBind()
+  startWxPoll()
+}
+
+const unbindWx = async(row: StaffItem) => {
+  if (!row.userId) {
+    return
+  }
+  try {
+    await ElMessageBox.confirm(t('biz.staff.wxUnbindConfirm'), t('biz.staff.wxUnbind'), {
+      type: 'warning'
+    })
+  } catch {
+    return
+  }
+  try {
+    await unbindStaffWechat(row.userId)
+    msgSuccess(t('biz.staff.wxUnbindDone'))
+    void table.getList()
+  } catch (e: any) {
+    msgError(e?.message || '解绑失败')
+  }
+}
+
+onUnmounted(stopWxPoll)
 
 /** 一键筛出待审核申请。 */
 const showPending = () => {
@@ -700,5 +859,36 @@ onMounted(() => {
   font-size: 12px;
   color: var(--el-text-color-secondary);
   line-height: 1.5;
+}
+
+/* 绑定弹窗：二维码居中、留白足够，方便管理员把手机凑近扫 */
+.wx-bind {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 12px;
+  min-height: 260px;
+}
+
+.wx-bind-who {
+  font-size: 14px;
+  font-weight: 500;
+  color: var(--el-text-color-primary);
+}
+
+.wx-bind-tip,
+.wx-bind-expire {
+  margin: 0;
+  font-size: 12px;
+  line-height: 1.6;
+  color: var(--el-text-color-secondary);
+  text-align: center;
+}
+
+.wx-bind-qr {
+  width: 220px;
+  height: 220px;
+  border: 1px solid var(--el-border-color-lighter);
+  border-radius: 8px;
 }
 </style>

@@ -104,6 +104,12 @@ func InitBizRouter() {
 		// 审核必须带归属站点、必须留痕（audit_by/audit_at），且驳回要有原因，
 		// 和「编辑员工资料」是两件不同的事，混在一起会让通用编辑随时能改审核状态。
 		staff.PUT("/:id/audit", staffApi.Audit)
+		// 微信绑定：出码给员工扫、解绑、查状态。
+		// 出码而不是让后台直接填 openid——openid 只有小程序的 wx.login 能换到，
+		// 管理员手里没有；绑定码 15 分钟一次有效，由员工本人扫码完成。
+		staff.POST("/:id/bind-qrcode", staffApi.CreateBindQR)
+		staff.POST("/:id/unbind-wechat", staffApi.UnbindWechat)
+		staff.GET("/:id/wx-bind-status", staffApi.WxBindStatus)
 		staff.DELETE("", staffApi.RemoveBatch)
 		staff.DELETE("/:id", staffApi.Remove)
 	}
