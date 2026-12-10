@@ -200,6 +200,14 @@ func (e SysRole) Update(c *gin.Context) {
 	err = s.Update(&req, cb)
 	if err != nil {
 		e.Logger.Error(err)
+		// 停用被拒必须回给前端：不回就等于点了保存什么也没发生，
+		// 页面还显示成功，现场只会以为「改不动」。
+		var inUse *service.RoleInUseError
+		if errors.As(err, &inUse) {
+			e.Error(400, err, inUse.Error())
+			return
+		}
+		e.Error(500, err, "更新失败,"+err.Error())
 		return
 	}
 

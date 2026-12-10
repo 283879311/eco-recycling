@@ -70,6 +70,39 @@ func LockRoleById(tx *gorm.DB, roleId int) (*models.SysRole, error) {
 // 先锁角色行再计数：计数与删除之间如果有人被赋了该角色，那个人的 role_id 会
 // 指向一个不存在的角色。锁在手上时，所有建号事务都排在锁外，数出来的就是
 // 「删除生效那一刻」的人数。
+// assertCanDisableRole 只在「本次把角色从启用改成停用」时校验是否还有人用。
+//
+// Update（PUT /role/:id）的 DTO 带 Status，但不走 UpdateStatus，早先这里既不
+// 锁也不查人数：改个表单把 status 从 2 改成 1，就能绕开「有人在用禁止停用」，
+// 那批人下次登录菜单和接口全 403，现场只会报「系统坏了」。已是停用状态的角
+// 色再编辑其他字段不拦——挂在它下面的员工是历史数据。
+func (e *SysRole) assertCanDisableRole(tx *gorm.DB, roleId int, newStatus string) error {
+	if newStatus != models.RoleStatusDisabled {
+		return nil
+	}
+	role, err := LockRoleById(tx, roleId)
+	if err != nil {
+		if errors.Is(err, gorm.ErrRecordNotFound) {
+			return errors.New("角色不存在")
+		}
+		e.Log.Errorf("lock role %d error: %s", roleId, err)
+		return err
+	}
+	if role.Status != models.RoleStatusEnabled {
+		return nil
+	}
+	var used int64
+	if err = tx.Model(&models.SysUser{}).
+		Where("role_id = ? AND deleted_at = 0", roleId).Count(&used).Error; err != nil {
+		e.Log.Errorf("count role usage %d error: %s", roleId, err)
+		return err
+	}
+	if used > 0 {
+		return &RoleInUseError{Count: used}
+	}
+	return nil
+}
+
 func (e *SysRole) assertRoleUnused(tx *gorm.DB, roleId int) error {
 	// 计数本身不用再加 FOR UPDATE：角色行锁已经把「数人数 + 删角色」框成临界区。
 	// 这一步失败只可能是角色不存在（已被删掉或从未存在）。
@@ -216,6 +249,11 @@ func (e *SysRole) Update(c *dto.SysRoleUpdateReq, cb *casbin.SyncedEnforcer) err
 	}
 	var model = models.SysRole{}
 	var mlist = make([]models.SysMenu, 0)
+	// 停用方向的校验必须排在第一次普通读之前：read view 一旦在这里定下来，
+	// 后面即使等到锁，COUNT 也看不见等锁期间提交的新员工。
+	if err = e.assertCanDisableRole(tx, c.RoleId, c.Status); err != nil {
+		return err
+	}
 	tx.Preload("SysMenu").First(&model, c.GetId())
 	tx.Preload("SysApi").Where("menu_id in ?", c.MenuIds).Find(&mlist)
 	err = tx.Model(&model).Association("SysMenu").Delete(model.SysMenu)
