@@ -9,7 +9,7 @@
     <div v-loading="loading">
       <!--
         申请人资料：审核时最先看的就是这几项，平铺比塞进表格更直观。
-        手机号为空要标出来——小程序端注册时它是选填，空号意味着将来派单没联系方式。
+        手机号为空要标出来——小程序端注册时它是选填，空号意味着将来派回收单时联系不上人。
       -->
       <div class="audit__profile">
         <!--
@@ -80,8 +80,8 @@
 
         <!--
           通过：归属站点必选。
-          派单下拉（staff-options）只从 biz_staff_station 取人，不绑站点的
-          回收员审核通过也永远派不到单，所以这条不能是选填。
+          员工下拉（staff-options）只从 biz_staff_station 取人，没绑站点的
+          员工审核通过后也永远接不到回收单，所以这条不能是选填。
         -->
         <template v-if="approve">
           <el-form-item :label="$t('biz.staff.station')" required>
@@ -162,7 +162,7 @@ const stationOptions = ref<CommunityOption[]>([])
 
 /**
  * 归属站点只能选业务站（1 流动回收站 / 3 回收站）。
- * 分拣站（type=2）是回场结算的终点，不做员工归属，选中它会让派单口径变乱。
+ * 分拣站（type=2）是回场结算的终点，不做员工归属，选中它会让回收单的分派口径变乱。
  */
 const businessStations = computed(() => stationOptions.value.filter((item) => item.type !== 2))
 
