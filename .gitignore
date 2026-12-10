@@ -27,9 +27,9 @@ backend/config/settings*.yml
 !backend/config/settings.example.yml
 
 # ---------- 含真实数据的 SQL ----------
-# db.sql 含 sys_user 的 admin 密码 hash 与 seed 手机号；
+# db.sql 已刻意入库（含 sys_user 的 admin 密码 hash 与 seed 手机号，
+# push 到公开仓前注意）；下面只忽略临时备份。
 # _rollback/ 是带真实 INSERT 的回滚备份。
-backend/config/db.sql
 backend/config/db.sql.bak-*
 _rollback/
 miniprogram.bak-*
