@@ -6,8 +6,8 @@ import (
 	"go-admin/common/middleware"
 )
 
-// AuthApi 司机登录（3.1）——框架 LoginHandler 调用 StaffAuthenticator，
-// 校验 sys_user + driver 角色，签发独立 JWT。
+// AuthApi 回收人员登录（3.1）——框架 LoginHandler 调用 StaffAuthenticator，
+// 校验 sys_user + 回收人员角色，签发独立 JWT。
 type AuthApi struct {
 	api.Api
 }

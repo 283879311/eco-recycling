@@ -33,10 +33,10 @@ func (StaffUser) TableName() string { return "sys_user" }
 // 自定义角色，将来加角色时默认登不进来，比默认全放开安全。
 var driverLoginRoleKeys = []string{"recycler", "station_chief", "station_admin", "admin"}
 
-// StaffLogin 司机登录请求体（无验证码）。
+// StaffLogin 回收人员登录请求体（无验证码）。
 //
 // 三种登录标识任一即可登录：内部账号（username）、手机号（phone）、
-// 员工编号（YG001）。微信 openid 走 /app/driver/wx-login，不走这里。
+// 员工编号（YG001）。微信 openid 走 /app/staff/wx-login，不走这里。
 //
 // Username 与 Identifier 二选一：老客户端只传 username（值本身也可以是手机号
 // 或员工编号），新客户端传 identifier 语义更清楚。两个都传时以 identifier 为准。
@@ -49,35 +49,27 @@ type StaffLogin struct {
 // StaffPayloadFunc 只放小程序身份相关 claim，隔离后台 role/datascope。
 //
 // rolekey 是新增的：小程序要按角色渲染两套首页，服务端也要按角色圈数据范围。
-// 它与后台 Casbin 用的 rolekey 同名同义，但这里是司机端独立 JWT，后台改角色
+// 它与后台 Casbin 用的 rolekey 同名同义，但这里是回收人员端独立 JWT，后台改角色
 // 后需要重新登录才更新——所以下游一律以「范围函数 + 越权校验」为准，不把
 // token 里的角色当唯一真相。
 func StaffPayloadFunc(data interface{}) jwt.MapClaims {
 	if v, ok := data.(map[string]interface{}); ok {
 		u, _ := v["user"].(StaffUser)
-		// staffId 与 driverId 双写：旧 token 只认 driverId，新代码只读 staffId，
-		// 过渡期内两者同值。删旧键时去掉相应一行即可。
 		return jwt.MapClaims{
 			jwt.IdentityKey: int64(u.UserId),
 			jwt.NiceKey:     u.Username,
 			"staffId":       int64(u.UserId),
-			"driverId":      int64(u.UserId),
 			"rolekey":       u.RoleKey,
 		}
 	}
 	return jwt.MapClaims{}
 }
 
-// StaffIdentityHandler 从 claim 还原回收人员上下文（staffId 优先，兼容旧 token）。
+// StaffIdentityHandler 从 claim 还原回收人员上下文。
 func StaffIdentityHandler(c *gin.Context) interface{} {
 	claims := jwt.ExtractClaims(c)
-	staffId := claims["staffId"]
-	if staffId == nil {
-		staffId = claims["driverId"]
-	}
 	return map[string]interface{}{
-		"staffId":  staffId,
-		"driverId": claims["driverId"],
+		"staffId":  claims["staffId"],
 		"username": claims["nice"],
 		"rolekey":  claims["rolekey"],
 	}

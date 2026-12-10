@@ -424,7 +424,7 @@ func (s *WeChatService) stationNames(userId int) []string {
 	return names
 }
 
-// UpdateProfileInput 司机自助补资料。三个字段都用指针区分两种意图：
+// UpdateProfileInput 回收人员自助补资料。三个字段都用指针区分两种意图：
 // nil = 本次不提交这一项；非 nil（含 ""）= 按提交值处理。
 type UpdateProfileInput struct {
 	RealName   *string
@@ -432,16 +432,16 @@ type UpdateProfileInput struct {
 	WxNickName *string
 }
 
-// UpdateProfile 司机自助补资料：姓名、手机号、用户昵称。
+// UpdateProfile 回收人员自助补资料：姓名、手机号、用户昵称。
 //
 // 三者定位不同，规则也不同：
 //   - 姓名（nick_name）是审核与派单的正式字段，只允许「从空到有」补一次；
-//     一旦有值就归后台维护，司机再提交不同的值一律拒绝——否则管理员按姓名
+//     一旦有值就归后台维护，回收人员再提交不同的值一律拒绝——否则管理员按姓名
 //     认人会串号。
 //   - 手机号是登录标识之一，允许自助修改，但必须格式合法且唯一。
 //   - 用户昵称（wx_nick_name）纯展示，可为空、可随时改。
 //
-// 免审核校验（路由只验 JWT）：待审核的司机也得先把自己填清楚，
+// 免审核校验（路由只验 JWT）：待审核的回收人员也得先把自己填清楚，
 // 管理员在审核列表里才认得出人。
 func (s *WeChatService) UpdateProfile(userId int64, in UpdateProfileInput) (*WxLoginResult, error) {
 	updates := map[string]interface{}{}
@@ -503,7 +503,7 @@ func (s *WeChatService) UpdateProfile(userId int64, in UpdateProfileInput) (*WxL
 		Where("user_id = ? AND deleted_at = 0", userId).
 		Updates(updates).Error; err != nil {
 		// 并发下两个账号可能同时抢同一个手机号：预检查挡不住那一瞬，
-		// 唯一索引会以 1062 拒绝。翻译成人话，别把 SQL 错误透给司机。
+		// 唯一索引会以 1062 拒绝。翻译成人话，别把 SQL 错误透给回收人员。
 		var mysqlErr *mysqlDriver.MySQLError
 		if errors.As(err, &mysqlErr) && mysqlErr.Number == 1062 {
 			return nil, bizErr(CodeWxRegisterRule, "该手机号已被其他账号使用，请更换")
@@ -512,12 +512,12 @@ func (s *WeChatService) UpdateProfile(userId int64, in UpdateProfileInput) (*WxL
 	}
 
 	// 不用 RowsAffected 判断账号是否存在：MySQL 的 UPDATE 返回的是「实际改变的
-	// 行数」，司机把同样的值再存一次就是 0，会被误判成「账号不存在或已被删除」。
+	// 行数」，回收人员把同样的值再存一次就是 0，会被误判成「账号不存在或已被删除」。
 	// 存在性交给 Me 判断，查不到它会返回 WX_ACCOUNT_DELETED。
 	return s.Me(userId)
 }
 
-// normalizeRealName 清洗司机填的姓名。
+// normalizeRealName 清洗回收人员填的姓名。
 //
 // 与昵称同一套规则：按字符数限长（一个汉字算一个，避免 32 个汉字因 UTF-8
 // 三字节被判超长），拒绝换行与控制字符——它们会撑坏后台表格的行高。
@@ -537,10 +537,10 @@ func normalizeRealName(raw string) (string, error) {
 	return name, nil
 }
 
-// normalizeWxNickName 清洗司机填的昵称。
+// normalizeWxNickName 清洗回收人员填的昵称。
 //
 // 按「字符数」而不是字节数限长：微信昵称常带 emoji，一个表情占 4 字节，
-// 按字节算 8 个表情就被判超长，司机会莫名其妙存不进去。
+// 按字节算 8 个表情就被判超长，回收人员会莫名其妙存不进去。
 // 换行与控制字符一律拒绝——它们会撑坏后台表格的行高。
 func normalizeWxNickName(raw string) (string, error) {
 	name := strings.TrimSpace(raw)
@@ -559,7 +559,7 @@ func normalizeWxNickName(raw string) (string, error) {
 }
 
 // code2Session 调用微信接口换取 openid。错误信息按大类翻译成人能看懂的提示，
-// 原始 errcode/errmsg 只进日志——把 "invalid code, rid: xxx" 抛给司机没有意义。
+// 原始 errcode/errmsg 只进日志——把 "invalid code, rid: xxx" 抛给回收人员没有意义。
 func (s *WeChatService) code2Session(code string) (*WxSession, error) {
 	cfg := config.ExtConfig.WeChat
 	if !cfg.Configured() {

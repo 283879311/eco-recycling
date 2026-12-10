@@ -6,7 +6,7 @@
       <text class="tag {{detail.statusClass}}">{{detail.statusText}}</text>
     </view>
     <view class="t-head-sub">
-      <text class="t-staff">{{detail.staffName || detail.driverName || '未指派回收员'}}</text>
+      <text class="t-staff">{{detail.staffName || '未指派回收员'}}</text>
       <text class="t-dot">·</text>
       <text class="t-time">{{detail.createdText}}</text>
     </view>

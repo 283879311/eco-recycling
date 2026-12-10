@@ -52,7 +52,7 @@ func fmtSeq(n int) string {
 }
 
 // CreateByAdmin 后台录单（初始状态 10）
-func (s *OrderService) CreateByAdmin(driverId int64, source int, planAddress *string,
+func (s *OrderService) CreateByAdmin(staffId int64, source int, planAddress *string,
 	planLng, planLat *float64, appointTime *time.Time, goodsDesc, remark *string, images []string,
 	totalWeight *float64, status int, createBy int64) (*models.BizOrder, error) {
 	uid := createBy
@@ -65,7 +65,7 @@ func (s *OrderService) CreateByAdmin(driverId int64, source int, planAddress *st
 		appointTime = &t
 	}
 	o := &models.BizOrder{
-		StaffId:    driverId,
+		StaffId:     staffId,
 		Status:      status,
 		Source:      source,
 		PlanAddress: planAddress,
@@ -97,9 +97,9 @@ func (s *OrderService) CreateByAdmin(driverId int64, source int, planAddress *st
 	return o, nil
 }
 
-// ListByDriver 司机端作业单列表（强制 driver_id 过滤）
-func (s *OrderService) ListByDriver(driverId int64, req dto.OrderListReq) ([]models.BizOrder, int64, error) {
-	q := s.db.Model(&models.BizOrder{}).Where("driver_id = ? AND deleted_at = 0", driverId)
+// ListByStaff 回收人员端作业单列表（强制 staff_id 过滤）
+func (s *OrderService) ListByStaff(staffId int64, req dto.OrderListReq) ([]models.BizOrder, int64, error) {
+	q := s.db.Model(&models.BizOrder{}).Where("staff_id = ? AND deleted_at = 0", staffId)
 	if req.Status != nil {
 		q = q.Where("status = ?", *req.Status)
 	}
@@ -126,9 +126,9 @@ func (s *OrderService) ListByDriver(driverId int64, req dto.OrderListReq) ([]mod
 }
 
 // GetDetail 作业单详情（含装车点位+货物清单+回场记录）
-func (s *OrderService) GetDetail(driverId, orderId int64) (*models.BizOrder, []models.BizOrderLoadRecord, *models.BizOrderSettleRecord, error) {
+func (s *OrderService) GetDetail(staffId, orderId int64) (*models.BizOrder, []models.BizOrderLoadRecord, *models.BizOrderSettleRecord, error) {
 	var order models.BizOrder
-	if err := s.db.Where("id = ? AND driver_id = ? AND deleted_at = 0", orderId, driverId).First(&order).Error; err != nil {
+	if err := s.db.Where("id = ? AND staff_id = ? AND deleted_at = 0", orderId, staffId).First(&order).Error; err != nil {
 		if errors.Is(err, gorm.ErrRecordNotFound) {
 			return nil, nil, nil, ErrNotFound
 		}
@@ -159,10 +159,10 @@ func (s *OrderService) GetDetail(driverId, orderId int64) (*models.BizOrder, []m
 	return &order, loads, settlePtr, nil
 }
 
-// CurrentActive 查询司机当前作业中趟次（无则返回 ErrNotFound）
-func (s *OrderService) CurrentActive(driverId int64) (*models.BizOrder, error) {
+// CurrentActive 查询回收人员当前作业中趟次（无则返回 ErrNotFound）
+func (s *OrderService) CurrentActive(staffId int64) (*models.BizOrder, error) {
 	var o models.BizOrder
-	err := s.db.Where("driver_id = ? AND status = ? AND deleted_at = 0", driverId, models.OrderStatusActive).
+	err := s.db.Where("staff_id = ? AND status = ? AND deleted_at = 0", staffId, models.OrderStatusActive).
 		Order("created_at DESC").First(&o).Error
 	if err != nil {
 		return nil, err
@@ -171,7 +171,7 @@ func (s *OrderService) CurrentActive(driverId int64) (*models.BizOrder, error) {
 }
 
 // CheckRecords 我的打卡记录（装车含货物+归属单号；回场含总重）
-func (s *OrderService) CheckRecords(driverId int64, typ string, page, size int) ([]models.BizOrderLoadRecord, []models.BizOrderSettleRecord, error) {
+func (s *OrderService) CheckRecords(staffId int64, typ string, page, size int) ([]models.BizOrderLoadRecord, []models.BizOrderSettleRecord, error) {
 	if page <= 0 {
 		page = 1
 	}
@@ -187,7 +187,7 @@ func (s *OrderService) CheckRecords(driverId int64, typ string, page, size int) 
 		err := s.db.Table("biz_order_load_record l").
 			Select("l.*, o.order_no").
 			Joins("JOIN biz_order o ON o.id = l.order_id").
-			Where("o.driver_id = ? AND l.deleted_at = 0", driverId).
+			Where("o.staff_id = ? AND l.deleted_at = 0", staffId).
 			Order("l.server_time DESC").Offset((page - 1) * size).Limit(size).
 			Scan(&loads).Error
 		if err != nil {
@@ -206,7 +206,7 @@ func (s *OrderService) CheckRecords(driverId int64, typ string, page, size int) 
 		err := s.db.Table("biz_order_settle_record s").
 			Select("s.*, o.order_no").
 			Joins("JOIN biz_order o ON o.id = s.order_id").
-			Where("o.driver_id = ? AND s.deleted_at = 0", driverId).
+			Where("o.staff_id = ? AND s.deleted_at = 0", staffId).
 			Order("s.server_time DESC").Offset((page - 1) * size).Limit(size).
 			Scan(&settles).Error
 		if err != nil {

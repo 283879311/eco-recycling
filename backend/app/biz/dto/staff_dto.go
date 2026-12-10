@@ -51,9 +51,9 @@ type BizStaffControl struct {
 	// NickName 选填。微信一键登录拿不到昵称，强制填写会把注册门槛拉回来；
 	// 没有姓名时用系统分配的员工编号（YG001）指认。
 	NickName string `json:"nickName" comment:"姓名（选填）"`
-	// WxNickName 微信昵称。正常情况下由司机在小程序个人中心自助填写，
-	// 这里开放是因为不少司机不会去点——管理员可以代填，代填不覆盖姓名。
-	WxNickName string `json:"wxNickName" comment:"微信昵称（选填，司机自助填写，管理员可代改）"`
+	// WxNickName 微信昵称。正常情况下由回收人员在小程序个人中心自助填写，
+	// 这里开放是因为不少回收人员不会去点——管理员可以代填，代填不覆盖姓名。
+	WxNickName string `json:"wxNickName" comment:"微信昵称（选填，回收人员自助填写，管理员可代改）"`
 	Phone      string `json:"phone" comment:"手机号"`
 	Sex        string `json:"sex" comment:"性别：0未知 1男 2女"`
 	Password   string `json:"password" comment:"登录密码；修改时留空表示不变"`

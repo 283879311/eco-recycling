@@ -10,10 +10,10 @@ import (
 )
 
 // staffAuthMiddleware 回收人员端独立 JWT 实例（进程内单例），与后台 admin 完全隔离。
-// 独立密钥 + 独立 payload/authenticator，admin token 拿到 /app/driver/* 会被拒。
+// 独立密钥 + 独立 payload/authenticator，admin token 拿到 /app/staff/* 会被拒。
 var staffAuthMiddleware *jwt.GinJWTMiddleware
 
-// StaffAuthInit 构建司机端 JWT 中间件。在应用启动、路由注册之前调用一次。
+// StaffAuthInit 构建回收人员端 JWT 中间件。在应用启动、路由注册之前调用一次。
 func StaffAuthInit() (*jwt.GinJWTMiddleware, error) {
 	secret := ext.ExtConfig.Driver.JWT.Secret
 	if secret == "" {
@@ -48,7 +48,7 @@ func StaffAuthInit() (*jwt.GinJWTMiddleware, error) {
 	return mw, nil
 }
 
-// GetStaffAuthMiddleware 获取司机端 JWT 实例（懒初始化，不依赖启动顺序）。
+// GetStaffAuthMiddleware 获取回收人员端 JWT 实例（懒初始化，不依赖启动顺序）。
 func GetStaffAuthMiddleware() *jwt.GinJWTMiddleware {
 	if staffAuthMiddleware == nil {
 		if _, err := StaffAuthInit(); err != nil {

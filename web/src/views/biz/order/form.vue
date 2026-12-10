@@ -13,7 +13,7 @@
       :rules="form.rules"
       label-width="auto"
     >
-      <el-form-item :label="$t('biz.order.driver')" prop="staffId">
+      <el-form-item :label="$t('biz.order.staff')" prop="staffId">
         <el-select
           v-model="form.model.staffId"
           filterable
@@ -71,7 +71,7 @@
           <!-- 司机打卡上报的现场只读：后台只做补录，不覆盖司机数据 -->
           <div v-if="staffSites.length" class="site-readonly">
             <div class="site-readonly__title">{{ $t('biz.order.siteReadonlyTip') }}</div>
-            <div v-for="(rec, i) in staffSites" :key="'driver-' + i" class="site-readonly__row">
+            <div v-for="(rec, i) in staffSites" :key="'staff-' + i" class="site-readonly__row">
               <el-tag size="small" type="info">
                 {{ $t('biz.order.siteFromDriver') }} {{ rec.pointSeq }}
               </el-tag>

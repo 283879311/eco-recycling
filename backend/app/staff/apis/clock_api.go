@@ -19,8 +19,8 @@ func (e ClockApi) Load(c *gin.Context) {
 		fail(&e.Api, 500, err.Error())
 		return
 	}
-	driverId := getStaffId(c)
-	if driverId == 0 {
+	staffId := getStaffId(c)
+	if staffId == 0 {
 		fail(&e.Api, 401, "回收人员身份无效")
 		return
 	}
@@ -29,7 +29,7 @@ func (e ClockApi) Load(c *gin.Context) {
 		e.Error(400, err, err.Error())
 		return
 	}
-	resp, err := service.NewClockService(e.Orm).Load(driverId, &req)
+	resp, err := service.NewClockService(e.Orm).Load(staffId, &req)
 	if err != nil {
 		handleBizErr(&e.Api, err)
 		return
@@ -47,8 +47,8 @@ func (e ClockApi) Settle(c *gin.Context) {
 		e.Error(400, err, err.Error())
 		return
 	}
-	driverId := getStaffId(c)
-	if driverId == 0 {
+	staffId := getStaffId(c)
+	if staffId == 0 {
 		fail(&e.Api, 401, "回收人员身份无效")
 		return
 	}
@@ -57,7 +57,7 @@ func (e ClockApi) Settle(c *gin.Context) {
 		e.Error(400, err, err.Error())
 		return
 	}
-	resp, err := service.NewClockService(e.Orm).Settle(driverId, uriReq.OrderId, &req)
+	resp, err := service.NewClockService(e.Orm).Settle(staffId, uriReq.OrderId, &req)
 	if err != nil {
 		handleBizErr(&e.Api, err)
 		return

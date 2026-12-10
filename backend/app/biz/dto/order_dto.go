@@ -1,11 +1,11 @@
 package dto
 
-// OrderListReq 作业单列表查询（司机端强制按 driver_id 过滤）
+// OrderListReq 作业单列表查询（回收人员端强制按 staff_id 过滤）
 type OrderListReq struct {
-	Status   *int   `json:"status" form:"status"`
-	Source   *int   `json:"source" form:"source"`
-	Page     int    `json:"page" form:"page"`
-	PageSize int    `json:"pageSize" form:"pageSize"`
+	Status   *int `json:"status" form:"status"`
+	Source   *int `json:"source" form:"source"`
+	Page     int  `json:"page" form:"page"`
+	PageSize int  `json:"pageSize" form:"pageSize"`
 }
 
 // OrderDetailReq 作业单详情路径参数

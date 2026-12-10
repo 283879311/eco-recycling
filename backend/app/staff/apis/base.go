@@ -13,14 +13,10 @@ import (
 	"go-admin/app/biz/service"
 )
 
-// getStaffId 从司机 JWT claim 取 driverId（jwt.ExtractClaims 返回 float64/int64/json.Number 均兼容）
+// getStaffId 从回收人员 JWT claim 取 staffId（jwt.ExtractClaims 返回 float64/int64/json.Number 均兼容）
 func getStaffId(c *gin.Context) int64 {
 	claims := jwt.ExtractClaims(c)
 	v := claims["staffId"]
-	if v == nil {
-		// 旧 token 只有 driverId，过渡期内继续认。
-		v = claims["driverId"]
-	}
 	switch x := v.(type) {
 	case float64:
 		return int64(x)
@@ -32,7 +28,7 @@ func getStaffId(c *gin.Context) int64 {
 		n, _ := strconv.ParseInt(string(x), 10, 64)
 		return n
 	}
-	// 兼容 jwtauth 的 IdentityKey：driverId 缺失时回退
+	// 兼容 jwtauth 的 IdentityKey：staffId 缺失时回退
 	if v == nil {
 		if id := claims[jwt.IdentityKey]; id != nil {
 			switch x := id.(type) {
@@ -51,11 +47,11 @@ func getStaffId(c *gin.Context) int64 {
 	return 0
 }
 
-// driverRoleKey 取当前登录人的角色 key。
+// staffRoleKey 取当前登录人的角色 key。
 //
 // 新 token 直接带 rolekey；改造前签发的老 token 没有这个 claim，回查一次数据库兜底。
 // 不做「空角色一律拒绝」：token 有效期 7 天，升级瞬间让全部在线回收员掉线不可接受。
-func driverRoleKey(c *gin.Context) string {
+func staffRoleKey(c *gin.Context) string {
 	claims := jwt.ExtractClaims(c)
 	if v, ok := claims["rolekey"].(string); ok && v != "" {
 		return v
@@ -77,9 +73,9 @@ func driverRoleKey(c *gin.Context) string {
 	return key
 }
 
-// getDriverOperator 组装操作人信息，供 service 层的范围函数（applyOrderScope）使用。
-func getDriverOperator(c *gin.Context) dto.OperatorInfo {
-	op := dto.OperatorInfo{UserId: int(getStaffId(c)), RoleKey: driverRoleKey(c)}
+// getStaffOperator 组装操作人信息，供 service 层的范围函数（applyOrderScope）使用。
+func getStaffOperator(c *gin.Context) dto.OperatorInfo {
+	op := dto.OperatorInfo{UserId: int(getStaffId(c)), RoleKey: staffRoleKey(c)}
 	if v, ok := jwt.ExtractClaims(c)["nice"].(string); ok {
 		op.UserName = v
 	}

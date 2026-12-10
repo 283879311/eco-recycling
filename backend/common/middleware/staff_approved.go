@@ -82,16 +82,12 @@ func RequireApproved() gin.HandlerFunc {
 	}
 }
 
-// staffUserId 从司机 JWT claim 取 user_id。
+// staffUserId 从回收人员 JWT claim 取 user_id。
 // claim 里的数字经 JSON 解析后是 float64，但同一进程内直接构造 map 时可能是 int64，
 // 两种都要认，否则审核中间件会在某些调用路径上把已登录用户判成未登录。
 func staffUserId(c *gin.Context) int64 {
 	claims := jwt.ExtractClaims(c)
 	if id := claimInt64(claims["staffId"]); id != 0 {
-		return id
-	}
-	// 旧 token 只有 driverId，过渡期内继续认。
-	if id := claimInt64(claims["driverId"]); id != 0 {
 		return id
 	}
 	return claimInt64(claims[jwt.IdentityKey])

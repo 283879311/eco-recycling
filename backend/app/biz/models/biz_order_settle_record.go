@@ -25,7 +25,7 @@ type BizOrderSettleRecord struct {
 	DataSource  int             `json:"dataSource" gorm:"column:data_source;type:tinyint;default:2"`
 	Remark      *string         `json:"remark" gorm:"column:remark;type:varchar(500)"`
 	// StationId / StationName 回场分拣站：后台补录回场时选中的 biz_community（type=2）。
-	// 司机端打卡不传该字段（走定位 + 地址），因此允许为空；站点名同样由后端回查写入。
+	// 回收人员端打卡不传该字段（走定位 + 地址），因此允许为空；站点名同样由后端回查写入。
 	StationId   *int64  `json:"stationId" gorm:"column:station_id"`
 	StationName *string `json:"stationName" gorm:"column:station_name;type:varchar(128)"`
 

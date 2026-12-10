@@ -30,8 +30,8 @@ func Idempotent(rdb *redis.Client, keyPrefix string) gin.HandlerFunc {
 		}
 
 		claims := jwt.ExtractClaims(c)
-		driverId := claims["driverId"]
-		rk := keyPrefix + "idem:" + toString(driverId) + ":" + key
+		staffId := claims["staffId"]
+		rk := keyPrefix + "idem:" + toString(staffId) + ":" + key
 
 		ctx := c.Request.Context()
 		ok, err := rdb.SetNX(ctx, rk, idemPending, idemTTL).Result()

@@ -9,9 +9,9 @@ import (
 	"go-admin/app/biz/service"
 )
 
-// StationApi 站点只读查询（司机端）。
+// StationApi 站点只读查询（回收人员端）。
 //
-// 司机端只查不写：站点档案由后台维护，司机端按定位取「附近的站点」用于打卡时确认
+// 回收人员端只查不写：站点档案由后台维护，回收人员端按定位取「附近的站点」用于打卡时确认
 // 所在站点，因此这里不暴露任何增删改。
 type StationApi struct {
 	api.Api
@@ -25,13 +25,13 @@ type StationApi struct {
 //   - 出参 data 为 [{id, name, type, distance}]，四个字段都是字符串，distance 单位米。
 //
 // 与文档的差异只有一处：文档的接口一律 POST 且参数走 body，本项目按 REST 约定改成
-// GET + query（字段名与出参结构完全一致），司机端 request.js 直接透传 query 即可。
+// GET + query（字段名与出参结构完全一致），回收人员端 request.js 直接透传 query 即可。
 //
 // @Summary 附近站点
 // @Description 按经纬度查附近启用中的站点，按距离升序
-// @Tags 大件垃圾清运-司机端
+// @Tags 大件垃圾清运-回收人员端
 // @Success 200 {object} response.Response
-// @Router /app/driver/stations/nearby [get]
+// @Router /app/staff/stations/nearby [get]
 // @Security Bearer
 func (e StationApi) Nearby(c *gin.Context) {
 	err := e.MakeContext(c).MakeOrm().Errors
@@ -62,14 +62,14 @@ func (e StationApi) Nearby(c *gin.Context) {
 // List 站点列表（按类型，全量）
 //
 // 与 Nearby 的分工：Nearby 只查指定半径内的候选，用于装车时的「附近站点」；
-// 回场结算要选分拣站，司机可能离得很远、或站点没录坐标，按半径会查不到，
+// 回场结算要选分拣站，回收人员可能离得很远、或站点没录坐标，按半径会查不到，
 // 所以这里按类型查全量。传 latitude/longitude 时回填距离并按距离升序。
 //
 // @Summary 站点列表
 // @Description 按类型查启用中的站点，坐标选填用于回填距离
-// @Tags 大件垃圾清运-司机端
+// @Tags 大件垃圾清运-回收人员端
 // @Success 200 {object} response.Response
-// @Router /app/driver/stations [get]
+// @Router /app/staff/stations [get]
 // @Security Bearer
 func (e StationApi) List(c *gin.Context) {
 	err := e.MakeContext(c).MakeOrm().Errors
@@ -82,7 +82,7 @@ func (e StationApi) List(c *gin.Context) {
 		e.Error(400, err, err.Error())
 		return
 	}
-	list, err := service.NewBizCommunityService(e.Orm).ListForDriver(&req)
+	list, err := service.NewBizCommunityService(e.Orm).ListForStaff(&req)
 	if err != nil {
 		fail(&e.Api, 500, err.Error())
 		return

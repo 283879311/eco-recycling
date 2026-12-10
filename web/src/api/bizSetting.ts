@@ -21,8 +21,6 @@ export interface CommunityItem {
   /** 1 流动回收站 2 分拣站 3 回收站（口径对齐官方接口文档） */
   type?: number
   code?: string
-  /** 后端是 *int，空值序列化成 null */
-  points?: number | null
   provinceId?: string
   cityId?: string
   countyId?: string
@@ -60,7 +58,6 @@ export interface CommunityForm {
   name: string
   type?: number
   code?: string
-  points?: number
   provinceId?: string
   cityId?: string
   countyId?: string

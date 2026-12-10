@@ -2,8 +2,8 @@ package router
 
 import (
 	"github.com/gin-gonic/gin"
-	"github.com/go-admin-team/go-admin-core/v2/sdk"
 	jwt "github.com/go-admin-team/go-admin-core/v2/jwtauth"
+	"github.com/go-admin-team/go-admin-core/v2/sdk"
 
 	"go-admin/app/staff/apis"
 	"go-admin/common/middleware"
@@ -11,9 +11,8 @@ import (
 
 // InitStaffRouter 把小程序端（staff）路由挂到 gin.Engine。
 //
-// 同一批 handler 同时挂两个前缀：/app/staff 是当前入口，/app/driver 是线上
-// 旧版小程序仍在使用的历史入口。两套前缀共用同一套中间件与限流，业务代码
-// 不区分来源；等确认没有旧版本在线后，删掉数组里的旧前缀即可。
+// 小程序端统一前缀 /app/staff。历史前缀 /app/driver 已于 2026-12-10 下线，
+// 旧版客户端发来的请求会直接 404。
 func InitStaffRouter() {
 	h := sdk.Runtime.GetEngine()
 	r, ok := h.(*gin.Engine)
@@ -22,9 +21,7 @@ func InitStaffRouter() {
 	}
 	mw := middleware.GetStaffAuthMiddleware()
 
-	for _, prefix := range []string{"/app/driver", "/app/staff"} {
-		registerStaffRoutes(r, mw, prefix)
-	}
+	registerStaffRoutes(r, mw, "/app/staff")
 }
 
 // registerStaffRoutes 注册一个前缀下的全部小程序接口。

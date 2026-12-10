@@ -46,12 +46,12 @@ func NewClockService(db *gorm.DB) *ClockService { return &ClockService{db: db} }
 // - 有 orderId：校验状态 10/20
 // - 写点位记录 + 货物明细，point_seq = MAX+1
 // - 首次打卡触发 10→20
-func (s *ClockService) Load(driverId int64, req *dto.LoadReq) (*dto.LoadResp, error) {
-	return s.LoadWithSource(driverId, req, models.DataSourceStaff)
+func (s *ClockService) Load(staffId int64, req *dto.LoadReq) (*dto.LoadResp, error) {
+	return s.LoadWithSource(staffId, req, models.DataSourceStaff)
 }
 
 // LoadWithSource 与 Load 共用同一状态机，仅数据来源不同（后台补录传 DataSourceAdmin）。
-func (s *ClockService) LoadWithSource(driverId int64, req *dto.LoadReq, dataSource int) (*dto.LoadResp, error) {
+func (s *ClockService) LoadWithSource(staffId int64, req *dto.LoadReq, dataSource int) (*dto.LoadResp, error) {
 	// 前置校验：货物清单至少一项、每项品名非空
 	if len(req.GoodsList) == 0 {
 		return nil, bizErr(CodeGoodsListRequired, "货物清单至少一项")
@@ -70,7 +70,7 @@ func (s *ClockService) LoadWithSource(driverId int64, req *dto.LoadReq, dataSour
 		if req.OrderId != nil && *req.OrderId > 0 {
 			// 指定单据：行锁加载，校验归属与状态
 			err = tx.Clauses(clause.Locking{Strength: "UPDATE"}).
-				Where("id = ? AND driver_id = ? AND deleted_at = 0", *req.OrderId, driverId).
+				Where("id = ? AND staff_id = ? AND deleted_at = 0", *req.OrderId, staffId).
 				First(&order).Error
 			if errors.Is(err, gorm.ErrRecordNotFound) {
 				return bizErr(CodeNotFound, "作业单不存在或不属于当前回收人员")
@@ -82,12 +82,12 @@ func (s *ClockService) LoadWithSource(driverId int64, req *dto.LoadReq, dataSour
 				return bizErr(CodeActiveTripExists, "作业单状态不允许装车打卡")
 			}
 		} else {
-			// 无 orderId：行锁查当前作业中趟次（同一司机并发打卡在此串行化）
+			// 无 orderId：行锁查当前作业中趟次（同一回收人员并发打卡在此串行化）
 			err = tx.Clauses(clause.Locking{Strength: "UPDATE"}).
-				Where("driver_id = ? AND status = ? AND deleted_at = 0", driverId, models.OrderStatusActive).
+				Where("staff_id = ? AND status = ? AND deleted_at = 0", staffId, models.OrderStatusActive).
 				Order("created_at DESC").First(&order).Error
 			if errors.Is(err, gorm.ErrRecordNotFound) {
-				// 无作业中趟次 → 自动建司机自建单 source=4
+				// 无作业中趟次 → 自动建回收人员自建单 source=4
 				no, genErr := genOrderNo(tx)
 				if genErr != nil {
 					return genErr
@@ -95,7 +95,7 @@ func (s *ClockService) LoadWithSource(driverId int64, req *dto.LoadReq, dataSour
 				goodsDesc := joinGoodsNames(req.GoodsList)
 				order = models.BizOrder{
 					OrderNo:     no,
-					StaffId:    driverId,
+					StaffId:     staffId,
 					Status:      models.OrderStatusActive,
 					Source:      models.SourceSelfBuilt,
 					PlanAddress: req.Address,
@@ -107,7 +107,7 @@ func (s *ClockService) LoadWithSource(driverId int64, req *dto.LoadReq, dataSour
 				if err := tx.Create(&order).Error; err != nil {
 					// 唯一索引/并发兜底：建单失败则重查一次
 					qErr := tx.Clauses(clause.Locking{Strength: "UPDATE"}).
-						Where("driver_id = ? AND status = ? AND deleted_at = 0", driverId, models.OrderStatusActive).
+						Where("staff_id = ? AND status = ? AND deleted_at = 0", staffId, models.OrderStatusActive).
 						First(&order).Error
 					if qErr != nil {
 						return err
@@ -204,12 +204,12 @@ func (s *ClockService) LoadWithSource(driverId int64, req *dto.LoadReq, dataSour
 // - total_weight 必填且 > 0（"0.000" 拒绝）
 // - stationId 选填：传了必须是启用中的分拣站（type=2），没传则单据仍置完成、分拣站留空
 // - 写 settle 记录 + 状态 20→30 + 主表 total_weight 同步
-func (s *ClockService) Settle(driverId, orderId int64, req *dto.SettleReq) (*dto.SettleResp, error) {
-	return s.SettleWithSource(driverId, orderId, req, models.DataSourceStaff)
+func (s *ClockService) Settle(staffId, orderId int64, req *dto.SettleReq) (*dto.SettleResp, error) {
+	return s.SettleWithSource(staffId, orderId, req, models.DataSourceStaff)
 }
 
 // SettleWithSource 与 Settle 共用同一状态机，仅数据来源不同（后台补录传 DataSourceAdmin）。
-func (s *ClockService) SettleWithSource(driverId, orderId int64, req *dto.SettleReq, dataSource int) (*dto.SettleResp, error) {
+func (s *ClockService) SettleWithSource(staffId, orderId int64, req *dto.SettleReq, dataSource int) (*dto.SettleResp, error) {
 	// 前置重量校验
 	if req.TotalWeight.LessThanOrEqual(decimal.Zero) {
 		return nil, bizErr(CodeWeightInvalid, "整车总重必须大于 0")
@@ -219,7 +219,7 @@ func (s *ClockService) SettleWithSource(driverId, orderId int64, req *dto.Settle
 	err := s.db.Transaction(func(tx *gorm.DB) error {
 		var order models.BizOrder
 		if err := tx.Clauses(clause.Locking{Strength: "UPDATE"}).
-			Where("id = ? AND driver_id = ? AND deleted_at = 0", orderId, driverId).
+			Where("id = ? AND staff_id = ? AND deleted_at = 0", orderId, staffId).
 			First(&order).Error; err != nil {
 			if errors.Is(err, gorm.ErrRecordNotFound) {
 				return bizErr(CodeNotFound, "作业单不存在或不属于当前回收人员")
@@ -251,7 +251,7 @@ func (s *ClockService) SettleWithSource(driverId, orderId int64, req *dto.Settle
 		}
 
 		// 回场分拣站（选填）：传了就必须是启用中的 type=2 站点，站点名以库里为准。
-		// 司机未回到分拣站时可以不传，订单照常结单，分拣站留空等后台补录。
+		// 回收人员未回到分拣站时可以不传，订单照常结单，分拣站留空等后台补录。
 		var stationId *int64
 		var stationName *string
 		if req.StationId != nil && *req.StationId > 0 {
@@ -294,7 +294,7 @@ func (s *ClockService) SettleWithSource(driverId, orderId int64, req *dto.Settle
 			return err
 		}
 		// 主表同步：回收单列表与作业回溯读的都是 biz_order.total_weight，
-		// 司机结算不写这里会导致后台总重量为空（与时间线口径打架）。
+		// 回收人员结算不写这里会导致后台总重量为空（与时间线口径打架）。
 		if err := tx.Model(&models.BizOrder{}).Where("id = ?", orderId).
 			Updates(map[string]interface{}{
 				"status":       models.OrderStatusSettled,

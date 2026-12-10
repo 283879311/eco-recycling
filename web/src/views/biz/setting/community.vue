@@ -120,7 +120,6 @@
       </template>
     </el-table-column>
     <el-table-column :label="$t('biz.setting.stationCode')" prop="code" min-width="120" show-overflow-tooltip />
-    <el-table-column :label="$t('biz.setting.stationPoints')" prop="points" min-width="70" align="right" />
     <el-table-column :label="$t('biz.setting.stationRegion')" prop="region" min-width="150" show-overflow-tooltip>
       <template #default="{ row }">
         <span>{{ row.region || row.district || '-' }}</span>
@@ -552,7 +551,6 @@ const buildPayload = (): CommunityForm => {
     name: form.model.name.trim(),
     type: form.model.type,
     code: form.model.code.trim(),
-    // 积分不再由表单维护：提交体不带 points，后端指针字段编辑时保持原值、新增落 0
     provinceId: form.model.provinceId,
     cityId: form.model.cityId,
     countyId: form.model.countyId,

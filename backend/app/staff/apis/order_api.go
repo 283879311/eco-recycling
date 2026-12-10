@@ -20,8 +20,8 @@ func (e OrderApi) List(c *gin.Context) {
 		e.Error(400, err, err.Error())
 		return
 	}
-	driverId := getStaffId(c)
-	if driverId == 0 {
+	staffId := getStaffId(c)
+	if staffId == 0 {
 		fail(&e.Api, 401, "回收人员身份无效")
 		return
 	}
@@ -36,7 +36,7 @@ func (e OrderApi) List(c *gin.Context) {
 		size = 100
 	}
 	req.Page, req.PageSize = page, size
-	list, total, err := service.NewOrderService(e.Orm).ListByDriver(driverId, req)
+	list, total, err := service.NewOrderService(e.Orm).ListByStaff(staffId, req)
 	if err != nil {
 		e.Error(500, err, err.Error())
 		return
@@ -52,12 +52,12 @@ func (e OrderApi) Detail(c *gin.Context) {
 		e.Error(400, err, err.Error())
 		return
 	}
-	driverId := getStaffId(c)
-	if driverId == 0 {
+	staffId := getStaffId(c)
+	if staffId == 0 {
 		fail(&e.Api, 401, "回收人员身份无效")
 		return
 	}
-	order, loads, settle, err := service.NewOrderService(e.Orm).GetDetail(driverId, req.OrderId)
+	order, loads, settle, err := service.NewOrderService(e.Orm).GetDetail(staffId, req.OrderId)
 	if err != nil {
 		if err == service.ErrNotFound {
 			fail(&e.Api, 404, "作业单不存在")

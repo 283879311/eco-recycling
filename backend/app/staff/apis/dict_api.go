@@ -17,7 +17,7 @@ type DictApi struct {
 //
 // 原先读的是 sys_dict_data 里 goods_category 那份静态字典，与后台「分类设置」页面
 // （biz_goods_category，带积分/价格/服务类型的树形分类）是两份独立数据：运营在后台
-// 维护的分类，司机在小程序里根本选不到。改成读同一张表后只有一个真相源。
+// 维护的分类，回收人员在小程序里根本选不到。改成读同一张表后只有一个真相源。
 //
 // 出参仍保留 dictCode / dictLabel / dictValue 三个字段名：已发布过的旧版小程序只认
 // 这几个名字，直接换结构会让旧客户端下拉变成空白。
@@ -95,12 +95,12 @@ func (e DictApi) CheckRecords(c *gin.Context) {
 		e.Error(400, err, err.Error())
 		return
 	}
-	driverId := getStaffId(c)
-	if driverId == 0 {
+	staffId := getStaffId(c)
+	if staffId == 0 {
 		fail(&e.Api, 401, "回收人员身份无效")
 		return
 	}
-	loads, settles, err := service.NewOrderService(e.Orm).CheckRecords(driverId, req.Type, req.Page, req.PageSize)
+	loads, settles, err := service.NewOrderService(e.Orm).CheckRecords(staffId, req.Type, req.Page, req.PageSize)
 	if err != nil {
 		e.Error(500, err, err.Error())
 		return

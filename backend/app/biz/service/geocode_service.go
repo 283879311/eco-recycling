@@ -19,12 +19,12 @@ import (
 	"go-admin/config"
 )
 
-// 逆地理编码（天地图）+ 坐标网格缓存 + 单司机限流。
+// 逆地理编码（天地图）+ 坐标网格缓存 + 单回收人员限流。
 //
 // 为什么必须在服务端中转，而不是像早前那样让小程序直接调地图开放接口：
 //  1. tk（天地图访问密钥）一旦打进小程序包就等于公开，别人能直接拿去刷你的配额；
 //  2. 同一小区反复打卡是常态，按坐标网格缓存能省掉绝大部分外部请求；
-//  3. 司机连点「重新定位」时，限流只有放在后端才拦得住，前端防抖可以绕过。
+//  3. 回收人员连点「重新定位」时，限流只有放在后端才拦得住，前端防抖可以绕过。
 //
 // 坐标系：微信 wx.getLocation(type:'gcj02') 返回 GCJ-02，天地图用 CGCS2000
 // （≈WGS84），国内两者相差 50~500 米，直接查会解析到隔壁街道，所以查询前先转换。
@@ -40,8 +40,8 @@ const (
 	tiandituURL   = "https://api.tianditu.gov.cn/geocoder"
 )
 
-// ErrGeoRateLimited 单司机调用过频。由 API 层映射成明确的业务错误码，
-// 不能静默降级——否则司机以为定位坏了会一直点。
+// ErrGeoRateLimited 单回收人员调用过频。由 API 层映射成明确的业务错误码，
+// 不能静默降级——否则回收人员以为定位坏了会一直点。
 var ErrGeoRateLimited = errors.New("定位解析太频繁，请稍后再试")
 
 // GeoAddress 逆编码结果。
@@ -52,7 +52,7 @@ type GeoAddress struct {
 	Address  string `json:"address"`
 	District string `json:"district"`
 	// Town 乡镇/街道。后台地图选点用它校验「坐标是否落在所选乡镇」，
-	// 司机端不消费，保持为空也不影响。
+	// 回收人员端不消费，保持为空也不影响。
 	Town   string `json:"town"`
 	Adcode string `json:"adcode"`
 	Source string `json:"source"`
@@ -77,7 +77,7 @@ func NewGeocodeService(r *redis.Client) *GeocodeService {
 // 返回 (nil, ErrGeoRateLimited) 表示被限流；返回 (地址, nil) 时地址可能为空
 // （未配置 tk 或上游失败），这是刻意设计：逆编码失败不能阻断打卡，
 // 坐标照常记录，地址由后台补录。
-func (s *GeocodeService) Reverse(driverId int64, lng, lat float64) (*GeoAddress, error) {
+func (s *GeocodeService) Reverse(staffId int64, lng, lat float64) (*GeoAddress, error) {
 	if math.IsNaN(lng) || math.IsNaN(lat) || lng == 0 || lat == 0 ||
 		math.Abs(lng) > 180 || math.Abs(lat) > 90 {
 		return &GeoAddress{Source: "none"}, nil
@@ -89,7 +89,7 @@ func (s *GeocodeService) Reverse(driverId int64, lng, lat float64) (*GeoAddress,
 		return &GeoAddress{Source: "none"}, nil
 	}
 
-	if s.redis != nil && driverId > 0 && !s.allow(driverId) {
+	if s.redis != nil && staffId > 0 && !s.allow(staffId) {
 		return nil, ErrGeoRateLimited
 	}
 
@@ -117,10 +117,10 @@ func (s *GeocodeService) Reverse(driverId int64, lng, lat float64) (*GeoAddress,
 	return addr, nil
 }
 
-// allow 单司机每分钟配额。用自然分钟做键前缀，过期时间给 2 分钟兜底，
+// allow 单回收人员每分钟配额。用自然分钟做键前缀，过期时间给 2 分钟兜底，
 // 避免「第 59 秒计数、第 61 秒过期」这种跨分钟误差导致配额翻倍。
-func (s *GeocodeService) allow(driverId int64) bool {
-	key := fmt.Sprintf("%s%d:%s", geoRateKey, driverId, time.Now().Format("200601021504"))
+func (s *GeocodeService) allow(staffId int64) bool {
+	key := fmt.Sprintf("%s%d:%s", geoRateKey, staffId, time.Now().Format("200601021504"))
 	n, err := s.redis.Incr(context.Background(), key).Result()
 	if err != nil {
 		// Redis 故障不能变成业务故障：放行，退化成无缓存无限流
@@ -200,7 +200,6 @@ func (s *GeocodeService) queryTiandituWGS(wlng, wlat float64) (*GeoAddress, erro
 	}
 	return addr, nil
 }
-
 
 // ---------------------------------------------------------------------------
 // 地名搜索（后台地图选点用）
@@ -329,7 +328,7 @@ func (s *GeocodeService) Search(keyword, bound string, limit int) ([]GeoPlace, e
 }
 
 // ---------------------------------------------------------------------------
-// 周边地址（司机端「选择附近地址」用）
+// 周边地址（回收人员端「选择附近地址」用）
 // ---------------------------------------------------------------------------
 
 const (
@@ -347,7 +346,7 @@ const (
 	// geoNearbyRetryWait 撞到 429 限流后的重试等待。
 	geoNearbyRetryWait = 800 * time.Millisecond
 	// geoNearbyCacheTTL 周边结果缓存。
-	// 司机在同一个小区里反复点「选附近地址」是常态，缓存能挡掉绝大部分重复请求，
+	// 回收人员在同一个小区里反复点「选附近地址」是常态，缓存能挡掉绝大部分重复请求，
 	// 也降低整个 tk 被限流的概率。5 分钟内位置基本不变，距离误差可接受。
 	geoNearbyCacheTTL = 5 * time.Minute
 	geoNearbyCacheKey = "geo:nearby:"
@@ -374,20 +373,20 @@ type GeoNearbyPlace struct {
 // SearchNearby 以 GCJ-02 坐标为中心做周边搜索，多关键词合并后**按距离升序**返回。
 //
 // 为什么要有这个接口：逆地理编码只会返回「最近的那一个点位」，坐标一偏就变成
-// 隔壁停车场（实测坐标偏 500m 就换到别的小区）。而司机本人一眼能认出自己在哪个
+// 隔壁停车场（实测坐标偏 500m 就换到别的小区）。而回收人员本人一眼能认出自己在哪个
 // 小区，所以把周边候选列出来让他点，比任何自动解析都可靠。
 //
-// 多关键词并发查再合并：单次请求只认一个 keyWord，而司机找的点八成落在「小区」
+// 多关键词并发查再合并：单次请求只认一个 keyWord，而回收人员找的点八成落在「小区」
 // 或「停车场」里，并发拿两批比串行快一倍。
-func (s *GeocodeService) SearchNearby(driverId int64, lng, lat float64, radius, limit int, keywords []string) ([]GeoNearbyPlace, error) {
+func (s *GeocodeService) SearchNearby(staffId int64, lng, lat float64, radius, limit int, keywords []string) ([]GeoNearbyPlace, error) {
 	out := make([]GeoNearbyPlace, 0)
 	if s.tk == "" || math.IsNaN(lng) || math.IsNaN(lat) ||
 		lng == 0 || lat == 0 || math.Abs(lng) > 180 || math.Abs(lat) > 90 {
 		return out, nil
 	}
 	// 与逆编码共用同一份「每分钟配额」：一次打开列表最多触发两个关键词请求，
-	// 都算在这个司机头上，避免有人反复点「刷新」把天地图配额刷没。
-	if s.redis != nil && driverId > 0 && !s.allow(driverId) {
+	// 都算在这个回收人员头上，避免有人反复点「刷新」把天地图配额刷没。
+	if s.redis != nil && staffId > 0 && !s.allow(staffId) {
 		return nil, ErrGeoRateLimited
 	}
 	if radius <= 0 || radius > 5000 {
@@ -443,7 +442,7 @@ func (s *GeocodeService) SearchNearby(driverId int64, lng, lat float64, radius, 
 		}
 	}
 
-	// 严格按距离升序混排，不按类型分组——司机是照着距离远近找的
+	// 严格按距离升序混排，不按类型分组——回收人员是照着距离远近找的
 	sort.SliceStable(dedup, func(i, j int) bool { return dedup[i].Distance < dedup[j].Distance })
 	if len(dedup) > limit {
 		dedup = dedup[:limit]
@@ -454,7 +453,7 @@ func (s *GeocodeService) SearchNearby(driverId int64, lng, lat float64, radius, 
 // queryNearbyCached 带缓存的单关键词周边搜索。
 //
 // 缓存键用 4 位小数的 WGS 圆心（约 11m 一座楼）+ 关键词：
-// 司机在同一小区里反复点「选附近地址」直接命中，既快又能把 tk 从限流边缘拉回来。
+// 回收人员在同一小区里反复点「选附近地址」直接命中，既快又能把 tk 从限流边缘拉回来。
 func (s *GeocodeService) queryNearbyCached(wlng, wlat float64, keyword string, radius, limit int) []GeoNearbyPlace {
 	key := ""
 	if s.redis != nil {
@@ -478,8 +477,8 @@ func (s *GeocodeService) queryNearbyCached(wlng, wlat float64, keyword string, r
 
 // queryNearbyWGS 单关键词周边搜索，撞到限流自动重试一次。
 //
-// 天地图 tk 是「整账号级」限流，不是按司机：早高峰几个司机同时开列表就可能撞上
-// 429「该tk已限流」。重试一次比直接给司机一个空列表好——他只会以为附近没地方。
+// 天地图 tk 是「整账号级」限流，不是按回收人员：早高峰几个回收人员同时开列表就可能撞上
+// 429「该tk已限流」。重试一次比直接给回收人员一个空列表好——他只会以为附近没地方。
 func (s *GeocodeService) queryNearbyWGS(wlng, wlat float64, keyword string, radius, limit int) []GeoNearbyPlace {
 	items, limited := s.doQueryNearby(wlng, wlat, keyword, radius, limit)
 	if limited {
@@ -527,7 +526,7 @@ func (s *GeocodeService) doQueryNearby(wlng, wlat float64, keyword string, radiu
 		return nil, false
 	}
 	// 429 且 body 是「该tk已限流」（code 302010）时交给上层重试；
-	// 不能当空结果处理，否则司机看到的是「附近没有任何地点」。
+	// 不能当空结果处理，否则回收人员看到的是「附近没有任何地点」。
 	if resp.StatusCode == http.StatusTooManyRequests {
 		return nil, true
 	}
@@ -573,7 +572,7 @@ func (s *GeocodeService) doQueryNearby(wlng, wlat float64, keyword string, radiu
 // geoGenericPoiNames 只有类型、没有专名的泛化 POI。
 //
 // 天地图在乡镇会返回一堆 name 就叫「停车场」、address 叫「XX镇停车场」的点
-// （叶榭镇实测一次出 5 条），彼此在图上分不出来，列给司机反而更难选。
+// （叶榭镇实测一次出 5 条），彼此在图上分不出来，列给回收人员反而更难选。
 // 只过滤「名称完全等于类型词」的：像「叶榭汽摩配市场-停车场」这种带地名的照常保留。
 var geoGenericPoiNames = map[string]bool{
 	"停车场": true, "停车点": true, "公共停车场": true, "停车场入口": true,
@@ -586,7 +585,7 @@ func isGenericPoiName(name string) bool {
 
 // ReverseWGS84 后台地图选点专用：入参就是天地图坐标系，直接查，不转换。
 //
-// 不写缓存：后台手工调整坐标频率极低，而司机端那套缓存键是按 GCJ-02 坐标算的，
+// 不写缓存：后台手工调整坐标频率极低，而回收人员端那套缓存键是按 GCJ-02 坐标算的，
 // 两者混用会让同一个 key 对应两套坐标系，排查时极易误判。
 func (s *GeocodeService) ReverseWGS84(lng, lat float64) (*GeoAddress, error) {
 	if math.IsNaN(lng) || math.IsNaN(lat) || lng == 0 || lat == 0 ||

@@ -10,7 +10,7 @@ import (
 
 // InitAddressRouter 把 APP 端地址四级接口挂到 gin.Engine 的 /app/address 组。
 //
-// 与 admin 的 /api/v1、司机端的 /app/driver 平级注册；不走 JWT / Casbin，
+// 与 admin 的 /api/v1、回收人员端的 /app/staff 平级注册；不走 JWT / Casbin，
 // 鉴权为文档公共头校验（C-DG-TOKEN = md5(key + C-DG-TIME)）。
 func InitAddressRouter() {
 	h := sdk.Runtime.GetEngine()

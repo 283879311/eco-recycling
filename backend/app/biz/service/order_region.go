@@ -52,7 +52,7 @@ func regionOfStation(tx *gorm.DB, stationId int64) (orderRegion, bool, error) {
 
 // resolveOrderRegion 决定订单归哪个区域，优先级：
 //  1. 该单第一个现场点位（point_seq 最小）所选的站点区域——实际收运发生地，最准；
-//  2. 该单没有任何站点时，回退到司机直绑站点（取 station_id 最小的启用绑定）——
+//  2. 该单没有任何站点时，回退到回收人员直绑站点（取 station_id 最小的启用绑定）——
 //     纯外勤自建单没有站点，只能按服务范围推断。
 func resolveOrderRegion(tx *gorm.DB, orderId int64) (orderRegion, bool, error) {
 	var stationId int64
@@ -65,16 +65,16 @@ func resolveOrderRegion(tx *gorm.DB, orderId int64) (orderRegion, bool, error) {
 		return r, ok, err
 	}
 
-	var driverId int64
-	if err := tx.Raw("SELECT driver_id FROM biz_order WHERE id = ?", orderId).Scan(&driverId).Error; err != nil {
+	var staffId int64
+	if err := tx.Raw("SELECT staff_id FROM biz_order WHERE id = ?", orderId).Scan(&staffId).Error; err != nil {
 		return orderRegion{}, false, err
 	}
-	if driverId <= 0 {
+	if staffId <= 0 {
 		return orderRegion{}, false, nil
 	}
 	var bindStationId int64
 	if err := tx.Raw(`SELECT COALESCE(MIN(station_id), 0) FROM biz_staff_station
-		WHERE user_id = ? AND deleted_at = 0 AND status = 1`, driverId).Scan(&bindStationId).Error; err != nil {
+		WHERE user_id = ? AND deleted_at = 0 AND status = 1`, staffId).Scan(&bindStationId).Error; err != nil {
 		return orderRegion{}, false, err
 	}
 	return regionOfStation(tx, bindStationId)
@@ -96,9 +96,9 @@ func refreshOrderRegion(tx *gorm.DB, orderId int64) error {
 	}).Error
 }
 
-// fillOrderRegion 只补空：司机打卡时如果这张单还没有区域归属就补上，已有则不动。
+// fillOrderRegion 只补空：回收人员打卡时如果这张单还没有区域归属就补上，已有则不动。
 // 为什么不像后台那样强制重算：后台录单时按计划站点定的归属是「调度意图」，
-// 不该被司机在现场临时选的站点改掉；反过来，自建单 / 老单缺归属时要能补上。
+// 不该被回收人员在现场临时选的站点改掉；反过来，自建单 / 老单缺归属时要能补上。
 func fillOrderRegion(tx *gorm.DB, orderId int64) error {
 	var cur struct {
 		CountyId string

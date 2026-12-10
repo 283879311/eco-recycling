@@ -12,7 +12,7 @@ import (
 
 // ManagerApi 小程序管理视图（回收站长 / 站点管理员 / 系统管理员）：只读。
 //
-// 与 OrderApi 的区别：OrderApi 是回收员视角，强制按 driverId 过滤自己的单；
+// 与 OrderApi 的区别：OrderApi 是回收员视角，强制按 staffId 过滤自己的单；
 // 这里按角色圈站点范围——站长是自己直绑站点，另两种角色是全部。
 // 写操作（打卡 / 回场结算）不在这套接口里，站长要走工作台才能干活。
 type ManagerApi struct {
@@ -26,7 +26,7 @@ func (e ManagerApi) Dashboard(c *gin.Context) {
 		e.Error(400, err, err.Error())
 		return
 	}
-	op := getDriverOperator(c)
+	op := getStaffOperator(c)
 	if !isManagerRole(op.RoleKey) {
 		fail(&e.Api, 403, "当前账号没有管理视图权限")
 		return
@@ -53,7 +53,7 @@ func (e ManagerApi) Orders(c *gin.Context) {
 		e.Error(400, err, err.Error())
 		return
 	}
-	op := getDriverOperator(c)
+	op := getStaffOperator(c)
 	if !isManagerRole(op.RoleKey) {
 		fail(&e.Api, 403, "当前账号没有管理视图权限")
 		return
@@ -81,7 +81,7 @@ func (e ManagerApi) OrderDetail(c *gin.Context) {
 		e.Error(400, err, err.Error())
 		return
 	}
-	op := getDriverOperator(c)
+	op := getStaffOperator(c)
 	if !isManagerRole(op.RoleKey) {
 		fail(&e.Api, 403, "当前账号没有管理视图权限")
 		return

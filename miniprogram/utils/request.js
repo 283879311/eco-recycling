@@ -1,7 +1,7 @@
 /**
  * 统一网络请求封装（原生 wx.request + Promise）
  * ------------------------------------------------------------------
- * - 自动拼接 config.baseURL + config.apiPrefix（传 absolute:true 则不拼前缀，用于 /app/driver）
+ * - 自动拼接 config.baseURL + config.apiPrefix（传 absolute:true 则不拼前缀，用于 /app/staff）
  * - 自动附带 Bearer token
  * - 统一解析 go-admin 响应体 { code, data, msg }，HTTP 恒 200、业务码只认 body.code
  * - code === 401 时清除本地 token 并抛出可识别错误；其余 code（含 409）携带 err.code

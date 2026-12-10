@@ -1,5 +1,5 @@
 /**
- * 拍照上传：wx.chooseMedia → wx.uploadFile(/app/driver/upload, type=2)
+ * 拍照上传：wx.chooseMedia → wx.uploadFile(/app/staff/upload, type=2)
  * ------------------------------------------------------------------
  * 约束：单次最多 9 张、单张 ≤ 10MB；先传后记录，任一失败都不允许提交记录，
  * 避免产生无证据记录。返回可直接随记录请求提交的 URL 数组。

@@ -45,9 +45,9 @@ curl -s -o /dev/null -w "GET /            = %{http_code}\n" http://127.0.0.1:180
 curl -s -o /dev/null -w "GET /biz/order   = %{http_code}\n" http://127.0.0.1:18000/biz/order
 curl -s -o /dev/null -w "GET /api/v1/health = %{http_code}\n" http://127.0.0.1:18000/api/v1/health
 curl -s -o /dev/null -w "GET /api/v1/captcha = %{http_code}\n" http://127.0.0.1:18000/api/v1/captcha
-curl -s -o /dev/null -w "POST /app/driver/login = %{http_code}\n" -X POST \
-  http://127.0.0.1:18000/app/driver/login -H 'Content-Type: application/json' \
-  -d '{"username":"driver01","password":"Driver@2026"}'
+# 冒烟只验路由在不在：空 body 必然鉴权失败，返回 200+body code 即说明接口已注册。
+curl -s -o /dev/null -w "POST /app/staff/login = %{http_code}\n" -X POST \
+  http://127.0.0.1:18000/app/staff/login -H 'Content-Type: application/json' -d '{}'
 
 cat <<'EOF'
 

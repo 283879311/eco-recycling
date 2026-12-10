@@ -13,8 +13,8 @@ import (
 // 手里不可能有登录态。授权依据是后台生成的一次性绑定码（15 分钟、一次有效），
 // 而不是身份 token。
 //
-// 与 /app/driver/* 平级而不是并入：新接口按要求统一用 staff 命名，
-// 旧路由的整批重命名单独进行，避免一次改动影响线上旧版小程序。
+// 单独一个文件注册、与 /app/staff/* 的业务路由拆开维护：这组接口免 JWT，
+// 鉴权口径和业务接口完全不同，混在一起容易误加中间件。
 func InitStaffBindRouter() {
 	h := sdk.Runtime.GetEngine()
 	r, ok := h.(*gin.Engine)

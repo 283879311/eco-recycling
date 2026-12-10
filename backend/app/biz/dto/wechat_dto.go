@@ -49,7 +49,7 @@ type WxLoginResp struct {
 type WxMeResp struct {
 	UserId int `json:"userId"`
 	// NickName 姓名；WxNickName 用户昵称。两者并存，小程序个人中心分别展示。
-	// 姓名允许司机在首次登录时自助补录一次，之后由后台维护（见 UpdateProfile）。
+	// 姓名允许回收人员在首次登录时自助补录一次，之后由后台维护（见 UpdateProfile）。
 	NickName    string `json:"nickName"`
 	WxNickName  string `json:"wxNickName"`
 	Phone       string `json:"phone"`
@@ -63,7 +63,7 @@ type WxMeResp struct {
 	StationNames []string `json:"stationNames,omitempty"`
 }
 
-// WxProfileReq 司机自助补资料。
+// WxProfileReq 回收人员自助补资料。
 //
 // 三个字段都用指针：nil 表示本次不提交这一项，非 nil（含 ""）按提交值处理。
 // 这样「只改昵称」与「姓名、手机号、昵称一起提交」共用同一个接口，

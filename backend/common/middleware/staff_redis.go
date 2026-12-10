@@ -13,7 +13,7 @@ var (
 	staffRedis     *redis.Client
 )
 
-// GetStaffRedis 获取司机端幂等专用 Redis client（单例，启动时 Ping 校验）。
+// GetStaffRedis 获取回收人员端幂等专用 Redis client（单例，启动时 Ping 校验）。
 func GetStaffRedis() *redis.Client {
 	staffRedisOnce.Do(func() {
 		cfg := ext.ExtConfig.Driver.Redis

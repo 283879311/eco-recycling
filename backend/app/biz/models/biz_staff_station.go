@@ -11,8 +11,8 @@ import (
 type BizStaffStation struct {
 	models.Model
 
-	UserId    int `json:"userId" gorm:"type:bigint;not null;comment:员工用户ID sys_user.user_id"`
-	StationId int `json:"stationId" gorm:"type:bigint;not null;comment:站点ID biz_community.id"`
+	UserId    int  `json:"userId" gorm:"type:bigint;not null;comment:员工用户ID sys_user.user_id"`
+	StationId int  `json:"stationId" gorm:"type:bigint;not null;comment:站点ID biz_community.id"`
 	Status    *int `json:"status" gorm:"type:tinyint;not null;default:1;comment:1启用 0停用"`
 
 	models.ControlBy

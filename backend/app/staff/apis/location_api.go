@@ -12,7 +12,7 @@ import (
 	"go-admin/common/middleware"
 )
 
-// LocationApi 定位辅助（司机端）。
+// LocationApi 定位辅助（回收人员端）。
 //
 // 只做「坐标 → 文字地址」一件事。地图服务的 tk 只存在服务端配置里，
 // 小程序不需要、也不应该持有任何密钥——包体可被反编译，密钥进包即公开。
@@ -25,14 +25,14 @@ type LocationApi struct {
 
 // Reverse 逆地理编码（GCJ-02 坐标 → 文字地址）
 //
-// 入参用 GET + query 与本项目其它司机端只读接口保持一致（官方文档那套 POST + body
+// 入参用 GET + query 与本项目其它回收人员端只读接口保持一致（官方文档那套 POST + body
 // 是给第三方对接用的，这边不跟）。
 //
 // @Summary 逆地址解析
 // @Description 把 GCJ-02 坐标解析成文字地址；未配置 tk 或上游失败时返回空地址，不阻断打卡
-// @Tags 大件垃圾清运-司机端
+// @Tags 大件垃圾清运-回收人员端
 // @Success 200 {object} response.Response
-// @Router /app/driver/location/reverse [get]
+// @Router /app/staff/location/reverse [get]
 // @Security Bearer
 func (e LocationApi) Reverse(c *gin.Context) {
 	err := e.MakeContext(c).MakeOrm().Errors
@@ -53,7 +53,7 @@ func (e LocationApi) Reverse(c *gin.Context) {
 	addr, err := service.NewGeocodeService(middleware.GetStaffRedis()).
 		Reverse(getStaffId(c), req.Lng, req.Lat)
 	if err != nil {
-		// 限流要明确告诉司机，不能静默降级——否则他会以为定位功能坏了，继续连点
+		// 限流要明确告诉回收人员，不能静默降级——否则他会以为定位功能坏了，继续连点
 		if errors.Is(err, service.ErrGeoRateLimited) {
 			fail(&e.Api, 429, err.Error())
 			return
@@ -64,19 +64,19 @@ func (e LocationApi) Reverse(c *gin.Context) {
 	ok(&e.Api, addr, "查询成功")
 }
 
-// Nearby 周边地址候选（司机端「选择附近地址」）
+// Nearby 周边地址候选（回收人员端「选择附近地址」）
 //
 // 逆编码只会给出「最近的那一个点位」，坐标一偏就落到隔壁停车场——实测坐标偏
-// 500m 就会换到别的小区。而司机本人一眼能认出自己在哪，所以把周边候选列出来
+// 500m 就会换到别的小区。而回收人员本人一眼能认出自己在哪，所以把周边候选列出来
 // 让他点，比让算法猜可靠得多。
 //
-// 不传 keyword 时后端并发搜「小区」+「停车场」（司机装货点大多落在这两类），
+// 不传 keyword 时后端并发搜「小区」+「停车场」（回收人员装货点大多落在这两类），
 // 合并去重后严格按距离升序返回，不做类型分组。传了 keyword 就只搜该词。
 //
 // @Summary 周边地址候选
-// @Description 以 GCJ-02 坐标为中心返回附近地点，按距离升序混排，供司机纠正定位
+// @Description 以 GCJ-02 坐标为中心返回附近地点，按距离升序混排，供回收人员纠正定位
 // @Success 200 {object} response.Response
-// @Router /app/driver/location/nearby [get]
+// @Router /app/staff/location/nearby [get]
 // @Security Bearer
 func (e LocationApi) Nearby(c *gin.Context) {
 	err := e.MakeContext(c).MakeOrm().Errors

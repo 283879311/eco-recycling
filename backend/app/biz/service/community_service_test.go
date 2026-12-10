@@ -11,10 +11,10 @@ func TestHaversineMeters(t *testing.T) {
 	const oneDegree = 111194.93
 
 	cases := []struct {
-	 name                    string
+		name                   string
 		lat1, lng1, lat2, lng2 float64
-		want                    float64
-		tol                     float64
+		want                   float64
+		tol                    float64
 	}{
 		{name: "同一点", lat1: 30.92, lng1: 121.47, lat2: 30.92, lng2: 121.47, want: 0, tol: 0.01},
 		{name: "赤道1度经度", lat1: 0, lng1: 0, lat2: 0, lng2: 1, want: oneDegree, tol: 1},

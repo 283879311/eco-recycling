@@ -63,7 +63,6 @@ type BizCommunityControl struct {
 	Name         string   `json:"name" comment:"站点名称" validate:"required"`
 	Type         int      `json:"type" comment:"1流动回收站 2分拣站 3回收站"`
 	Code         string   `json:"code" comment:"站点编号"`
-	Points       *int     `json:"points" comment:"积分"`
 	ProvinceId   string   `json:"provinceId" comment:"省份ID"`
 	CityId       string   `json:"cityId" comment:"城市ID"`
 	CountyId     string   `json:"countyId" comment:"区县ID"`
@@ -114,7 +113,6 @@ func (s *BizCommunityControl) ToModel() (*models.BizCommunity, error) {
 		Name:         s.Name,
 		Type:         stationType,
 		Code:         s.Code,
-		Points:       s.Points,
 		ProvinceId:   s.ProvinceId,
 		CityId:       s.CityId,
 		CountyId:     s.CountyId,
@@ -224,9 +222,9 @@ type NearbyStation struct {
 	Distance string `json:"distance"`
 }
 
-// StationListReq 司机端站点列表筛选。
+// StationListReq 回收人员端站点列表筛选。
 //
-// 与 NearbyStationReq 的区别：附近站点只查半径内候选，司机回场时可能离分拣站
+// 与 NearbyStationReq 的区别：附近站点只查半径内候选，回收人员回场时可能离分拣站
 // 很远（或站点没录坐标），因此这里按类型查全量，坐标只用于回填距离、不做过滤。
 // Type 为空表示全部类型；回场结算页传 type=2 只取分拣站。
 type StationListReq struct {
@@ -236,9 +234,9 @@ type StationListReq struct {
 	Keyword   string `form:"keyword" json:"keyword" comment:"名称关键字，选填"`
 }
 
-// StationBrief 司机端站点选项。
+// StationBrief 回收人员端站点选项。
 //
-// 打卡时用它确认「本次是站点打卡还是外勤打卡」：司机在站点范围内则可选中站点，
+// 打卡时用它确认「本次是站点打卡还是外勤打卡」：回收人员在站点范围内则可选中站点，
 // 否则只带定位地址（外勤打卡）。distance 在未传坐标时为空字符串。
 type StationBrief struct {
 	Id       string `json:"id"`

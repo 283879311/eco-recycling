@@ -80,7 +80,7 @@ func (e AdminStaffApi) RoleOptions(c *gin.Context) {
 	e.OK(list, "查询成功")
 }
 
-// Get 司机详情
+// Get 回收人员详情
 // @Summary 站点员工详情
 // @Tags 大件垃圾清运-站点设置
 // @Param id path int true "用户ID"
@@ -108,7 +108,7 @@ func (e AdminStaffApi) Get(c *gin.Context) {
 	e.OK(item, "查询成功")
 }
 
-// Insert 新增司机
+// Insert 新增回收人员
 // @Summary 新增站点员工
 // @Description 账号与初始密码必填；密码落库前走 bcrypt，角色自动设为站点员工
 // @Tags 大件垃圾清运-站点设置
@@ -138,7 +138,7 @@ func (e AdminStaffApi) Insert(c *gin.Context) {
 	e.OK(item, "创建成功")
 }
 
-// Update 修改司机
+// Update 修改回收人员
 // @Summary 修改站点员工
 // @Description 登录账号与角色不可改；password 留空表示不修改密码
 // @Tags 大件垃圾清运-站点设置
@@ -231,7 +231,7 @@ func (e AdminStaffApi) RemoveBatch(c *gin.Context) {
 
 // UpdateStatus 切换员工状态
 // @Summary 员工状态切换
-// @Description 2正常 1停用；停用后该账号无法再登录司机端
+// @Description 2正常 1停用；停用后该账号无法再登录回收人员端
 // @Tags 大件垃圾清运-站点设置
 // @Param id path int true "用户ID"
 // @Accept application/json

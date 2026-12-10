@@ -40,7 +40,7 @@ func staffRedis() *redis.Client {
 }
 
 // staffBindKeyPrefix 绑定码 key 前缀。
-// 与司机端幂等 key 分开，避免两类数据混在一起无法按前缀清理。
+// 与回收人员端幂等 key 分开，避免两类数据混在一起无法按前缀清理。
 func staffBindKeyPrefix() string {
 	p := config.ExtConfig.Driver.Redis.KeyPrefix
 	if p == "" {

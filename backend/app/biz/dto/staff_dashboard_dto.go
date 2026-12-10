@@ -1,7 +1,6 @@
 package dto
 
 import (
-	"encoding/json"
 	"time"
 )
 
@@ -49,19 +48,10 @@ type StaffRankingItem struct {
 type StaffRecentItem struct {
 	Id         int64     `json:"id"`
 	OrderNo    string    `json:"orderNo"`
-	StaffName string    `json:"staffName" gorm:"column:driver_name"`
+	StaffName  string    `json:"staffName" gorm:"column:staff_name"`
 	Status     int       `json:"status"`
 	PointCount int64     `json:"pointCount"`
 	CreatedAt  time.Time `json:"createdAt"`
-}
-
-// MarshalJSON 过渡期同时输出 driverName，口径同后台列表。
-func (i StaffRecentItem) MarshalJSON() ([]byte, error) {
-	type alias StaffRecentItem
-	return json.Marshal(struct {
-		alias
-		DriverName string `json:"driverName"`
-	}{alias(i), i.StaffName})
 }
 
 // StaffDashboardScope 当前登录人的数据范围说明，管理台标题下展示。

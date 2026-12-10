@@ -16,7 +16,7 @@ import (
 )
 
 // writeError 把业务错误映射为框架统一响应（HTTP 200 + body.code）。
-// ORDER_STATUS_INVALID 用 body.code=409，与司机端契约保持一致。
+// ORDER_STATUS_INVALID 用 body.code=409，与回收人员端契约保持一致。
 func writeError(e *api.Api, err error) {
 	var be *service.BizError
 	if errors.As(err, &be) {
@@ -44,7 +44,7 @@ type AdminOrderApi struct {
 }
 
 // StaffOptions 回收人员远程搜索（录单共用）
-// @Summary 司机远程搜索
+// @Summary 回收人员远程搜索
 // @Tags 大件垃圾清运-作业单
 // @Param keyword query string false "账号或姓名关键字"
 // @Router /api/v1/biz-order/driver-options [get]
@@ -70,7 +70,7 @@ func (e AdminOrderApi) StaffOptions(c *gin.Context) {
 // @Description 趟次维度台账，含点位数与回场总重
 // @Tags 大件垃圾清运-作业单
 // @Param orderNo query string false "作业单号"
-// @Param driverId query int false "司机ID"
+// @Param staffId query int false "回收人员ID"
 // @Param status query int false "状态"
 // @Param source query int false "来源"
 // @Success 200 {object} response.Response

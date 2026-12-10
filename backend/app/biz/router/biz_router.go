@@ -31,7 +31,6 @@ func InitBizRouter() {
 	{
 		api := apis.AdminOrderApi{}
 		order.GET("", api.GetPage)
-		order.GET("/driver-options", api.StaffOptions)
 		order.GET("/staff-options", api.StaffOptions)
 		order.GET("/:id", api.Get)
 		order.GET("/:id/trace", api.Trace)
@@ -87,7 +86,7 @@ func InitBizRouter() {
 		region.GET("/options", regionApi.Options)
 	}
 
-	// 站点设置 · 司机：sys_user 的受限视图，跨用户/角色/作业单三表，自写 Api + Service。
+	// 站点设置 · 回收人员：sys_user 的受限视图，跨用户/角色/作业单三表，自写 Api + Service。
 	staffApi := apis.AdminStaffApi{}
 	staff := r.Group("/api/v1/biz-staff").
 		Use(auth.MiddlewareFunc()).

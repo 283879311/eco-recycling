@@ -90,7 +90,7 @@
         <text class="tag {{item.statusClass}}">{{item.statusText}}</text>
       </view>
       <view class="row-between recent-sub">
-        <text class="hint">{{item.driverName || '未指派'}} · {{item.pointCount}} 个点位</text>
+        <text class="hint">{{item.staffName || '未指派'}} · {{item.pointCount}} 个点位</text>
         <text class="hint">{{item.timeText}}</text>
       </view>
     </view>

@@ -65,13 +65,13 @@ func (e WeChatApi) Me(c *gin.Context) {
 		fail(&e.Api, 500, err.Error())
 		return
 	}
-	driverId := getStaffId(c)
-	if driverId == 0 {
+	staffId := getStaffId(c)
+	if staffId == 0 {
 		fail(&e.Api, 401, "回收员身份无效")
 		return
 	}
 
-	res, err := service.NewWeChatService(e.Orm).Me(driverId)
+	res, err := service.NewWeChatService(e.Orm).Me(staffId)
 	if err != nil {
 		// 账号被删除后 token 可能还在有效期内。这里必须按「登录失效」返回 401：
 		// 小程序只在 401 时清 token 并回登录页；若按普通业务码 400 返回，它会
@@ -104,8 +104,8 @@ func meResp(res *service.WxLoginResult) dto.WxMeResp {
 	}
 }
 
-// UpdateProfile 司机自助补资料：姓名、手机号、用户昵称。免审核校验（挂在只验
-// JWT 的路由组）：待审核的司机也应该能先把自己填清楚，管理员在审核列表里才
+// UpdateProfile 回收人员自助补资料：姓名、手机号、用户昵称。免审核校验（挂在只验
+// JWT 的路由组）：待审核的回收人员也应该能先把自己填清楚，管理员在审核列表里才
 // 认得出人。三个字段都可独立提交，未提交的项保持不变。
 func (e WeChatApi) UpdateProfile(c *gin.Context) {
 	var req dto.WxProfileReq
@@ -114,8 +114,8 @@ func (e WeChatApi) UpdateProfile(c *gin.Context) {
 		return
 	}
 
-	driverId := getStaffId(c)
-	if driverId == 0 {
+	staffId := getStaffId(c)
+	if staffId == 0 {
 		fail(&e.Api, 401, "回收员身份无效")
 		return
 	}
@@ -134,7 +134,7 @@ func (e WeChatApi) UpdateProfile(c *gin.Context) {
 		WxNickName: nickName,
 	}
 
-	res, err := service.NewWeChatService(e.Orm).UpdateProfile(driverId, in)
+	res, err := service.NewWeChatService(e.Orm).UpdateProfile(staffId, in)
 	if err != nil {
 		handleBizErr(&e.Api, err)
 		return
@@ -142,9 +142,9 @@ func (e WeChatApi) UpdateProfile(c *gin.Context) {
 	ok(&e.Api, meResp(res), "已保存")
 }
 
-// issueToken 用司机端 JWT 实例签发 token。复用同一个 PayloadFunc，
+// issueToken 用回收人员端 JWT 实例签发 token。复用同一个 PayloadFunc，
 // 保证微信登录与账号密码登录发出去的 claim 完全一致——
-// 下游 getStaffId / 审核中间件都只认 driverId 这一个字段。
+// 下游 getStaffId / 审核中间件都只认 staffId 这一个字段。
 func (e WeChatApi) issueToken(res *service.WxLoginResult, msg string) {
 	// 微信注册接口（兼容旧客户端的 /wx-register）返回的结果没有角色字段，
 	// 但这类账号必然是回收员，兜底填上，保证 token 里一定有 rolekey。

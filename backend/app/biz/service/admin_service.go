@@ -23,7 +23,7 @@ type AdminService struct {
 	coreService.Service
 }
 
-// StaffOptions 后台司机指派下拉：名单直接来自站点员工（biz_staff_station），
+// StaffOptions 后台回收人员指派下拉：名单直接来自站点员工（biz_staff_station），
 // 取启用员工对应的 sys_user 并去重；传了 stationId 时只返回该站点的员工。
 func (e *AdminService) StaffOptions(req *dto.StaffOptionReq) ([]dto.StaffOption, error) {
 	opts := make([]dto.StaffOption, 0)
@@ -50,7 +50,7 @@ func (e *AdminService) StaffOptions(req *dto.StaffOptionReq) ([]dto.StaffOption,
 // 背景：收货站点 / 收货区域原先只从装车打卡记录（biz_order_load_record.station_id）推导，
 // 而后台录单（AdminService.CreateOrder → order_service.CreateByAdmin）只写 biz_order 主表，
 // 从不产生打卡记录，于是后台录的单这两列恒为空。后台录单不产生打卡记录是设计如此
-// （打卡是小程序司机的动作），不能靠补数据解决。
+// （打卡是小程序回收人员的动作），不能靠补数据解决。
 //
 // 口径：打卡选中的站点优先；该单没有任何打卡站点时，回退到「回收员在站点员工里
 // 绑定的站点」（biz_staff_station → biz_community）。一个回收员可属于多个站点，
@@ -65,7 +65,7 @@ const (
 		"(SELECT GROUP_CONCAT(l.station_id) FROM biz_order_load_record l " +
 		"WHERE l.order_id = biz_order.id AND l.deleted_at = 0 AND l.station_id IS NOT NULL), " +
 		"(SELECT GROUP_CONCAT(ss.station_id) FROM biz_staff_station ss " +
-		"WHERE ss.user_id = biz_order.driver_id AND ss.deleted_at = 0 AND ss.status = 1))"
+		"WHERE ss.user_id = biz_order.staff_id AND ss.deleted_at = 0 AND ss.status = 1))"
 
 	// effectiveStationNamesSQL 汇总有效站点的名称（去重、顿号分隔）。
 	effectiveStationNamesSQL = "COALESCE((SELECT GROUP_CONCAT(DISTINCT bc.name ORDER BY bc.name SEPARATOR '、') " +
@@ -131,10 +131,10 @@ func (e *AdminService) ListOrders(req *dto.AdminOrderPageReq, op dto.OperatorInf
 	list := make([]dto.AdminOrderItem, 0)
 	var count int64
 	q := e.Orm.Model(&models.BizOrder{}).
-		Select("biz_order.id, biz_order.order_no, biz_order.driver_id, biz_order.status, biz_order.source, " +
+		Select("biz_order.id, biz_order.order_no, biz_order.staff_id, biz_order.status, biz_order.source, " +
 			"biz_order.plan_address, biz_order.appoint_time, biz_order.created_at, biz_order.create_by, biz_order.images, biz_order.total_weight, " +
 			"(SELECT COUNT(*) FROM biz_order_load_record l WHERE l.order_id = biz_order.id AND l.deleted_at = 0) AS point_count, " +
-			"(SELECT " + personNameExpr("su") + " FROM sys_user su WHERE su.user_id = biz_order.driver_id AND su.deleted_at = 0 LIMIT 1) AS driver_name, " +
+			"(SELECT " + personNameExpr("su") + " FROM sys_user su WHERE su.user_id = biz_order.staff_id AND su.deleted_at = 0 LIMIT 1) AS staff_name, " +
 			effectiveStationNamesSQL + " AS station_names, " +
 			effectiveStationRegionsSQL + " AS station_regions, " +
 			"COALESCE((SELECT l2.address FROM biz_order_load_record l2 WHERE l2.order_id = biz_order.id AND l2.deleted_at = 0 " +
@@ -242,12 +242,8 @@ func (e *AdminService) fillLoadImages(list []dto.AdminOrderItem) error {
 	return nil
 }
 
-// CreateOrder 后台录单：校验指派司机存在，再复用下单逻辑。
+// CreateOrder 后台录单：校验指派回收人员存在，再复用下单逻辑。
 func (e *AdminService) CreateOrder(req *dto.CreateOrderReq, createBy int) (*models.BizOrder, error) {
-	// 过渡期：旧后台页面仍只传 driverId，回填一次，旧字段删掉后整段删除。
-	if req.StaffId <= 0 {
-		req.StaffId = req.DriverId
-	}
 	if req.StaffId <= 0 {
 		return nil, bizErr("DRIVER_INVALID", "指派回收人员不能为空")
 	}
@@ -272,7 +268,7 @@ func (e *AdminService) CreateOrder(req *dto.CreateOrderReq, createBy int) (*mode
 		}
 	}
 	// 录单初始状态：默认待装车；允许直接录为已完成（30）或已取消（90），
-	// 不允许"作业中"（20）——那是司机打卡推进出来的状态。
+	// 不允许"作业中"（20）——那是回收人员打卡推进出来的状态。
 	createStatus := models.OrderStatusPending
 	if req.Status != nil {
 		switch *req.Status {
@@ -431,12 +427,12 @@ func (e *AdminService) Trace(orderId int64, op dto.OperatorInfo) (*dto.TraceResp
 	sort.Slice(timeline, func(i, j int) bool { return timeline[i].At.Before(timeline[j].At) })
 
 	// 回收员名称：昵称优先，为空回退用户名（与回收单列表口径一致）。
-	var driverName string
+	var staffName string
 	if order.StaffId > 0 {
 		if err := e.Orm.Raw(
 			"SELECT "+personNameExpr("")+" FROM sys_user WHERE user_id = ? AND deleted_at = 0 LIMIT 1",
 			order.StaffId,
-		).Scan(&driverName).Error; err != nil {
+		).Scan(&staffName).Error; err != nil {
 			e.Log.Errorf("trace driver name %d error: %s", order.StaffId, err)
 		}
 	}
@@ -463,7 +459,7 @@ func (e *AdminService) Trace(orderId int64, op dto.OperatorInfo) (*dto.TraceResp
 	}
 
 	return &dto.TraceResp{
-		Order: order, StaffName: driverName, Loads: loads,
+		Order: order, StaffName: staffName, Loads: loads,
 		Settle: settle, Timeline: timeline, DefaultSites: defaultSites,
 	}, nil
 }
@@ -476,12 +472,12 @@ func (e *AdminService) Summary() (*dto.StatResp, error) {
 		District: make([]dto.DistrictStat, 0),
 		AuditLag: make([]dto.AuditLagItem, 0),
 	}
-	weightSQL := `SELECT o.driver_id, DATE(o.created_at) AS stat_day, o.source,
+	weightSQL := `SELECT o.staff_id, DATE(o.created_at) AS stat_day, o.source,
 		SUM(s.total_weight) AS total_kg, COUNT(*) AS trips
 		FROM biz_order o JOIN biz_order_settle_record s
 		  ON s.order_id = o.id AND s.deleted_at = 0
 		WHERE o.status = 30 AND o.deleted_at = 0
-		GROUP BY o.driver_id, DATE(o.created_at), o.source
+		GROUP BY o.staff_id, DATE(o.created_at), o.source
 		ORDER BY stat_day DESC`
 	if err := e.Orm.Raw(weightSQL).Scan(&resp.Weight).Error; err != nil {
 		return nil, err
@@ -515,8 +511,8 @@ func (e *AdminService) Summary() (*dto.StatResp, error) {
 }
 
 // validateOrderFields 录单/编辑共用的业务校验。
-func validateOrderFields(db *gorm.DB, driverId int64, source, status int, images []string, weight *float64) error {
-	if driverId <= 0 {
+func validateOrderFields(db *gorm.DB, staffId int64, source, status int, images []string, weight *float64) error {
+	if staffId <= 0 {
 		return bizErr("DRIVER_INVALID", "指派回收人员不能为空")
 	}
 	if source <= 0 || source >= models.SourceSelfBuilt {
@@ -528,7 +524,7 @@ func validateOrderFields(db *gorm.DB, driverId int64, source, status int, images
 		return bizErr("STATUS_INVALID", "订单状态无效")
 	}
 	var n int64
-	if err := db.Table("sys_user").Where("user_id = ? AND deleted_at = 0", driverId).Count(&n).Error; err != nil {
+	if err := db.Table("sys_user").Where("user_id = ? AND deleted_at = 0", staffId).Count(&n).Error; err != nil {
 		return err
 	}
 	if n == 0 {
@@ -551,7 +547,7 @@ func validateOrderFields(db *gorm.DB, driverId int64, source, status int, images
 // orderSnapshot 编辑日志的字段快照，只取可编辑的基础字段。
 func orderSnapshot(o *models.BizOrder) string {
 	b, _ := json.Marshal(map[string]interface{}{
-		"driverId": o.StaffId, "source": o.Source, "status": o.Status,
+		"staffId": o.StaffId, "source": o.Source, "status": o.Status,
 		"planAddress": o.PlanAddress, "planLng": o.PlanLng, "planLat": o.PlanLat,
 		"appointTime": o.AppointTime, "goodsDesc": o.GoodsDesc, "remark": o.Remark,
 		"images": o.Images, "totalWeight": o.TotalWeight,
@@ -578,10 +574,6 @@ func (e *AdminService) writeOrderOperaLog(op dto.OperatorInfo, title, method, re
 // UpdateOrder 后台编辑回收单：校验后更新基础字段，并记录变更前后的操作日志。
 // 数据权限沿用列表口径——员工只能编辑自己可见的单据。
 func (e *AdminService) UpdateOrder(id int64, req *dto.UpdateOrderReq, op dto.OperatorInfo, p *actions.DataPermission) error {
-	// 过渡期：旧后台页面仍只传 driverId，回填一次，旧字段删掉后整段删除。
-	if req.StaffId <= 0 {
-		req.StaffId = req.DriverId
-	}
 	var old models.BizOrder
 	q := e.Orm.Model(&models.BizOrder{}).Where("id = ? AND deleted_at = 0", id)
 	if p != nil {
@@ -601,7 +593,7 @@ func (e *AdminService) UpdateOrder(id int64, req *dto.UpdateOrderReq, op dto.Ope
 	}
 	before := orderSnapshot(&old)
 	updates := map[string]interface{}{
-		"driver_id": req.StaffId, "source": req.Source, "status": req.Status,
+		"staff_id": req.StaffId, "source": req.Source, "status": req.Status,
 		"plan_address": req.PlanAddress, "plan_lng": req.PlanLng, "plan_lat": req.PlanLat,
 		"goods_desc": req.GoodsDesc, "remark": req.Remark, "update_by": op.UserId,
 	}
@@ -647,7 +639,7 @@ func (e *AdminService) UpdateOrder(id int64, req *dto.UpdateOrderReq, op dto.Ope
 				return err
 			}
 		}
-		// 现场或司机变了，区域归属跟着重算；解析不出区域时保留原值（不清空）
+		// 现场或回收人员变了，区域归属跟着重算；解析不出区域时保留原值（不清空）
 		if err := refreshOrderRegion(tx, id); err != nil {
 			return err
 		}
@@ -689,7 +681,7 @@ func (e *AdminService) SettleOrder(id int64, req *dto.OrderSettleReq, op dto.Ope
 	if err != nil {
 		return err
 	}
-	// 空趟不可结算：与司机端状态机同一口径，至少要有一个收运现场。
+	// 空趟不可结算：与回收人员端状态机同一口径，至少要有一个收运现场。
 	var siteCount int64
 	if err := e.Orm.Model(&models.BizOrderLoadRecord{}).
 		Where("order_id = ? AND deleted_at = 0", id).Count(&siteCount).Error; err != nil {
@@ -800,7 +792,7 @@ func (e *AdminService) normalizeSettle(req *dto.OrderSettleReq) (string, error) 
 }
 
 // replaceAdminSites 重建后台补录的收运现场（data_source=1）。
-// 司机上报的现场（data_source=2）不参与重建，后台编辑不会覆盖司机打卡数据。
+// 回收人员上报的现场（data_source=2）不参与重建，后台编辑不会覆盖回收人员打卡数据。
 // point_seq 从未软删的最大值继续自增，保持时间线顺序单调。
 func replaceAdminSites(tx *gorm.DB, orderId int64, sites []resolvedSite, uid int) error {
 	if err := tx.Where("order_id = ? AND data_source = ?", orderId, models.DataSourceAdmin).

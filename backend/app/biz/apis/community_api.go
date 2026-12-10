@@ -130,7 +130,6 @@ func (e AdminCommunityApi) Nearby(c *gin.Context) {
 	e.OK(list, "查询成功")
 }
 
-
 // GeoConfig 后台「地图选点」所需的公开配置。
 //
 // 下发的 BrowserKey 是浏览器端 tk，本来就只对前端生效（服务端调它反而报
@@ -190,7 +189,7 @@ func (e AdminCommunityApi) GeoSearch(c *gin.Context) {
 
 // GeoReverse 坐标反查地址（入参为天地图坐标系 WGS84）。
 //
-// 与司机端 /app/driver/location/reverse 的区别：那个收 GCJ-02（微信定位口径），
+// 与回收人员端 /app/staff/location/reverse 的区别：那个收 GCJ-02（微信定位口径），
 // 这里收 WGS84（地图点选口径），不在这里转换，避免二次转换叠加误差。
 // @Summary 坐标反查地址
 // @Tags 大件垃圾清运-站点设置

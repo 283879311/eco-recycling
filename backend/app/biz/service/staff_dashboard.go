@@ -227,11 +227,11 @@ func (e *StaffDashboardService) ranking(start, end time.Time, op dto.OperatorInf
 		Trips  int64  `gorm:"column:trips"`
 	}, 0)
 	if err := e.scopeFilter(start, end, op).
-		Joins("LEFT JOIN sys_user u ON u.user_id = biz_order.driver_id AND u.deleted_at = 0").
-		Select("biz_order.driver_id AS user_id, " +
+		Joins("LEFT JOIN sys_user u ON u.user_id = biz_order.staff_id AND u.deleted_at = 0").
+		Select("biz_order.staff_id AS user_id, " +
 			"COALESCE(NULLIF(u.nick_name, ''), NULLIF(u.staff_no, ''), u.username, '未指派') AS name, " +
 			"COUNT(*) AS trips").
-		Group("biz_order.driver_id, name").
+		Group("biz_order.staff_id, name").
 		Order("trips DESC").
 		Limit(5).
 		Scan(&rows).Error; err != nil {
@@ -244,8 +244,8 @@ func (e *StaffDashboardService) ranking(start, end time.Time, op dto.OperatorInf
 	}, 0)
 	if err := e.scopeFilter(start, end, op).
 		Joins("JOIN biz_order_settle_record s ON s.order_id = biz_order.id AND s.deleted_at = 0").
-		Select("biz_order.driver_id AS user_id, COALESCE(SUM(s.total_weight), 0) AS kg").
-		Group("biz_order.driver_id").
+		Select("biz_order.staff_id AS user_id, COALESCE(SUM(s.total_weight), 0) AS kg").
+		Group("biz_order.staff_id").
 		Scan(&kgRows).Error; err != nil {
 		return nil, err
 	}
@@ -270,9 +270,9 @@ func (e *StaffDashboardService) recent(op dto.OperatorInfo) ([]dto.StaffRecentIt
 	out := make([]dto.StaffRecentItem, 0, 8)
 	// 最近单不受时间范围限制：选了「今天」但今天还没单时，也要能看到昨天干的活。
 	q := e.Orm.Table("biz_order").
-		Joins("LEFT JOIN sys_user u ON u.user_id = biz_order.driver_id AND u.deleted_at = 0").
+		Joins("LEFT JOIN sys_user u ON u.user_id = biz_order.staff_id AND u.deleted_at = 0").
 		Select("biz_order.id, biz_order.order_no, biz_order.status, biz_order.created_at, " +
-			"COALESCE(NULLIF(u.nick_name, ''), NULLIF(u.staff_no, ''), u.username, '') AS driver_name, " +
+			"COALESCE(NULLIF(u.nick_name, ''), NULLIF(u.staff_no, ''), u.username, '') AS staff_name, " +
 			"(SELECT COUNT(*) FROM biz_order_load_record l WHERE l.order_id = biz_order.id AND l.deleted_at = 0) AS point_count").
 		Where("biz_order.deleted_at = 0")
 	q = applyOrderScope(q, op)

@@ -1,7 +1,7 @@
 /**
  * 作业回溯（管理视图，只读）
  * ------------------------------------------------------------------
- * 数据来自 /app/driver/manage/orders/:id（复用后台 AdminService.Trace）。
+ * 数据来自 /app/staff/manage/orders/:id（复用后台 AdminService.Trace）。
  * 范围校验在服务端：越权单直接 403「该回收单不在你管理的站点范围内」，
  * 前端不做任何范围推断，只负责展示与错误提示。
  *
@@ -131,7 +131,7 @@ Page({
       statusClass: STATUS_CLASS[order.status] || '',
       status: order.status,
       sourceText: SOURCE_TEXT[order.source] || '未记录',
-      staffName: d.staffName || d.driverName || '',
+      staffName: d.staffName || '',
       createdText: fmtFullTime(order.createdAt),
       appointText: order.appointTime ? fmtFullTime(order.appointTime) : '',
       regionText: order.regionName || '',

@@ -1,7 +1,6 @@
 package dto
 
 import (
-	"encoding/json"
 	"time"
 
 	"github.com/shopspring/decimal"
@@ -13,7 +12,7 @@ import (
 type AdminOrderPageReq struct {
 	dto.Pagination `search:"-"`
 	OrderNo        string `form:"orderNo" search:"type:contains;column:order_no;table:biz_order"`
-	StaffId       *int64 `form:"driverId" search:"type:exact;column:driver_id;table:biz_order"`
+	StaffId        *int64 `form:"staffId" search:"type:exact;column:staff_id;table:biz_order"`
 	Status         *int   `form:"status" search:"type:exact;column:status;table:biz_order"`
 	Source         *int   `form:"source" search:"type:exact;column:source;table:biz_order"`
 	BeginTime      string `form:"beginTime" search:"type:gte;column:created_at;table:biz_order"`
@@ -58,9 +57,7 @@ type OrderSettleReq struct {
 
 // UpdateOrderReq 后台编辑回收单：字段口径与录单一致，状态允许四态自由互改。
 type UpdateOrderReq struct {
-	StaffId    int64      `json:"staffId"`
-	// DriverId 过渡期兼容：旧后台页面/旧脚本只传 driverId，服务层按 staffId 兜底。
-	DriverId   int64      `json:"driverId"`
+	StaffId     int64      `json:"staffId"`
 	Source      int        `json:"source" binding:"required"`
 	Status      int        `json:"status"`
 	PlanAddress *string    `json:"planAddress"`
@@ -72,7 +69,7 @@ type UpdateOrderReq struct {
 	Images      []string   `json:"images"`
 	TotalWeight *float64   `json:"totalWeight"`
 	// Sites 收运现场（可多个）：提交后整体替换后台补录的现场记录，
-	// 司机上报的现场（data_source=2）不受影响。
+	// 回收人员上报的现场（data_source=2）不受影响。
 	Sites []OrderSiteReq `json:"sites"`
 	// Settle 回场结算，选填；填了就等价于完成回场，订单置为已完成。
 	Settle *OrderSettleReq `json:"settle"`
@@ -93,9 +90,7 @@ type OperatorInfo struct {
 }
 
 type CreateOrderReq struct {
-	StaffId    int64      `json:"staffId"`
-	// DriverId 过渡期兼容：旧后台页面/旧脚本只传 driverId，服务层按 staffId 兜底。
-	DriverId   int64      `json:"driverId"`
+	StaffId     int64      `json:"staffId"`
 	Source      int        `json:"source" binding:"required"`
 	Status      *int       `json:"status"`
 	PlanAddress *string    `json:"planAddress"`
@@ -113,13 +108,13 @@ type CreateOrderReq struct {
 	Settle *OrderSettleReq `json:"settle"`
 }
 
-// StaffOptionReq 后台司机指派下拉（名单来自站点员工；可选按站点过滤）
+// StaffOptionReq 后台回收人员指派下拉（名单来自站点员工；可选按站点过滤）
 type StaffOptionReq struct {
 	Keyword   string `form:"keyword" search:"-"`
 	StationId *int64 `form:"stationId" search:"-"`
 }
 
-// StaffOption 司机下拉项
+// StaffOption 回收人员下拉项
 type StaffOption struct {
 	UserId   int64  `json:"userId"`
 	Username string `json:"username"`
@@ -134,7 +129,7 @@ type StaffOption struct {
 type AdminOrderItem struct {
 	Id          int64      `json:"id"`
 	OrderNo     string     `json:"orderNo"`
-	StaffId    int64      `json:"staffId" gorm:"column:driver_id"`
+	StaffId     int64      `json:"staffId" gorm:"column:staff_id"`
 	Status      int        `json:"status"`
 	Source      int        `json:"source"`
 	PlanAddress *string    `json:"planAddress"`
@@ -144,7 +139,7 @@ type AdminOrderItem struct {
 	CreatedAt   time.Time  `json:"createdAt"`
 	CreateBy    int        `json:"createBy"`
 	// 以下为展示冗余，均由 SQL 子查询计算：
-	StaffName string `json:"staffName" gorm:"column:driver_name"` // 回收人员：sys_user.nick_name（空则回退 username）
+	StaffName string `json:"staffName" gorm:"column:staff_name"` // 回收人员：sys_user.nick_name（空则回退 username）
 	// StationNames 收货站点：有效站点名去重、顿号分隔。
 	// 有效站点 = 打卡选中的站点；无打卡站点（后台录单的单）回退为回收员在站点员工里绑定的站点。
 	StationNames string `json:"stationNames"`
@@ -152,22 +147,9 @@ type AdminOrderItem struct {
 	StationRegions string  `json:"stationRegions"`
 	LoadAddress    string  `json:"loadAddress"` // 收货地址兜底：第一条打卡地址（planAddress 为空时前端取用）
 	Images         *string `json:"images"`      // 现场图片：JSON 数组字符串，如 ["/static/uploadfile/x.jpg"]
-	// LoadImages 收运现场图片合集：该单所有现场（司机打卡 + 后台补录）的图片去重后
+	// LoadImages 收运现场图片合集：该单所有现场（回收人员打卡 + 后台补录）的图片去重后
 	// 拼成的 JSON 数组字符串。一单多现场后，图片不再是「一组」，列表按合集展示。
 	LoadImages string `json:"loadImages"`
-}
-
-// MarshalJSON 过渡期同时输出 driverId / driverName。
-//
-// 小程序旧版本和后台旧缓存页面读的是旧字段名，这里一次性补上，避免为了
-// 一个改名让线上正在使用的版本读不到回收人员。删旧字段时整块删掉即可。
-func (o AdminOrderItem) MarshalJSON() ([]byte, error) {
-	type alias AdminOrderItem
-	return json.Marshal(struct {
-		alias
-		DriverId   int64  `json:"driverId"`
-		DriverName string `json:"driverName"`
-	}{alias(o), o.StaffId, o.StaffName})
 }
 
 // TraceResp 回溯结果：单据详情 + 点位/回场记录 + 时间线
@@ -175,22 +157,13 @@ type TraceResp struct {
 	Order models.BizOrder `json:"order"`
 	// StaffName 回收员名称：昵称优先，为空回退用户名
 	StaffName string                       `json:"staffName"`
-	Loads      []models.BizOrderLoadRecord  `json:"loads"`
-	Settle     *models.BizOrderSettleRecord `json:"settle"`
-	Timeline   []TraceEvent                 `json:"timeline"`
+	Loads     []models.BizOrderLoadRecord  `json:"loads"`
+	Settle    *models.BizOrderSettleRecord `json:"settle"`
+	Timeline  []TraceEvent                 `json:"timeline"`
 	// DefaultSites 老单兼容：该单还没有任何现场记录时（改造前录的单），
 	// 用回收员归属站点 + 原收运地址/图片预填一行，前端「编辑」时直接带出，
 	// 保存后这类单就有了真实站点，列表展示与筛选不再依赖兜底。
 	DefaultSites []OrderSiteReq `json:"defaultSites"`
-}
-
-// MarshalJSON 过渡期同时输出 driverName，口径同 AdminOrderItem。
-func (r TraceResp) MarshalJSON() ([]byte, error) {
-	type alias TraceResp
-	return json.Marshal(struct {
-		alias
-		DriverName string `json:"driverName"`
-	}{alias(r), r.StaffName})
 }
 
 // TraceEvent 时间线事件（点位打卡 或 回场结算）
@@ -226,22 +199,13 @@ type StatResp struct {
 	AuditLag []AuditLagItem `json:"auditLag"`
 }
 
-// WeightStat 口径①：趟级总重（按司机/日期/来源）
+// WeightStat 口径①：趟级总重（按回收人员/日期/来源）
 type WeightStat struct {
-	StaffId int64           `json:"staffId" gorm:"column:driver_id"`
-	StatDay  string          `json:"day"`
-	Source   int             `json:"source"`
-	TotalKg  decimal.Decimal `json:"totalKg"`
-	Trips    int64           `json:"trips"`
-}
-
-// MarshalJSON 过渡期同时输出 driverId，口径同 AdminOrderItem。
-func (w WeightStat) MarshalJSON() ([]byte, error) {
-	type alias WeightStat
-	return json.Marshal(struct {
-		alias
-		DriverId int64 `json:"driverId"`
-	}{alias(w), w.StaffId})
+	StaffId int64           `json:"staffId" gorm:"column:staff_id"`
+	StatDay string          `json:"day"`
+	Source  int             `json:"source"`
+	TotalKg decimal.Decimal `json:"totalKg"`
+	Trips   int64           `json:"trips"`
 }
 
 // GoodsStat 口径②：品名/品类出现件次（无重量维度）

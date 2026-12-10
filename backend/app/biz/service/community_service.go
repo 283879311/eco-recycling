@@ -39,7 +39,7 @@ type BizCommunityService struct {
 }
 
 // NewBizCommunityService 构造带指定连接的站点服务。
-// 司机端等没有 MakeService 可用的场景，用它把 Orm 注进来。
+// 回收人员端等没有 MakeService 可用的场景，用它把 Orm 注进来。
 func NewBizCommunityService(db *gorm.DB) *BizCommunityService {
 	return &BizCommunityService{Service: coreService.Service{Orm: db}}
 }
@@ -120,7 +120,7 @@ func (e *BizCommunityService) NearbyStations(lat, lng, distanceMeters float64, l
 // NearbyStations 按经纬度查附近启用中的站点，按距离升序返回。
 //
 // 对齐官方接口文档 /address/get_station_by_latlng：出参是 id / name / type / distance
-// 四个字符串字段，distance 单位米。司机端与后台端共用这一份实现。
+// 四个字符串字段，distance 单位米。回收人员端与后台端共用这一份实现。
 //
 // 两段式取数：先用经纬度矩形在 SQL 里粗筛出候选集（纬度 1° ≈ 111320 米，经度跨度随
 // 纬度收缩），再对候选集用 Haversine 精算球面距离。矩形只是超集，真正的距离判定在
@@ -218,15 +218,15 @@ func haversineMeters(lat1, lng1, lat2, lng2 float64) float64 {
 	return 2 * earthRadiusMeters * math.Asin(math.Sqrt(math.Min(1, a)))
 }
 
-// ListForDriver 司机端站点列表：按类型查启用中的站点，坐标只用于回填距离。
+// ListForStaff 回收人员端站点列表：按类型查启用中的站点，坐标只用于回填距离。
 //
 // 与 NearbyStations 的分工：
-//   - 装车打卡用 NearbyStations（半径内候选，司机就在现场附近）；
-//   - 回场结算用本方法（Type=2 取全部分拣站），因为司机可能离分拣站超出半径，
-//     或站点档案没录坐标，按半径筛会让司机选不到站。
+//   - 装车打卡用 NearbyStations（半径内候选，回收人员就在现场附近）；
+//   - 回场结算用本方法（Type=2 取全部分拣站），因为回收人员可能离分拣站超出半径，
+//     或站点档案没录坐标，按半径筛会让回收人员选不到站。
 //
 // 传了合法坐标时按距离升序，未传坐标则按类型 + 名称排序、distance 留空。
-func (e *BizCommunityService) ListForDriver(req *dto.StationListReq) ([]dto.StationBrief, error) {
+func (e *BizCommunityService) ListForStaff(req *dto.StationListReq) ([]dto.StationBrief, error) {
 	if e.Orm == nil {
 		return nil, errors.New("数据库连接未初始化")
 	}

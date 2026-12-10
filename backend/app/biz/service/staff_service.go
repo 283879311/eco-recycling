@@ -44,7 +44,7 @@ const RecyclerRoleKey = "recycler"
 // StationAdminRoleKey 站点管理员：拥有全部站点范围的业务管理员。
 //
 // 它不是小程序角色 —— StaffAuthenticator 只放行 recycler，所以这个角色的人
-// 登录不了司机端，也就不需要（也不应该）绑定站点：站点范围直接判全量。
+// 登录不了回收人员端，也就不需要（也不应该）绑定站点：站点范围直接判全量。
 // 权限上与「回收站长」的区别只有站点范围和多出的站点/商品维护，
 // 与 admin 的区别是进不了系统设置、角色权限、操作日志。
 const StationAdminRoleKey = "station_admin"
@@ -886,7 +886,7 @@ func (e *BizStaff) RemoveBatch(ids []int, p *actions.DataPermission, op AuditOpe
 func (e *BizStaff) assertNoActiveOrders(ids []int) error {
 	var active int64
 	if err := e.Orm.Model(&models.BizOrder{}).
-		Where("driver_id IN ? AND status IN ? AND deleted_at = 0", ids, []int{10, 20}).
+		Where("staff_id IN ? AND status IN ? AND deleted_at = 0", ids, []int{10, 20}).
 		Count(&active).Error; err != nil {
 		e.Log.Errorf("check active orders for staff %v error: %s", ids, err)
 		return err
@@ -1057,7 +1057,7 @@ func normalizePhone(p string) (string, error) {
 // 不会和新账号冲突，把历史账号算进来反而会误报。
 // assertPhoneAvailable 校验手机号没有被其他活跃账号占用。
 //
-// 判断规则只写在 phoneOwner 一处：司机自助补资料（WeChatService）与后台员工
+// 判断规则只写在 phoneOwner 一处：回收人员自助补资料（WeChatService）与后台员工
 // 维护（BizStaff）共用同一套口径，避免两边各写一份、日后走偏。
 func (e *BizStaff) assertPhoneAvailable(phone string, excludeUserId int) error {
 	owner, err := phoneOwner(e.Orm, phone, excludeUserId)

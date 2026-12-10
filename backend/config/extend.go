@@ -213,14 +213,14 @@ func (b ShutdownBudget) Overrun() int {
 	return b.Total() - b.Grace + 1
 }
 
-// DriverConfig 司机端（小程序）配置，来自 extend.driver。
+// DriverConfig 回收人员端（小程序）配置，来自 extend.driver。
 // 独立于后台 admin 的 JWT 与 Redis，避免共用密钥和 key 空间。
 type DriverConfig struct {
 	JWT   DriverJWT
 	Redis DriverRedis
 }
 
-// DriverJWT 司机端 JWT：独立密钥，dev 7 天 / prod 1 天由 timeout 控制。
+// DriverJWT 回收人员端 JWT：独立密钥，dev 7 天 / prod 1 天由 timeout 控制。
 type DriverJWT struct {
 	Secret  string
 	Timeout int
@@ -263,7 +263,7 @@ func (w WeChatConfig) Configured() bool {
 //
 // tk（天地图访问密钥）必须只放在服务端：小程序包体可被反编译，密钥一旦进包
 // 就等于公开，别人可以直接拿你的配额刷，且封禁的是你的应用。
-// 司机端上传的是坐标，由本服务代查地址后返回文字，小程序全程接触不到 tk。
+// 回收人员端上传的是坐标，由本服务代查地址后返回文字，小程序全程接触不到 tk。
 //
 // 未配置时逆地理编码降级为「只有坐标」：打卡照常提交，后台「收运地址」留空
 // 等补录——地址是辅助信息，坐标才是业务必需数据。

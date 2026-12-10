@@ -49,7 +49,7 @@ type BizOrderLoadRecord struct {
 	DataSource int        `json:"dataSource" gorm:"column:data_source;type:tinyint;default:2"`
 	Remark     *string    `json:"remark" gorm:"column:remark;type:varchar(500)"`
 	// StationId / StationName 打卡时选中的附近站点。
-	// 司机端按定位拉「附近站点」让司机确认所在站点，选中后随打卡记录一起落库；
+	// 回收人员端按定位拉「附近站点」让回收人员确认所在站点，选中后随打卡记录一起落库；
 	// 站点名由后端按 id 回查写入，不采信客户端传值。
 	StationId   *int64  `json:"stationId" gorm:"column:station_id"`
 	StationName *string `json:"stationName" gorm:"column:station_name;type:varchar(128)"`
