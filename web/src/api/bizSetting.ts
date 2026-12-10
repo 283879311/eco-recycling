@@ -113,7 +113,7 @@ export interface StaffItem {
    * 员工编号（YG001），后台第一列展示它而不是 userId。
    *
    * user_id 是自增主键，删号会跳号；姓名又改成了选填，微信注册的账号没有名字。
-   * 编号是唯一一个「短、稳定、人也能念」的标识，审核和派单都靠它对上人。
+   * 编号是唯一一个「短、稳定、人也能念」的标识，审核和选取员工都靠它对上人。
    */
   staffNo?: string
   nickName?: string
@@ -347,8 +347,8 @@ export function updateStaffStatus(id: Id, status: string) {
 /**
  * 审核请求体（对应 Go dto.BizStaffAudit）。
  *
- * approve=true 时 stationIds 必填：派单下拉是从 biz_staff_station 取人的，
- * 不绑站点的回收员即使审核通过也永远派不到单。
+ * approve=true 时 stationIds 必填：员工下拉是从 biz_staff_station 取人的，
+ * 不绑站点的员工即使审核通过也永远接不到回收单。
  * approve=false 时 remark 必填，会原样返回给小程序端展示。
  */
 export interface StaffAuditForm {

@@ -178,7 +178,7 @@ export default {
   staff: {
     userId: '员工ID',
     // 员工编号（YG001）是列表第一列。姓名改为选填之后，它是唯一一个
-    // 「不依赖姓名、又能口头说清」的标识，审核与派单都靠它。
+    // 「不依赖姓名、又能口头说清」的标识，审核和选取员工都靠它。
     staffNo: '员工编号',
     staffNoPlaceholder: '如 YG001',
     // 12 个字在 96px 标签 + 半栏宽度里会被折成两行，压到 9 个字刚好一行
@@ -258,7 +258,7 @@ export default {
     auditRemark: '驳回原因',
     auditRemarkPlaceholder: '例如：手机号不正确，请联系站点核实后重新提交',
     auditStationPlaceholder: '至少选择一个归属站点',
-    auditApproveHint: '通过后该回收员即可登录小程序并接收派单。归属站点必选：派单选人只从站点员工里取，不绑站点的人永远派不到单。',
+    auditApproveHint: '通过后该员工即可登录小程序并接收回收单。归属站点必选：选人只从站点员工里取，不绑站点的员工永远接不到回收单。',
     auditRejectHint: '驳回原因会原样展示在申请人的小程序上，请写清楚需要补充什么。',
     auditNoStation: '还没有可用的业务站点，请先在「站点档案」里创建（分拣站不能作为员工归属站点）。',
     auditStationRequired: '请选择至少一个归属站点',

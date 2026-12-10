@@ -228,10 +228,10 @@ const { t } = useI18n()
 const staffOptions = ref<StaffOption[]>([])
 
 /**
- * 派单下拉里的人员名：姓名 → 微信昵称 → 员工编号，与后台各列表口径一致。
+ * 员工下拉里的人员名：姓名 → 微信昵称 → 员工编号，与后台各列表口径一致。
  *
  * 不拿 username 兜底：微信注册账号的 username 是 "wx_"+openid，下拉里显示
- * 一长串 openid，派单的人根本不知道自己选的是谁。
+ * 一长串 openid，选人的管理员根本不知道自己选的是谁。
  */
 function staffLabel(item: StaffOption) {
   const name = item.nickName || item.wxNickName || item.staffNo || '未填姓名'
