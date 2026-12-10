@@ -17,9 +17,11 @@
 | [`reports/2026-12-05-p1-01-entry-review-v5.md`](reports/2026-12-05-p1-01-entry-review-v5.md) | P1-01 方案 v5（当前候选） | 实施前锁矩阵（五条写入口实测）、锁序实证（全仓无用户行锁）、`IsStaff` 三态、T1-26 事务屏障规格、v4 行号勘误 |
 | [`reports/2026-12-06-p1-01-red-round.md`](reports/2026-12-06-p1-01-red-round.md) | P1-01 红轮证据 | 修复前 `2f4efb0` 运行时复现 T1-16/17/18/21/22，含线上二进制落后基线的偏差记录、新发现 N-1（`staff_no` 空串唯一索引）、数据恢复核对 |
 | [`reports/2026-12-06-p1-01-implementation-review-blocked.md`](reports/2026-12-06-p1-01-implementation-review-blocked.md) | P1-01 首版实施交付（第三方） | 首版补丁与审查记录，结论 `REVIEW_BLOCKED`；补丁与实施记录打包在 `artifacts/` |
-| [`reports/2026-12-06-p1-01-host-verification.md`](reports/2026-12-06-p1-01-host-verification.md) | P1-01 首版补丁主机核验（本轮） | 校验链、真实 MySQL 编译与 6 条集成测试（替换 `NOT_COVERED`）、B-01/B-02 复核、新增 N-2/N-3 |
+| [`reports/2026-12-06-p1-01-host-verification.md`](reports/2026-12-06-p1-01-host-verification.md) | P1-01 首版补丁主机核验 | 校验链、真实 MySQL 编译与 6 条集成测试（替换 `NOT_COVERED`）、B-01/B-02 复核、新增 N-2/N-3 |
+| [`reports/2026-12-06-p1-01-v2.1-report.md`](reports/2026-12-06-p1-01-v2.1-report.md) | P1-01 v2.1 补正交付（`REVIEW_BLOCKED`） | v2 编译缺陷补正、路径集合自检 10=10、应用与静态检查、构建门状态说明 |
+| [`reports/2026-12-10-staff-purge-and-points-removal.md`](reports/2026-12-10-staff-purge-and-points-removal.md) | 旧前缀下线 + 站点积分删除（已实施 / 已验证） | 五层变更（路由 / JWT / DB / 契约 / 文案）、决策依据反转留痕、11 项运行时验证、N-1 幂等窗口期、N-2 500 语义瑕疵、N-3 判断纠正、回滚与不入库清单 |
 
-九份是**递进**关系：问题清单 → 修复设计 → 入口复核（v2）→ 范围扩展与核查（v3）→ 角色属性保护（v4）→ 实施前锁矩阵（v5）→ 红轮证据 → 首版实施 → 主机核验。P1 全部关闭后统一替换为「已修复」版本。
+P1 系列**十份**是递进关系：问题清单 → 修复设计 → 入口复核（v2）→ 范围扩展与核查（v3）→ 角色属性保护（v4）→ 实施前锁矩阵（v5）→ 红轮证据 → 首版实施 → 主机核验 → v2.1 补正。P1 全部关闭后统一替换为「已修复」版本。表末另有**独立批次记录**（旧前缀下线与站点积分删除），不属于该链条，按批次追加、不参与 P1 状态替换。
 
 ## 维护规则
 
