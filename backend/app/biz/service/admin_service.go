@@ -30,8 +30,8 @@ func (e *AdminService) StaffOptions(req *dto.StaffOptionReq) ([]dto.StaffOption,
 	q := e.Orm.Table("biz_staff_station ss").
 		Select("DISTINCT u.user_id, u.username, u.nick_name, u.wx_nick_name, u.staff_no").
 		Joins("JOIN sys_user u ON u.user_id = ss.user_id AND u.deleted_at = 0 AND u.status = '2'").
-		// 只出回收员：站点管理员也在员工表里，但不接单，出现在派单名单里
-		// 会让派单人以为可以指派给他。
+		// 只出回收员：站点管理员也在员工表里，但不接单，出现在员工下拉里
+		// 会让选人的管理员以为可以指派给他。
 		Joins("JOIN sys_role r ON r.role_id = u.role_id AND r.deleted_at = 0 AND r.role_key = 'recycler'").
 		Where("ss.deleted_at = 0 AND ss.status = 1")
 	if req.StationId != nil && *req.StationId > 0 {

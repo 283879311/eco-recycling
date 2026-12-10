@@ -48,7 +48,7 @@ type BizOrder struct {
 	Images      *string    `json:"images" gorm:"column:images;type:varchar(2000)"`
 	TotalWeight *float64   `json:"totalWeight" gorm:"column:total_weight;type:decimal(10,2)"`
 
-	// 区域归属：录单/打卡时按现场站点自动推导，供后台按区县/乡镇筛单、按区域派单。
+	// 区域归属：录单/打卡时按现场站点自动推导，供后台按区县/乡镇筛单、按区域分派回收单。
 	// 存 biz_region.id 的字符串形式，与 biz_community.county_id/town_id 同口径。
 	ProvinceId *string `json:"provinceId" gorm:"column:province_id;type:varchar(32)"`
 	CityId     *string `json:"cityId" gorm:"column:city_id;type:varchar(32)"`

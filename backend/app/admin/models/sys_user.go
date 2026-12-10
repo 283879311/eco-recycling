@@ -40,7 +40,7 @@ type SysUser struct {
 	Status   string `json:"status" gorm:"size:4;comment:状态"`
 	// StaffNo 员工编号（YG001），只给回收员分配，后台账号为空。
 	//
-	// 姓名改为选填后，后台审核、派单、口头对人都需要一个不依赖姓名的标识；
+	// 姓名改为选填后，后台审核、选取员工、口头对人都需要一个不依赖姓名的标识；
 	// 它同时是回收人员端的第三种登录标识（账号 / 手机号 / 员工编号）。
 	// 编号由 createWithStaffNo 生成，不可手工指定，也不随账号删除而回收。
 	StaffNo string `json:"staffNo" gorm:"column:staff_no;size:16;comment:员工编号"`
@@ -57,7 +57,7 @@ type SysUser struct {
 	// 空串，建第二个非微信账号就撞 Duplicate entry ''。带 default 后 GORM 对零值
 	// 直接省略该列，由数据库补 NULL，而唯一索引允许多个 NULL。
 	// WxNickName 微信昵称。与 NickName（姓名）是并存关系，不是替代关系：
-	// 姓名由后台维护（审核、派单、对账以它为准），昵称由回收人员在小程序个人中心
+	// 姓名由后台维护（审核、选取员工、对账以它为准），昵称由回收人员在小程序个人中心
 	// 用「头像昵称填写能力」（input type="nickname"）自助填写——微信自 2022-10-25
 	// 起不再允许静默获取昵称，只能由用户点一下确认。展示时姓名优先，姓名空才用它。
 	WxNickName  string     `json:"wxNickName" gorm:"column:wx_nick_name;size:64;default:null;comment:微信昵称"`

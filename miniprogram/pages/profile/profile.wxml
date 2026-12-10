@@ -9,7 +9,7 @@
       <text class="first-tip__title">完善资料后继续</text>
       <text class="first-tip__badge">必填</text>
     </view>
-    <text class="first-tip__body">姓名和手机号必填：管理员按姓名审核与派单，手机号用于联系你，也是登录标识之一。</text>
+    <text class="first-tip__body">姓名和手机号必填：管理员按姓名审核并核对身份，手机号用于联系你，也是登录标识之一。</text>
     <text class="first-tip__body first-tip__body--strong">姓名为空时，后台只能看到你的员工编号。</text>
   </view>
 
@@ -50,7 +50,7 @@
       placeholder="请输入真实姓名"
       bindinput="onRealNameInput"
     />
-    <text class="hint">{{nameLocked ? '姓名已登记，如需修改请联系管理员。' : '审核和派单以姓名为准，请填真实姓名；保存后不可自行修改。'}}</text>
+    <text class="hint">{{nameLocked ? '姓名已登记，如需修改请联系管理员。' : '审核以姓名为准，请填真实姓名；保存后不可自行修改。'}}</text>
   </view>
 
   <view class="card">

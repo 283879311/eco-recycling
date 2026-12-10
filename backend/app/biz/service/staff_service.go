@@ -419,11 +419,11 @@ func (e *BizStaff) Insert(c *dto.BizStaffControl, op AuditOperator) (*dto.BizSta
 
 		// 站点：不需要绑站点的角色（如站点管理员）写几条归属只会误导后来的维护者
 		// ——新增站点时它不会自动补进来。需要绑站点的角色则必须至少一个，否则
-		// 派单下拉（StaffOptions 从 biz_staff_station 取人）里永远找不到他。
+		// 员工下拉（StaffOptions 从 biz_staff_station 取人）里永远找不到他。
 		if locked.NeedStation != 1 {
 			stationIds = nil
 		} else if len(stationIds) == 0 {
-			return bizErr(StaffRuleCode, "「"+locked.RoleName+"」必须指定归属站点，否则派单时找不到他")
+			return bizErr(StaffRuleCode, "「"+locked.RoleName+"」必须指定归属站点，否则选取员工时找不到他")
 		}
 
 		sub := *e
@@ -496,7 +496,7 @@ type AuditOperator struct {
 // 规则：
 //   - 只有「待审核」和「已驳回」的账号可以审，已通过的重复审核直接拒绝，
 //     避免把人的站点归属无意中清空；
-//   - 通过必须绑站点：派单下拉（StaffOptions）从 biz_staff_station 取人，
+//   - 通过必须绑站点：员工下拉（StaffOptions）从 biz_staff_station 取人，
 //     不绑站点的回收员即使通过也永远派不到单；
 //   - 驳回必须写原因：小程序端会把它原样展示给申请人；
 //   - 站点负责人（station_chief）只能在「自己绑定的站点」范围内通过，
@@ -545,7 +545,7 @@ func (e *BizStaff) Audit(id int, req *dto.BizStaffAudit, op AuditOperator, p *ac
 		stationIds = nil
 	} else {
 		if len(stationIds) == 0 {
-			return bizErr(StaffRuleCode, "通过审核必须选择归属站点，否则该回收员不会出现在派单名单里")
+			return bizErr(StaffRuleCode, "通过审核必须选择归属站点，否则该员工不会出现在员工名单里")
 		}
 		if err := e.assertStationsUsable(stationIds, op); err != nil {
 			return err
@@ -724,7 +724,7 @@ func (e *BizStaff) Update(id int, c *dto.BizStaffControl, p *actions.DataPermiss
 
 	// 站点：区分「没传」和「传了空数组」——没传是保留原绑定，空数组是明确要求
 	// 清空。对需要绑站点的角色，后者必须拒绝：站点被清掉后人还留在列表里，
-	// 但派单下拉里已经找不到他，而页面上看不出任何异常。
+	// 但员工下拉里已经找不到他，而页面上看不出任何异常。
 	stationIds := uniqueIds(c.StationIds)
 	keepStations := c.StationIds == nil
 	switch {
@@ -742,7 +742,7 @@ func (e *BizStaff) Update(id int, c *dto.BizStaffControl, p *actions.DataPermiss
 				return err
 			}
 			if linked == 0 {
-				return bizErr(StaffRuleCode, "改为「"+targetRole.RoleName+"」后必须指定归属站点，否则派单时找不到他")
+				return bizErr(StaffRuleCode, "改为「"+targetRole.RoleName+"」后必须指定归属站点，否则选取员工时找不到他")
 			}
 		}
 	case len(stationIds) == 0:
