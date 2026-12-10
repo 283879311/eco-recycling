@@ -27,7 +27,7 @@ const config = {
   // 请求超时（毫秒）
   timeout: 15000,
 
-  // 逆地理编码走后端中转（/app/driver/location/reverse），小程序端不持有任何
+  // 逆地理编码走后端中转（/app/staff/location/reverse），小程序端不持有任何
   // 地图服务密钥：天地图 tk 配在服务端 config/settings.yml 的 extend.tianditu。
   // 包体可被反编译，密钥进包即等于公开（别人能刷你的配额、封的是你的应用），
   // 所以这里刻意不放 key，也不要再把它加回来。

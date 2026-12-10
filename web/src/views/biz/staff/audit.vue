@@ -80,7 +80,7 @@
 
         <!--
           通过：归属站点必选。
-          派单下拉（driver-options）只从 biz_staff_station 取人，不绑站点的
+          派单下拉（staff-options）只从 biz_staff_station 取人，不绑站点的
           回收员审核通过也永远派不到单，所以这条不能是选填。
         -->
         <template v-if="approve">

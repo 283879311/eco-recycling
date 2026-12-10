@@ -62,10 +62,10 @@ settings:
   extend: # 扩展项使用说明
     demo:
       name: data
-    # 司机端（小程序）独立配置：JWT 与幂等 Redis，与后台 admin 隔离
+    # 员工端（小程序）独立配置：JWT 与幂等 Redis，与后台 admin 隔离
     driver:
       jwt:
-        secret: CHANGE_ME_DRIVER_JWT_SECRET
+        secret: CHANGE_ME_STAFF_JWT_SECRET
         timeout: 604800   # dev 7天；prod 改为 86400（1天）
       redis:
         addr: 127.0.0.1:6379
@@ -86,9 +86,9 @@ settings:
       appid: wx0000000000000000
       secret: CHANGE_ME_WX_SECRET
 
-    # 天地图（国家地理信息公共服务平台）逆地理编码：把司机上传的 GPS 坐标
+    # 天地图（国家地理信息公共服务平台）逆地理编码：把员工上传的 GPS 坐标
     # 解析成文字地址。tk 只存在服务端——小程序包体可被反编译，密钥进包即公开，
-    # 别人能直接刷你的配额。司机端只上传坐标，由本服务代查。
+    # 别人能直接刷你的配额。员工端只上传坐标，由本服务代查。
     # 申请：https://console.tianditu.gov.cn → 应用管理 → 创建应用 → 添加 tk，
     #       服务类型勾「Web 服务端」（逆地理编码）。
     # 未配置时地址留空、坐标照常记录并提交，不影响打卡。

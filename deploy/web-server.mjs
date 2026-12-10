@@ -21,7 +21,7 @@ const PORT = Number(process.env.WEB_PORT || 18000)
 const API_HOST = process.env.API_HOST || '127.0.0.1'
 const API_PORT = Number(process.env.API_PORT || 8000)
 
-/** 需要转发到后端的路径前缀：/api 后台接口、/app 司机端接口、/static 上传图片 */
+/** 需要转发到后端的路径前缀：/api 后台接口、/app 员工端接口、/static 上传图片 */
 const PROXY_PREFIXES = ['/api/', '/app/', '/static/']
 
 /** 上游单请求最长等待。后端写超时 60s，这里留 10s 余量。 */

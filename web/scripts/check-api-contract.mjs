@@ -158,7 +158,7 @@ const MODEL_ALIASES = {
   Product: 'DemoProduct', // the demo module names its struct after its table
   BizOrderItem: 'AdminOrderItem', // 清运台账行类型按前端语义命名，后端 DTO 叫 AdminOrderItem
   CommunityItem: 'BizCommunity', // 小区走 common/actions 泛型，返回的就是 models.BizCommunity
-  StaffItem: 'BizStaffItem', // 司机行按前端语义命名，后端 DTO 叫 BizStaffItem
+  StaffItem: 'BizStaffItem', // 员工行按前端语义命名，后端 DTO 叫 BizStaffItem
   GoodsCategoryNode: 'BizGoodsCategoryNode' // 分类树节点，后端 DTO 叫 BizGoodsCategoryNode
 }
 

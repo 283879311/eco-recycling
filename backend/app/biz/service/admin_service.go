@@ -245,7 +245,7 @@ func (e *AdminService) fillLoadImages(list []dto.AdminOrderItem) error {
 // CreateOrder 后台录单：校验指派回收人员存在，再复用录单逻辑。
 func (e *AdminService) CreateOrder(req *dto.CreateOrderReq, createBy int) (*models.BizOrder, error) {
 	if req.StaffId <= 0 {
-		return nil, bizErr("DRIVER_INVALID", "指派回收人员不能为空")
+		return nil, bizErr("STAFF_INVALID", "指派回收人员不能为空")
 	}
 	if req.Source <= 0 || req.Source >= models.SourceSelfBuilt {
 		return nil, bizErr("SOURCE_INVALID", "来源无效（仅允许 1 物业 / 2 街道 / 3 公司清运计划）")
@@ -256,7 +256,7 @@ func (e *AdminService) CreateOrder(req *dto.CreateOrderReq, createBy int) (*mode
 		return nil, err
 	}
 	if n == 0 {
-		return nil, bizErr("DRIVER_NOT_FOUND", "指派回收人员不存在")
+		return nil, bizErr("STAFF_NOT_FOUND", "指派回收人员不存在")
 	}
 	// 图片上限 6 张，且必须是本站上传目录内的路径，防止塞外链或脏数据。
 	if len(req.Images) > 6 {
@@ -513,7 +513,7 @@ func (e *AdminService) Summary() (*dto.StatResp, error) {
 // validateOrderFields 录单/编辑共用的业务校验。
 func validateOrderFields(db *gorm.DB, staffId int64, source, status int, images []string, weight *float64) error {
 	if staffId <= 0 {
-		return bizErr("DRIVER_INVALID", "指派回收人员不能为空")
+		return bizErr("STAFF_INVALID", "指派回收人员不能为空")
 	}
 	if source <= 0 || source >= models.SourceSelfBuilt {
 		return bizErr("SOURCE_INVALID", "来源无效（仅允许 1 物业 / 2 街道 / 3 公司清运计划）")
@@ -528,7 +528,7 @@ func validateOrderFields(db *gorm.DB, staffId int64, source, status int, images 
 		return err
 	}
 	if n == 0 {
-		return bizErr("DRIVER_NOT_FOUND", "指派回收人员不存在")
+		return bizErr("STAFF_NOT_FOUND", "指派回收人员不存在")
 	}
 	if len(images) > 6 {
 		return bizErr("IMAGES_TOO_MANY", "现场图片最多上传 6 张")
