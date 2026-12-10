@@ -1,4 +1,4 @@
--- 站点员工（司机管理升级）迁移 · 2026-11-30
+-- 站点员工（回收人员管理升级）迁移 · 2026-11-30
 -- 幂等：表用 IF NOT EXISTS，数据用 INSERT IGNORE，更新用 WHERE 条件。
 -- 执行方式：mysql -h127.0.0.1 -P33068 -u<user> -p<pwd> goadmin < migration_staff.sql
 
@@ -20,9 +20,9 @@ CREATE TABLE IF NOT EXISTS biz_staff_station (
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COMMENT='站点员工与站点归属关系';
 
 -- ---------------------------------------------------------------- 2. 角色显示名
--- role_key 保持 driver 不动：司机端 DriverAuthenticator 与 casbin 都按 key 判定；
--- 只改 role_name，让界面显示为「回收站员工」。
-UPDATE sys_role SET role_name = '回收站员工' WHERE role_key = 'driver';
+-- role_key 用 recycler（原为 driver）：回收端鉴权与 casbin 都按 key 判定；
+-- 只改 role_name，让界面显示为「回收员」。
+UPDATE sys_role SET role_name = '回收员' WHERE role_key = 'recycler';
 
 -- ---------------------------------------------------------------- 3. 接口登记
 INSERT IGNORE INTO sys_api (id, handle, title, path, type, action, app_code) VALUES
@@ -48,8 +48,8 @@ VALUES
 (9042, 'BizStaffRemove', '员工删除', 'app-group-fill', '', '/0/9040/9042', 'F', 'DELETE', 'admin:bizStaff:remove', 9040,
  false, '', '', 20, '0', '1', 0, 1, NOW(3), NOW(3), '');
 
--- ---------------------------------------------------------------- 5. 移除站点设置下的旧司机按钮
--- 司机维护改为独立页面后，站点设置里不再有司机 tab，这两个按钮一并撤掉。
+-- ---------------------------------------------------------------- 5. 移除站点设置下的旧回收人员按钮
+-- 回收人员维护改为独立页面后，站点设置里不再有回收人员 tab，这两个按钮一并撤掉。
 DELETE FROM sys_menu_api_rule WHERE sys_menu_menu_id IN (9038, 9039);
 DELETE FROM sys_role_menu WHERE menu_id IN (9038, 9039);
 DELETE FROM sys_menu WHERE menu_id IN (9038, 9039);

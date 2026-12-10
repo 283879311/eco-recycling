@@ -27,11 +27,11 @@ type StaffUser struct {
 
 func (StaffUser) TableName() string { return "sys_user" }
 
-// driverLoginRoleKeys 允许登录小程序的角色。
+// staffLoginRoleKeys 允许登录小程序的角色。
 //
 // 白名单而不是黑名单：sys_role 里还有 station_chief / station_admin / admin 之外的
 // 自定义角色，将来加角色时默认登不进来，比默认全放开安全。
-var driverLoginRoleKeys = []string{"recycler", "station_chief", "station_admin", "admin"}
+var staffLoginRoleKeys = []string{"recycler", "station_chief", "station_admin", "admin"}
 
 // StaffLogin 回收人员登录请求体（无验证码）。
 //
@@ -125,7 +125,7 @@ func getStaffUser(db *gorm.DB, identifier string) (StaffUser, error) {
 	base := func() *gorm.DB {
 		return db.Table("sys_user u").
 			Select("u.user_id, u.username, u.password, u.role_id, r.role_key, u.status").
-			Joins("JOIN sys_role r ON r.role_id = u.role_id AND r.deleted_at = 0 AND r.role_key IN ?", driverLoginRoleKeys).
+			Joins("JOIN sys_role r ON r.role_id = u.role_id AND r.deleted_at = 0 AND r.role_key IN ?", staffLoginRoleKeys).
 			Where("u.status = '2' AND u.deleted_at = 0")
 	}
 

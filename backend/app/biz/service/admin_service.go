@@ -45,7 +45,7 @@ func (e *AdminService) StaffOptions(req *dto.StaffOptionReq) ([]dto.StaffOption,
 	return opts, err
 }
 
-// 站点集合子查询：某张订单的「有效站点集合」。
+// 站点集合子查询：某张回收单的「有效站点集合」。
 //
 // 背景：收货站点 / 收货区域原先只从装车打卡记录（biz_order_load_record.station_id）推导，
 // 而后台录单（AdminService.CreateOrder → order_service.CreateByAdmin）只写 biz_order 主表，
@@ -59,7 +59,7 @@ func (e *AdminService) StaffOptions(req *dto.StaffOptionReq) ([]dto.StaffOption,
 // 重要：列表展示（station_names / station_regions）与站点/区域筛选（EXISTS 子查询）
 // 必须复用同一段 SQL，否则会出现「列表显示了站点名，却按该站点筛不出来」的割裂。
 const (
-	// effectiveStationIdsSQL 返回该订单的有效站点 ID 列表（逗号分隔）。
+	// effectiveStationIdsSQL 返回该回收单的有效站点 ID 列表（逗号分隔）。
 	// 打卡站点优先，无打卡站点时回退到回收员归属站点。
 	effectiveStationIdsSQL = "COALESCE(" +
 		"(SELECT GROUP_CONCAT(l.station_id) FROM biz_order_load_record l " +
@@ -88,10 +88,10 @@ const (
 		"WHERE ss.user_id = ? AND ss.deleted_at = 0 AND ss.status = 1))"
 )
 
-// applyOrderScope 把操作人的可见范围落到订单查询上。
+// applyOrderScope 把操作人的可见范围落到回收单查询上。
 //
 // admin 与 station_admin 的定义都是「全部站点」，不加条件；station_chief 限定
-// 为直绑站点；其余角色在后台没有订单入口，这里兜底返回空集——权限层已经拦过，
+// 为直绑站点；其余角色在后台没有回收单入口，这里兜底返回空集——权限层已经拦过，
 // 但要防「漏配 Casbin 就变成全量可见」。
 func applyOrderScope(q *gorm.DB, op dto.OperatorInfo) *gorm.DB {
 	switch op.RoleKey {
@@ -125,7 +125,7 @@ func (e *AdminService) assertOrderInScope(orderId int64, op dto.OperatorInfo) er
 	return nil
 }
 
-// ListOrders 回收单列表（原作业台账）：单据 + 点位数 + 回场总重 + 展示冗余
+// ListOrders 回收单列表：单据 + 点位数 + 回场总重 + 展示冗余
 // （回收人员姓名、收货站点、收货区域、首条打卡地址），列表必须带数据权限。
 func (e *AdminService) ListOrders(req *dto.AdminOrderPageReq, op dto.OperatorInfo, p *actions.DataPermission) ([]dto.AdminOrderItem, int64, error) {
 	list := make([]dto.AdminOrderItem, 0)
@@ -141,7 +141,7 @@ func (e *AdminService) ListOrders(req *dto.AdminOrderPageReq, op dto.OperatorInf
 			"AND l2.address IS NOT NULL ORDER BY l2.point_seq ASC, l2.id ASC LIMIT 1), '') AS load_address").
 		Joins("LEFT JOIN biz_order_settle_record bs ON bs.order_id = biz_order.id AND bs.deleted_at = 0")
 
-	// 站点 / 区域筛选：订单无区域字段，经「该单的有效站点集合」落地（EXISTS 子查询）。
+	// 站点 / 区域筛选：回收单无区域字段，经「该单的有效站点集合」落地（EXISTS 子查询）。
 	// 有效站点集合与列表展示共用 effectiveStationIdsSQL，保证「显示的站点一定筛得到」。
 	if req.StationId != nil && *req.StationId > 0 {
 		q = q.Where("EXISTS (SELECT 1 FROM biz_community bc WHERE bc.deleted_at = 0 AND bc.id = ? AND "+
@@ -185,7 +185,7 @@ func (e *AdminService) ListOrders(req *dto.AdminOrderPageReq, op dto.OperatorInf
 	return list, count, nil
 }
 
-// fillLoadImages 填充收运现场图片合集：把该页所有订单的现场图片去重合并。
+// fillLoadImages 填充收运现场图片合集：把该页所有回收单的现场图片去重合并。
 // 老单（改造前录的，没有现场记录）回退主表 images，保证图片不会凭空消失。
 func (e *AdminService) fillLoadImages(list []dto.AdminOrderItem) error {
 	if len(list) == 0 {
@@ -242,7 +242,7 @@ func (e *AdminService) fillLoadImages(list []dto.AdminOrderItem) error {
 	return nil
 }
 
-// CreateOrder 后台录单：校验指派回收人员存在，再复用下单逻辑。
+// CreateOrder 后台录单：校验指派回收人员存在，再复用录单逻辑。
 func (e *AdminService) CreateOrder(req *dto.CreateOrderReq, createBy int) (*models.BizOrder, error) {
 	if req.StaffId <= 0 {
 		return nil, bizErr("DRIVER_INVALID", "指派回收人员不能为空")
@@ -268,21 +268,21 @@ func (e *AdminService) CreateOrder(req *dto.CreateOrderReq, createBy int) (*mode
 		}
 	}
 	// 录单初始状态：默认待装车；允许直接录为已完成（30）或已取消（90），
-	// 不允许"作业中"（20）——那是回收人员打卡推进出来的状态。
+	// 不允许"回收中"（20）——那是回收人员打卡推进出来的状态。
 	createStatus := models.OrderStatusPending
 	if req.Status != nil {
 		switch *req.Status {
 		case models.OrderStatusPending, models.OrderStatusSettled, models.OrderStatusCancelled:
 			createStatus = *req.Status
 		default:
-			return nil, bizErr("STATUS_INVALID", "订单状态无效（仅允许 等待装车 / 已完成 / 已取消）")
+			return nil, bizErr("STATUS_INVALID", "回收单状态无效（仅允许 等待装车 / 已完成 / 已取消）")
 		}
 	}
 	if req.TotalWeight != nil && (*req.TotalWeight < 0 || *req.TotalWeight > 999999) {
 		return nil, bizErr("WEIGHT_INVALID", "总重量无效（0-999999 kg）")
 	}
 	if req.Settle != nil && createStatus == models.OrderStatusCancelled {
-		return nil, bizErr("STATUS_INVALID", "已取消的订单不能做回场结算")
+		return nil, bizErr("STATUS_INVALID", "已取消的回收单不能做回场结算")
 	}
 	// 现场与回场先在事务外校验补全（站点存在性、图片目录、重量范围），
 	// 校验通过再进事务，事务里只做写入。
@@ -308,12 +308,12 @@ func (e *AdminService) CreateOrder(req *dto.CreateOrderReq, createBy int) (*mode
 			return err
 		}
 		// 现场站点确定后推导区域归属（第一个站点的区县/乡镇）。
-		// 推导不出时订单区域留空，不阻断录单。
+		// 推导不出时回收单区域留空，不阻断录单。
 		if err := refreshOrderRegion(tx, int64(o.Id)); err != nil {
 			return err
 		}
 		if req.Settle != nil {
-			// 录单时直接填了回场：写结算记录 + 回写主表重量，订单落为已完成。
+			// 录单时直接填了回场：写结算记录 + 回写主表重量，回收单落为已完成。
 			if err := upsertOrderSettle(tx, int64(o.Id), req.Settle, stationName, createBy); err != nil {
 				return err
 			}
@@ -332,7 +332,7 @@ func (e *AdminService) UpdateOrderStatus(id int64, status int, op dto.OperatorIn
 	switch status {
 	case models.OrderStatusPending, models.OrderStatusActive, models.OrderStatusSettled, models.OrderStatusCancelled:
 	default:
-		return bizErr("STATUS_INVALID", "订单状态无效")
+		return bizErr("STATUS_INVALID", "回收单状态无效")
 	}
 	var order models.BizOrder
 	if err := e.Orm.Where("id = ? AND deleted_at = 0", id).First(&order).Error; err != nil {
@@ -433,7 +433,7 @@ func (e *AdminService) Trace(orderId int64, op dto.OperatorInfo) (*dto.TraceResp
 			"SELECT "+personNameExpr("")+" FROM sys_user WHERE user_id = ? AND deleted_at = 0 LIMIT 1",
 			order.StaffId,
 		).Scan(&staffName).Error; err != nil {
-			e.Log.Errorf("trace driver name %d error: %s", order.StaffId, err)
+			e.Log.Errorf("trace staff name %d error: %s", order.StaffId, err)
 		}
 	}
 
@@ -521,7 +521,7 @@ func validateOrderFields(db *gorm.DB, staffId int64, source, status int, images 
 	switch status {
 	case models.OrderStatusPending, models.OrderStatusActive, models.OrderStatusSettled, models.OrderStatusCancelled:
 	default:
-		return bizErr("STATUS_INVALID", "订单状态无效")
+		return bizErr("STATUS_INVALID", "回收单状态无效")
 	}
 	var n int64
 	if err := db.Table("sys_user").Where("user_id = ? AND deleted_at = 0", staffId).Count(&n).Error; err != nil {
@@ -555,7 +555,7 @@ func orderSnapshot(o *models.BizOrder) string {
 	return string(b)
 }
 
-// writeOrderOperaLog 写后台「操作日志」：编辑记前后快照，删除记订单号。
+// writeOrderOperaLog 写后台「操作日志」：编辑记前后快照，删除记回收单号。
 func (e *AdminService) writeOrderOperaLog(op dto.OperatorInfo, title, method, requestMethod, param string) {
 	at := now()
 	err := e.Orm.Table("sys_opera_log").Create(map[string]interface{}{
@@ -658,7 +658,7 @@ func (e *AdminService) UpdateOrder(id int64, req *dto.UpdateOrderReq, op dto.Ope
 }
 
 // SettleOrder 后台回场结算：列表里直接补录「分拣站 + 图片 + 总重量」，
-// 不用重开整单编辑。结算成功后订单置为已完成，主表总重同步更新。
+// 不用重开整单编辑。结算成功后回收单置为已完成，主表总重同步更新。
 func (e *AdminService) SettleOrder(id int64, req *dto.OrderSettleReq, op dto.OperatorInfo, p *actions.DataPermission) error {
 	var order models.BizOrder
 	q := e.Orm.Model(&models.BizOrder{}).Where("id = ? AND deleted_at = 0", id)
@@ -675,7 +675,7 @@ func (e *AdminService) SettleOrder(id int64, req *dto.OrderSettleReq, op dto.Ope
 		return err
 	}
 	if order.Status == models.OrderStatusCancelled {
-		return bizErr("STATUS_INVALID", "已取消的订单不能做回场结算")
+		return bizErr("STATUS_INVALID", "已取消的回收单不能做回场结算")
 	}
 	stationName, err := e.normalizeSettle(req)
 	if err != nil {
@@ -688,7 +688,7 @@ func (e *AdminService) SettleOrder(id int64, req *dto.OrderSettleReq, op dto.Ope
 		return err
 	}
 	if siteCount == 0 {
-		return bizErr("SITES_REQUIRED", "该订单还没有收运现场，不能回场结算")
+		return bizErr("SITES_REQUIRED", "该回收单还没有收运现场，不能回场结算")
 	}
 	if err := e.Orm.Transaction(func(tx *gorm.DB) error {
 		return upsertOrderSettle(tx, id, req, stationName, op.UserId)
@@ -727,7 +727,7 @@ func validateSiteImages(images []string) error {
 // normalizeSites 校验收运现场列表：站点必须存在且启用，地址缺省取站点档案。
 func (e *AdminService) normalizeSites(sites []dto.OrderSiteReq) ([]resolvedSite, error) {
 	if len(sites) > 20 {
-		return nil, bizErr("SITES_TOO_MANY", "单个订单最多 20 个收运现场")
+		return nil, bizErr("SITES_TOO_MANY", "单个回收单最多 20 个收运现场")
 	}
 	out := make([]resolvedSite, 0, len(sites))
 	for _, s := range sites {
@@ -877,7 +877,7 @@ func upsertOrderSettle(tx *gorm.DB, orderId int64, req *dto.OrderSettleReq, stat
 		}).Error
 }
 
-// HardDeleteOrders 全局管理员专用：物理删除订单及其装车/回场/货物明细。
+// HardDeleteOrders 全局管理员专用：物理删除回收单及其装车/回场/货物明细。
 func (e *AdminService) HardDeleteOrders(ids []int64, op dto.OperatorInfo) error {
 	if len(ids) == 0 {
 		return bizErr("IDS_INVALID", "请选择要删除的回收单")

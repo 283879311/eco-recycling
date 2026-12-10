@@ -17,7 +17,7 @@ var staffAuthMiddleware *jwt.GinJWTMiddleware
 func StaffAuthInit() (*jwt.GinJWTMiddleware, error) {
 	secret := ext.ExtConfig.Driver.JWT.Secret
 	if secret == "" {
-		secret = "gaclean-driver-dev-secret-2026-change-in-prod"
+		secret = "gaclean-staff-dev-secret-2026-change-in-prod"
 	}
 	timeout := time.Duration(ext.ExtConfig.Driver.JWT.Timeout) * time.Second
 	if timeout == 0 {

@@ -105,7 +105,7 @@ INSERT IGNORE INTO sys_api (id, handle, title, path, type, action, app_code) VAL
 INSERT IGNORE INTO sys_menu_api_rule (sys_menu_menu_id, sys_api_id) VALUES (9035, 9054);
 
 -- ---------------------------------------------------------------- 5. 打卡记录落库选中站点
--- 司机端打卡时按定位选中的附近站点记到点位记录上，站点名由后端按 id 回查写入。
+-- 回收端打卡时按定位选中的附近站点记到点位记录上，站点名由后端按 id 回查写入。
 DROP PROCEDURE IF EXISTS wb_add_load_record_station_columns;
 DELIMITER //
 CREATE PROCEDURE wb_add_load_record_station_columns()
@@ -174,7 +174,7 @@ INSERT IGNORE INTO sys_api (id, handle, title, path, type, action, app_code) VAL
 (9061, 'go-admin/app/biz/apis.AdminGoodsCategoryApi.ServiceTypeUpdate','服务类型修改', '/api/v1/biz-goods-service-type/:id',      'SYS', 'PUT',    ''),
 (9062, 'go-admin/app/biz/apis.AdminGoodsCategoryApi.ServiceTypeRemove','服务类型删除', '/api/v1/biz-goods-service-type/:id',      'SYS', 'DELETE', '');
 
--- 菜单：「分类设置」挂在 Biz 下，与站点设置、作业单台账平级
+-- 菜单：「分类设置」挂在 Biz 下，与站点设置、回收单台账平级
 INSERT IGNORE INTO sys_menu
 (menu_id, menu_name, title, icon, path, paths, menu_type, action, permission, parent_id,
  no_cache, breadcrumb, component, sort, visible, is_frame, create_by, update_by, created_at, updated_at, app_code)
