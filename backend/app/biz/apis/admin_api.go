@@ -32,22 +32,22 @@ func writeError(e *api.Api, err error) {
 		return
 	}
 	if errors.Is(err, service.ErrNotFound) {
-		e.Error(404, err, "作业单不存在")
+		e.Error(404, err, "回收单不存在")
 		return
 	}
 	e.Error(500, err, err.Error())
 }
 
-// AdminOrderApi 后台作业单接口（录单 / 台账 / 回溯）
+// AdminOrderApi 后台回收单接口（录单 / 台账 / 回溯）
 type AdminOrderApi struct {
 	api.Api
 }
 
 // StaffOptions 回收人员远程搜索（录单共用）
 // @Summary 回收人员远程搜索
-// @Tags 大件垃圾清运-作业单
+// @Tags 大件垃圾清运-回收单
 // @Param keyword query string false "账号或姓名关键字"
-// @Router /api/v1/biz-order/driver-options [get]
+// @Router /api/v1/biz-order/staff-options [get]
 // @Security Bearer
 func (e AdminOrderApi) StaffOptions(c *gin.Context) {
 	s := service.AdminService{}
@@ -65,11 +65,23 @@ func (e AdminOrderApi) StaffOptions(c *gin.Context) {
 	e.OK(list, "查询成功")
 }
 
+// RetiredDriverOptions 旧回收人员下拉路径的下线兜底。
+// driver -> staff 改名后该路径已下线，但路由表里仍显式登记：否则请求会落进
+// /:id 被当成回收单 ID 解析，返回 500 掩盖真实的服务异常。
+// @Summary 已下线接口（回收人员下拉旧路径）
+// @Tags 大件垃圾清运-回收单
+// @Router /api/v1/biz-order/driver-options [get]
+// @Security Bearer
+func (e AdminOrderApi) RetiredDriverOptions(c *gin.Context) {
+	e.MakeContext(c)
+	e.Error(404, nil, "接口已下线，请改用 /api/v1/biz-order/staff-options")
+}
+
 // GetPage 台账列表
-// @Summary 作业单台账列表
+// @Summary 回收单列表
 // @Description 趟次维度台账，含点位数与回场总重
-// @Tags 大件垃圾清运-作业单
-// @Param orderNo query string false "作业单号"
+// @Tags 大件垃圾清运-回收单
+// @Param orderNo query string false "回收单号"
 // @Param staffId query int false "回收人员ID"
 // @Param status query int false "状态"
 // @Param source query int false "来源"
@@ -93,10 +105,10 @@ func (e AdminOrderApi) GetPage(c *gin.Context) {
 	e.PageOK(list, int(count), req.GetPageIndex(), req.GetPageSize(), "查询成功")
 }
 
-// Get 作业单详情（含点位、货物、回场记录与时间线）
-// @Summary 作业单详情
-// @Tags 大件垃圾清运-作业单
-// @Param id path int true "作业单ID"
+// Get 回收单详情（含点位、货物、回场记录与时间线）
+// @Summary 回收单详情
+// @Tags 大件垃圾清运-回收单
+// @Param id path int true "回收单ID"
 // @Success 200 {object} response.Response
 // @Router /api/v1/biz-order/{id} [get]
 // @Security Bearer
@@ -105,8 +117,9 @@ func (e AdminOrderApi) Get(c *gin.Context) {
 	req := dto.OrderDetailReq{}
 	err := e.MakeContext(c).MakeOrm().Bind(&req, nil).MakeService(&s.Service).Errors
 	if err != nil {
-		e.Logger.Error(err)
-		e.Error(500, err, err.Error())
+		// 路径参数不是数字（例如请求了已下线/拼错的静态路径）属请求错误，
+		// 报 500 会把客户端问题伪装成服务端故障。
+		e.Error(400, err, "回收单 ID 必须为数字")
 		return
 	}
 	resp, err := s.Trace(req.OrderId, operatorFrom(c))
@@ -119,7 +132,7 @@ func (e AdminOrderApi) Get(c *gin.Context) {
 
 // Insert 后台录单
 // @Summary 后台录单
-// @Tags 大件垃圾清运-作业单
+// @Tags 大件垃圾清运-回收单
 // @Accept application/json
 // @Param data body dto.CreateOrderReq true "data"
 // @Success 200 {object} response.Response
@@ -144,7 +157,7 @@ func (e AdminOrderApi) Insert(c *gin.Context) {
 
 // UpdateStatus 回收单列表手动改状态
 // @Summary 回收单改状态
-// @Tags 大件垃圾清运-作业单
+// @Tags 大件垃圾清运-回收单
 // @Accept application/json
 // @Product application/json
 // @Param data body dto.UpdateOrderStatusReq true "目标状态"
@@ -172,9 +185,9 @@ func (e AdminOrderApi) UpdateStatus(c *gin.Context) {
 }
 
 // Trace 回溯时间线
-// @Summary 作业单回溯
-// @Tags 大件垃圾清运-作业单
-// @Param id path int true "作业单ID"
+// @Summary 回收单明细
+// @Tags 大件垃圾清运-回收单
+// @Param id path int true "回收单ID"
 // @Success 200 {object} response.Response
 // @Router /api/v1/biz-order/{id}/trace [get]
 // @Security Bearer
@@ -224,7 +237,7 @@ func (e AdminStatApi) Summary(c *gin.Context) {
 
 // Update 后台编辑回收单
 // @Summary 编辑回收单
-// @Tags 大件垃圾清运-作业单
+// @Tags 大件垃圾清运-回收单
 // @Accept application/json
 // @Param data body dto.UpdateOrderReq true "data"
 // @Success 200 {object} response.Response
@@ -249,9 +262,9 @@ func (e AdminOrderApi) Update(c *gin.Context) {
 	e.OK(nil, "更新成功")
 }
 
-// Settle 后台回场结算：回到分拣站后补拍图片并录入整车总重，录完订单即完成。
+// Settle 后台回场结算：回到分拣站后补拍图片并录入整车总重，录完回收单即完成。
 // @Summary 回收单回场结算
-// @Tags 大件垃圾清运-作业单
+// @Tags 大件垃圾清运-回收单
 // @Accept application/json
 // @Param data body dto.OrderSettleReq true "分拣站、图片、总重量"
 // @Success 200 {object} response.Response
@@ -278,8 +291,8 @@ func (e AdminOrderApi) Settle(c *gin.Context) {
 
 // Delete 批量硬删除回收单：仅全局管理员（rolekey=admin）可用。
 // @Summary 硬删除回收单
-// @Tags 大件垃圾清运-作业单
-// @Param ids query string true "逗号分隔的订单ID"
+// @Tags 大件垃圾清运-回收单
+// @Param ids query string true "逗号分隔的回收单ID"
 // @Success 200 {object} response.Response
 // @Router /api/v1/biz-order [delete]
 // @Security Bearer

@@ -23,7 +23,7 @@ func InitBizRouter() {
 
 	auth := middleware.GetAuthMiddleware()
 
-	// 作业单：台账 / 录单 / 回溯
+	// 回收单：台账 / 录单 / 回溯
 	order := r.Group("/api/v1/biz-order").
 		Use(auth.MiddlewareFunc()).
 		Use(middleware.AuthCheckRole()).
@@ -32,6 +32,9 @@ func InitBizRouter() {
 		api := apis.AdminOrderApi{}
 		order.GET("", api.GetPage)
 		order.GET("/staff-options", api.StaffOptions)
+		// 旧路径 driver-options 已下线，但要显式登记且必须排在 /:id 之前：
+		// 否则会落进 /:id 被当成 ID 解析，500 掩盖真实的服务异常。
+		order.GET("/driver-options", api.RetiredDriverOptions)
 		order.GET("/:id", api.Get)
 		order.GET("/:id/trace", api.Trace)
 		order.POST("", api.Insert)
@@ -86,7 +89,7 @@ func InitBizRouter() {
 		region.GET("/options", regionApi.Options)
 	}
 
-	// 站点设置 · 回收人员：sys_user 的受限视图，跨用户/角色/作业单三表，自写 Api + Service。
+	// 站点设置 · 回收人员：sys_user 的受限视图，跨用户/角色/回收单三表，自写 Api + Service。
 	staffApi := apis.AdminStaffApi{}
 	staff := r.Group("/api/v1/biz-staff").
 		Use(auth.MiddlewareFunc()).
