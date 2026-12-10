@@ -7,6 +7,7 @@ import (
 	"gorm.io/gorm"
 
 	"go-admin/cmd/migrate/migration"
+	common "go-admin/common/models"
 )
 
 // 员工编号：给「回收员」账号一个稳定的业务标识（YG001）。
@@ -70,13 +71,16 @@ func _1796200000000StaffNo(db *gorm.DB, version string) error {
 		if err != nil {
 			return err
 		}
-		if exists {
-			return nil
+		if !exists {
+			if err := tx.Exec("ALTER TABLE sys_user ADD UNIQUE KEY " + staffNoIndex + " (staff_no)").Error; err != nil {
+				return fmt.Errorf("add staff_no unique index: %w", err)
+			}
 		}
-		if err := tx.Exec("ALTER TABLE sys_user ADD UNIQUE KEY " + staffNoIndex + " (staff_no)").Error; err != nil {
-			return fmt.Errorf("add staff_no unique index: %w", err)
-		}
-		return nil
+
+		// 记录必须由迁移自己写：框架的 apply 循环只查 sys_migration 决定是否
+		// 执行，不代写记录。少了这句，本条会一直停在 pending，每次 migrate
+		// 都重跑一遍。
+		return tx.Create(&common.Migration{Version: version}).Error
 	})
 }
 

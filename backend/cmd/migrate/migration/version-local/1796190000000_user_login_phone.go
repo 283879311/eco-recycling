@@ -7,6 +7,7 @@ import (
 	"gorm.io/gorm"
 
 	"go-admin/cmd/migrate/migration"
+	common "go-admin/common/models"
 )
 
 // 用户三种登录标识的收口：微信 openid / 内部账号 / 手机号，任一即可登录。
@@ -39,20 +40,23 @@ func _1796190000000UserLoginPhone(db *gorm.DB, version string) error {
 			return fmt.Errorf("alter phone column: %w", err)
 		}
 
-		// 重复执行时索引已在，直接跳过。迁移重跑是常态（换库、回滚重建）。
+		// 重复执行时索引已在，跳过建索引。迁移重跑是常态（换库、回滚重建）。
 		exists, err := loginPhoneIndexExists(tx)
 		if err != nil {
 			return err
 		}
-		if exists {
-			return nil
+		if !exists {
+			if err := tx.Exec(
+				"ALTER TABLE sys_user ADD UNIQUE KEY " + loginPhoneIndex + " (phone, deleted_at)",
+			).Error; err != nil {
+				return fmt.Errorf("add phone unique index: %w", err)
+			}
 		}
-		if err := tx.Exec(
-			"ALTER TABLE sys_user ADD UNIQUE KEY " + loginPhoneIndex + " (phone, deleted_at)",
-		).Error; err != nil {
-			return fmt.Errorf("add phone unique index: %w", err)
-		}
-		return nil
+
+		// 记录必须由迁移自己写：框架的 apply 循环只查 sys_migration 决定是否
+		// 执行，不代写记录。少了这句，本条会一直停在 pending，每次 migrate
+		// 都重跑一遍。
+		return tx.Create(&common.Migration{Version: version}).Error
 	})
 }
 
