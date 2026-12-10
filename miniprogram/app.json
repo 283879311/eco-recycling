@@ -10,7 +10,8 @@
     "pages/settle/settle",
     "pages/history/history",
     "pages/audit/audit",
-    "pages/profile/profile"
+    "pages/profile/profile",
+    "pages/bind/bind"
   ],
   "window": {
     "navigationBarTitleText": "大件回收通",

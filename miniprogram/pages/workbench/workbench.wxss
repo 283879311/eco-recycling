@@ -48,7 +48,7 @@
   margin-top: 10rpx;
 }
 
-/* 本趟收运现场列表：一单多现场，司机要能一眼看出已收几处、分别在哪 */
+/* 本趟收运现场列表：一单多现场，回收人员要能一眼看出已收几处、分别在哪 */
 .site-block { margin-top: 8rpx; }
 .site-item {
   padding: 18rpx 0;
@@ -67,4 +67,16 @@
   color: #4e535b;
   display: block;
   margin-bottom: 6rpx;
+}
+
+/* 记录历史 / 个人中心 / 退出登录 三个入口贴页面底部。
+   页面撑满一屏，底部行用 auto 外边距推到最下；内容超过一屏时容器自然增高，
+   footer 跟着内容走，不会遮挡卡片。只在本页覆盖 app.wxss 的 .page。 */
+.page {
+  min-height: 100vh;
+  display: flex;
+  flex-direction: column;
+}
+.footer-row {
+  margin-top: auto;
 }

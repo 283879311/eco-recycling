@@ -8,7 +8,7 @@
  *   - 手机号是联系方式，也是登录标识之一，必填且必须唯一。
  *   - 用户昵称纯展示，选填，不拦流程。
  *
- * 为什么昵称要让司机自己点一下：微信自 2022-10-25 起不再把昵称交给小程序
+ * 为什么昵称要让回收人员自己点一下：微信自 2022-10-25 起不再把昵称交给小程序
  * （getUserInfo / getUserProfile 统一返回匿名数据），唯一还能拿到真实昵称的
  * 入口是 input type="nickname" 的「使用微信昵称」建议项。这个建议项只在输入
  * 框上弹，普通 Modal 弹不出来，所以只能由页面上的输入框承接。
@@ -38,7 +38,7 @@ Page({
     wxNickName: '',
     /**
      * 框里的昵称服务端还没有：值来自「上次输入没保存」的本机草稿，或用户刚改过。
-     * 标题旁据此标一个「未保存」，避免司机以为后台已经存了这个名字。
+     * 标题旁据此标一个「未保存」，避免回收人员以为后台已经存了这个名字。
      */
     nickUnsaved: false,
     /** 三个字段任一有改动才允许保存，避免无意义请求 */
@@ -54,7 +54,7 @@ Page({
     auditRemark: '',
     auditText: '',
     auditTagClass: '',
-    /** 后台此刻会显示的名字，给司机一个直观确认 */
+    /** 后台此刻会显示的名字，给回收人员一个直观确认 */
     displayName: '',
   },
 
@@ -93,7 +93,7 @@ Page({
         this._savedNick = data.wxNickName || '';
         this._userId = data.userId || 0;
         // 昵称只有两个来源：服务端保存过的，或本机上「上次填了没点保存」的草稿。
-        // 微信不会把昵称交给小程序，所以司机进页面时框里能看到的，只能是这两个之一——
+        // 微信不会把昵称交给小程序，所以回收人员进页面时框里能看到的，只能是这两个之一——
         // 服务端为空就用草稿顶上，让「我的微信昵称」真的显示在框里，而不是只剩一行说明。
         const draft = this._savedNick ? '' : this.readNickDraft();
         const wxNickName = this._savedNick || draft;
@@ -122,7 +122,7 @@ Page({
   /**
    * 后台展示名口径，与后端 personNameExpr 保持一致：
    * 姓名 → 用户昵称 → 员工编号 → 未填姓名。
-   * 三处都必须同口径，否则司机会看到「我这里填了昵称，后台还是编号」。
+   * 三处都必须同口径，否则回收人员会看到「我这里填了昵称，后台还是编号」。
    */
   pickDisplayName(d) {
     return d.nickName || d.wxNickName || d.staffNo || '未填姓名';
@@ -223,7 +223,7 @@ Page({
     const phone = (this.data.phone || '').trim();
     const wxNickName = (this.data.wxNickName || '').trim();
 
-    // 服务端同样会校验，这里先拦一次只是不让司机白等一个往返
+    // 服务端同样会校验，这里先拦一次只是不让回收人员白等一个往返
     if (!this.data.nameLocked && !realName) {
       wx.showToast({ title: '请填写姓名', icon: 'none' });
       return;

@@ -1,0 +1,49 @@
+/* 扫码绑定页：卡片与按钮沿用 app.wxss 通用类，这里只补布局 */
+
+.page {
+  padding: 24rpx;
+  box-sizing: border-box;
+  min-height: 100vh;
+  display: flex;
+  flex-direction: column;
+}
+
+/* 读取中：居中等一行字，避免卡片闪一下再变 */
+.state {
+  flex: 1;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 120rpx 0;
+}
+
+.center {
+  display: block;
+  text-align: center;
+  margin-top: 20rpx;
+}
+
+/* 确认页的三行信息：键固定宽度，值右对齐，长编号也不折行 */
+.kv {
+  display: flex;
+  align-items: center;
+  padding: 14rpx 0;
+  font-size: 28rpx;
+  border-bottom: 2rpx solid #f2f3f5;
+}
+
+.kv:last-child {
+  border-bottom: none;
+}
+
+.kv .k {
+  width: 160rpx;
+  flex-shrink: 0;
+  color: #8a9099;
+}
+
+.kv .v {
+  flex: 1;
+  text-align: right;
+  word-break: break-all;
+}

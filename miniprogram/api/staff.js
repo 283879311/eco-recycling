@@ -88,6 +88,39 @@ function wxRegister(registerToken, nickName, phone) {
   });
 }
 
+/**
+ * 读取绑定码指向的员工，供扫码确认页展示（免鉴权）。
+ *
+ * 不消费凭证，可以重复读。码无效 / 过期 / 已被使用由后端返回
+ * WX_BIND_EXPIRED，页面据此给明确原因，而不是笼统说「失败」。
+ */
+function bindQRInfo(scene) {
+  return request({
+    url: PREFIX + '/bind-qr-info',
+    method: 'GET',
+    absolute: true,
+    auth: false,
+    data: { scene },
+  }).then((d) => d || {});
+}
+
+/**
+ * 提交扫码绑定：把当前微信绑到码指向的员工（免鉴权，一次性码）。
+ *
+ * 此时员工还没有可用的微信身份，拿不到 token，所以 auth: false；
+ * 授权依据是后台生成的 15 分钟一次性码，不是登录态。
+ * 成功也不写 token —— 绑定后由员工自己走微信登录，避免在这里替他登录。
+ */
+function bindWechatByQR(scene, code) {
+  return request({
+    url: PREFIX + '/bind-wechat-by-qr',
+    method: 'POST',
+    absolute: true,
+    auth: false,
+    data: { scene, code },
+  }).then((d) => d || {});
+}
+
 /** 自身资料与审核状态。账号被驳回时 auditRemark 是驳回原因。 */
 function me() {
   return request({ url: PREFIX + '/me', method: 'GET', absolute: true });
@@ -126,7 +159,7 @@ function updateProfile(payload) {
   });
 }
 
-/** 我的作业单列表：status 20 进行中 / 10 待开始；由后端强制按 staffId 过滤 */
+/** 我的回收单列表：status 20 进行中 / 10 待开始；由后端强制按 staffId 过滤 */
 function listOrders(params) {
   return request({
     url: PREFIX + '/orders',
@@ -136,7 +169,7 @@ function listOrders(params) {
   });
 }
 
-/** 作业单详情（含点位、货物、回场） */
+/** 回收单详情（含点位、货物、回场） */
 function getOrder(id) {
   return request({
     url: PREFIX + '/orders/' + id,
@@ -277,6 +310,8 @@ module.exports = {
   login,
   wxLogin,
   wxRegister,
+  bindQRInfo,
+  bindWechatByQR,
   me,
   updateProfile,
   logout,

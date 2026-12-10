@@ -1,0 +1,69 @@
+<!--
+  扫码绑定微信：四态一页。
+  独立页面而不是弹窗：管理员把二维码放到员工手机上扫，员工是在自己的
+  微信里打开小程序，走的是新页面栈，没有「上一页」可退。
+-->
+<view class="page">
+  <view wx:if="{{status === 'loading'}}" class="state">
+    <text class="hint">正在读取绑定信息…</text>
+  </view>
+
+  <block wx:elif="{{status === 'confirm'}}">
+    <view class="card">
+      <text class="card-title">确认绑定</text>
+      <text class="hint">绑定后，当前微信可以直接一键登录下面这个员工账号。</text>
+      <view class="kv">
+        <text class="k">员工编号</text>
+        <text class="v">{{target.staffNo || '—'}}</text>
+      </view>
+      <view class="kv">
+        <text class="k">姓名</text>
+        <text class="v">{{target.name || '未填姓名'}}</text>
+      </view>
+      <view class="kv">
+        <text class="k">角色</text>
+        <text class="v">{{target.roleName || '—'}}</text>
+      </view>
+    </view>
+
+    <view class="btn-row">
+      <button
+        class="primary-btn"
+        loading="{{binding}}"
+        disabled="{{binding}}"
+        bindtap="onConfirm"
+      >确认绑定</button>
+    </view>
+    <text class="hint center">请确认这是你自己的微信，再点「确认绑定」。</text>
+  </block>
+
+  <block wx:elif="{{status === 'done'}}">
+    <view class="card">
+      <text class="card-title">绑定成功</text>
+      <view class="kv">
+        <text class="k">员工编号</text>
+        <text class="v">{{done.staffNo || '—'}}</text>
+      </view>
+      <view class="kv">
+        <text class="k">姓名</text>
+        <text class="v">{{done.name || '未填姓名'}}</text>
+      </view>
+      <text class="hint">以后打开小程序，直接在登录页点「微信一键登录」即可。</text>
+    </view>
+
+    <view class="btn-row">
+      <button class="primary-btn" bindtap="goLogin">去登录</button>
+    </view>
+  </block>
+
+  <block wx:else>
+    <view class="card">
+      <text class="card-title">无法绑定</text>
+      <text class="hint">{{errMsg}}</text>
+    </view>
+
+    <view class="btn-row">
+      <button class="ghost-btn" bindtap="goLogin">返回登录</button>
+    </view>
+  </block>
+</view>
