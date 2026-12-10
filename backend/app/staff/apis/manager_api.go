@@ -74,7 +74,7 @@ func (e ManagerApi) Orders(c *gin.Context) {
 	pageOK(&e.Api, list, int(count), req.GetPageIndex(), req.GetPageSize(), "查询成功")
 }
 
-// OrderDetail 单条回收单的作业回溯（只读）。越权单返回 403。
+// OrderDetail 单条回收单的明细（只读）。越权单返回 403。
 func (e ManagerApi) OrderDetail(c *gin.Context) {
 	var req dto.OrderDetailReq
 	if err := e.MakeContext(c).MakeOrm().Bind(&req, nil).Errors; err != nil {

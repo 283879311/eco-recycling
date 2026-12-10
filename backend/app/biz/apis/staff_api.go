@@ -16,7 +16,7 @@ import (
 
 // AdminStaffApi 站点设置 · 站点员工维护。
 //
-// 人员是 sys_user 的受限视图，跨了「用户 + 角色 + 作业单」三张表，
+// 人员是 sys_user 的受限视图，跨了「用户 + 角色 + 回收单」三张表，
 // 超出单表 CRUD，因此不使用泛型 actions，改为显式 Api + Service。
 //
 // 路径参数统一用 strconv 解析，不走 dto.ObjectById：这里的 Update 同时要读
@@ -174,7 +174,7 @@ func (e AdminStaffApi) Update(c *gin.Context) {
 
 // Remove 删除站点员工
 // @Summary 删除站点员工
-// @Description 员工仍有未完成作业单（待装车/作业中）时拒绝删除，需改为停用
+// @Description 员工仍有未完成回收单（待装车/回收中）时拒绝删除，需改为停用
 // @Tags 大件垃圾清运-站点设置
 // @Param id path int true "用户ID"
 // @Success 200 {object} response.Response
@@ -202,7 +202,7 @@ func (e AdminStaffApi) Remove(c *gin.Context) {
 
 // RemoveBatch 批量删除员工
 // @Summary 批量删除员工
-// @Description 选中的员工中任一个有未完成作业单时整批拒绝，需改为停用
+// @Description 选中的员工中任一个有未完成回收单时整批拒绝，需改为停用
 // @Tags 大件垃圾清运-站点设置
 // @Accept application/json
 // @Success 200 {object} response.Response

@@ -94,7 +94,7 @@ func isManagerRole(roleKey string) bool {
 	return false
 }
 
-// isFieldWorker 能执行打卡/结算等现场作业的角色。
+// isFieldWorker 能执行打卡/结算等现场回收的角色。
 func isFieldWorker(roleKey string) bool {
 	switch roleKey {
 	case "recycler", "station_chief":

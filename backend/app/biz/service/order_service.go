@@ -12,18 +12,18 @@ import (
 )
 
 // ErrNotFound 单据不存在
-var ErrNotFound = errors.New("订单不存在")
+var ErrNotFound = errors.New("回收单不存在")
 
-// OrderService 作业单查询/录单业务（不含状态流转，流转在 ClockService）
+// OrderService 回收单查询/录单业务（不含状态流转，流转在 ClockService）
 type OrderService struct {
 	db *gorm.DB
 }
 
 func NewOrderService(db *gorm.DB) *OrderService { return &OrderService{db: db} }
 
-// genOrderNo 生成作业单号 GD+yyyyMMddHH+4位序号（每小时从 0001 起）。
+// genOrderNo 生成回收单号 GD+yyyyMMddHH+4位序号（每小时从 0001 起）。
 // 序号存独立表 biz_order_no_seq，按小时原子自增，与 biz_order 解耦：
-// 删除订单不回退序号，单号永不复用；uk_order_no 仍作唯一兜底。
+// 删除回收单不回退序号，单号永不复用；uk_order_no 仍作唯一兜底。
 // 调用方必须传入事务，使序号分配与建单同生共死。
 func genOrderNo(tx *gorm.DB) (string, error) {
 	hourKey := time.Now().Format("2006010215")
@@ -97,7 +97,7 @@ func (s *OrderService) CreateByAdmin(staffId int64, source int, planAddress *str
 	return o, nil
 }
 
-// ListByStaff 回收人员端作业单列表（强制 staff_id 过滤）
+// ListByStaff 回收人员端回收单列表（强制 staff_id 过滤）
 func (s *OrderService) ListByStaff(staffId int64, req dto.OrderListReq) ([]models.BizOrder, int64, error) {
 	q := s.db.Model(&models.BizOrder{}).Where("staff_id = ? AND deleted_at = 0", staffId)
 	if req.Status != nil {
@@ -125,7 +125,7 @@ func (s *OrderService) ListByStaff(staffId int64, req dto.OrderListReq) ([]model
 	return list, total, err
 }
 
-// GetDetail 作业单详情（含装车点位+货物清单+回场记录）
+// GetDetail 回收单详情（含装车点位+货物清单+回场记录）
 func (s *OrderService) GetDetail(staffId, orderId int64) (*models.BizOrder, []models.BizOrderLoadRecord, *models.BizOrderSettleRecord, error) {
 	var order models.BizOrder
 	if err := s.db.Where("id = ? AND staff_id = ? AND deleted_at = 0", orderId, staffId).First(&order).Error; err != nil {
@@ -159,7 +159,7 @@ func (s *OrderService) GetDetail(staffId, orderId int64) (*models.BizOrder, []mo
 	return &order, loads, settlePtr, nil
 }
 
-// CurrentActive 查询回收人员当前作业中趟次（无则返回 ErrNotFound）
+// CurrentActive 查询回收人员当前回收中趟次（无则返回 ErrNotFound）
 func (s *OrderService) CurrentActive(staffId int64) (*models.BizOrder, error) {
 	var o models.BizOrder
 	err := s.db.Where("staff_id = ? AND status = ? AND deleted_at = 0", staffId, models.OrderStatusActive).

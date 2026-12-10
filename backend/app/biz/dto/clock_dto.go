@@ -44,7 +44,7 @@ type SettleReq struct {
 	Remark      *string         `json:"remark"`
 	// StationId 回场分拣站（选填）。
 	// 回收人员回到分拣站时可选中，站点名由后端按 id 回查写入；若回收人员未回到分拣站
-	// 则不传，订单结算后仍会置为已完成，分拣站留空等后台补录。
+	// 则不传，回收单结算后仍会置为已完成，分拣站留空等后台补录。
 	StationId *int64 `json:"stationId"`
 }
 

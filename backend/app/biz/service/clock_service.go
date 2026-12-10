@@ -42,7 +42,7 @@ type ClockService struct {
 func NewClockService(db *gorm.DB) *ClockService { return &ClockService{db: db} }
 
 // Load 装车打卡（3.5）：
-// - 无 orderId：行锁查当前作业中趟次，无则自动建 source=4 单
+// - 无 orderId：行锁查当前回收中趟次，无则自动建 source=4 单
 // - 有 orderId：校验状态 10/20
 // - 写点位记录 + 货物明细，point_seq = MAX+1
 // - 首次打卡触发 10→20
@@ -73,21 +73,21 @@ func (s *ClockService) LoadWithSource(staffId int64, req *dto.LoadReq, dataSourc
 				Where("id = ? AND staff_id = ? AND deleted_at = 0", *req.OrderId, staffId).
 				First(&order).Error
 			if errors.Is(err, gorm.ErrRecordNotFound) {
-				return bizErr(CodeNotFound, "作业单不存在或不属于当前回收人员")
+				return bizErr(CodeNotFound, "回收单不存在或不属于当前回收人员")
 			}
 			if err != nil {
 				return err
 			}
 			if order.Status != models.OrderStatusPending && order.Status != models.OrderStatusActive {
-				return bizErr(CodeActiveTripExists, "作业单状态不允许装车打卡")
+				return bizErr(CodeActiveTripExists, "回收单状态不允许装车打卡")
 			}
 		} else {
-			// 无 orderId：行锁查当前作业中趟次（同一回收人员并发打卡在此串行化）
+			// 无 orderId：行锁查当前回收中趟次（同一回收人员并发打卡在此串行化）
 			err = tx.Clauses(clause.Locking{Strength: "UPDATE"}).
 				Where("staff_id = ? AND status = ? AND deleted_at = 0", staffId, models.OrderStatusActive).
 				Order("created_at DESC").First(&order).Error
 			if errors.Is(err, gorm.ErrRecordNotFound) {
-				// 无作业中趟次 → 自动建回收人员自建单 source=4
+				// 无回收中趟次 → 自动建回收人员自建单 source=4
 				no, genErr := genOrderNo(tx)
 				if genErr != nil {
 					return genErr
@@ -174,7 +174,7 @@ func (s *ClockService) LoadWithSource(staffId int64, req *dto.LoadReq, dataSourc
 			}
 		}
 
-		// 订单还没有区域归属时，用本次（或首个）打卡站点的区域补上；
+		// 回收单还没有区域归属时，用本次（或首个）打卡站点的区域补上；
 		// 已有归属则不动——后台录单时按计划站点定的区域是真意图，不被现场改掉。
 		if err := fillOrderRegion(tx, int64(order.Id)); err != nil {
 			return err
@@ -222,12 +222,12 @@ func (s *ClockService) SettleWithSource(staffId, orderId int64, req *dto.SettleR
 			Where("id = ? AND staff_id = ? AND deleted_at = 0", orderId, staffId).
 			First(&order).Error; err != nil {
 			if errors.Is(err, gorm.ErrRecordNotFound) {
-				return bizErr(CodeNotFound, "作业单不存在或不属于当前回收人员")
+				return bizErr(CodeNotFound, "回收单不存在或不属于当前回收人员")
 			}
 			return err
 		}
 
-		// 状态校验：必须作业中 20
+		// 状态校验：必须回收中 20
 		if order.Status != models.OrderStatusActive {
 			return bizErr(CodeOrderStatusInvalid, fmt.Sprintf("结算要求状态 20，当前 %d", order.Status))
 		}
@@ -247,11 +247,11 @@ func (s *ClockService) SettleWithSource(staffId, orderId int64, req *dto.SettleR
 		tx.Model(&models.BizOrderSettleRecord{}).
 			Where("order_id = ? AND deleted_at = 0", orderId).Count(&exists)
 		if exists > 0 {
-			return bizErr(CodeOrderStatusInvalid, "该作业单已结算")
+			return bizErr(CodeOrderStatusInvalid, "该回收单已结算")
 		}
 
 		// 回场分拣站（选填）：传了就必须是启用中的 type=2 站点，站点名以库里为准。
-		// 回收人员未回到分拣站时可以不传，订单照常结单，分拣站留空等后台补录。
+		// 回收人员未回到分拣站时可以不传，回收单照常结单，分拣站留空等后台补录。
 		var stationId *int64
 		var stationName *string
 		if req.StationId != nil && *req.StationId > 0 {
@@ -293,7 +293,7 @@ func (s *ClockService) SettleWithSource(staffId, orderId int64, req *dto.SettleR
 		if err := tx.Create(&settle).Error; err != nil {
 			return err
 		}
-		// 主表同步：回收单列表与作业回溯读的都是 biz_order.total_weight，
+		// 主表同步：回收单列表与回收明细读的都是 biz_order.total_weight，
 		// 回收人员结算不写这里会导致后台总重量为空（与时间线口径打架）。
 		if err := tx.Model(&models.BizOrder{}).Where("id = ?", orderId).
 			Updates(map[string]interface{}{

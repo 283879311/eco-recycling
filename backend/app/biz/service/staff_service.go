@@ -27,7 +27,7 @@ import (
 // 四处硬约束：
 //  1. 新增必须带密码，且落库前由 models.SysUser 的 BeforeCreate 走 bcrypt；
 //  2. 修改不允许改账号，密码留空表示不变；
-//  3. 删除前检查是否有未完成作业单（status 10/20），有则拒绝，提示改为停用——
+//  3. 删除前检查是否有未完成回收单（status 10/20），有则拒绝，提示改为停用——
 //     否则员工的历史趟次会挂在已删除的账号上；
 //  4. 状态切换即停用/启用：停用后回收员端登录立刻失效（StaffAuthenticator 校验 status）。
 type BizStaff struct {
@@ -58,8 +58,8 @@ const RoleStatusEnabled = adminModels.RoleStatusEnabled
 // 所有按 id 的读、改、删、审核都必须经过它，而不只是列表：只在列表上过滤
 // 等于 IDOR —— 列表里看不到，拿着 id 直接请求仍然能读到、改到、删到。
 //
-// 范围口径与订单一致（见 admin_service.chiefOrderScopeSQL）：站长只管自己
-// 直接绑定站点里的人，区域展开不参与。两处若用不同口径，会出现「订单里看不到
+// 范围口径与回收单一致（见 admin_service.chiefOrderScopeSQL）：站长只管自己
+// 直接绑定站点里的人，区域展开不参与。两处若用不同口径，会出现「回收单里看不到
 // 的人，却能在员工管理里改」这种自相矛盾。
 func (e *BizStaff) staffUserScope(db *gorm.DB, op AuditOperator) *gorm.DB {
 	// 员工边界只认 user_type，不认 role_id 集合：角色是可变的，人的归属不会
@@ -826,7 +826,7 @@ func (e *BizStaff) UpdateStatus(id int, status string, p *actions.DataPermission
 	return nil
 }
 
-// Remove 删除员工。有未完成作业单时拒绝，避免历史趟次挂到已删账号上。
+// Remove 删除员工。有未完成回收单时拒绝，避免历史趟次挂到已删账号上。
 func (e *BizStaff) Remove(id int, p *actions.DataPermission, op AuditOperator) error {
 	var user adminModels.SysUser
 	db := e.staffUserScope(e.Orm.Scopes(actions.Permission("sys_user", p)), op).First(&user, id)
@@ -848,7 +848,7 @@ func (e *BizStaff) Remove(id int, p *actions.DataPermission, op AuditOperator) e
 	return e.removeStationLinks([]int{id})
 }
 
-// RemoveBatch 批量删除员工。任一员工有未完成作业单时整批拒绝——
+// RemoveBatch 批量删除员工。任一员工有未完成回收单时整批拒绝——
 // 批量操作最怕删一半留一半，宁可什么都不做并提示改为停用。
 func (e *BizStaff) RemoveBatch(ids []int, p *actions.DataPermission, op AuditOperator) error {
 	ids = uniqueIds(ids)
@@ -882,7 +882,7 @@ func (e *BizStaff) RemoveBatch(ids []int, p *actions.DataPermission, op AuditOpe
 	return e.removeStationLinks(ids)
 }
 
-// assertNoActiveOrders 校验这些员工没有待装车/作业中的作业单。
+// assertNoActiveOrders 校验这些员工没有待装车/回收中的回收单。
 func (e *BizStaff) assertNoActiveOrders(ids []int) error {
 	var active int64
 	if err := e.Orm.Model(&models.BizOrder{}).
@@ -892,7 +892,7 @@ func (e *BizStaff) assertNoActiveOrders(ids []int) error {
 		return err
 	}
 	if active > 0 {
-		return bizErr(StaffRuleCode, "选中的员工还有未完成的作业单，不能删除；可改为停用")
+		return bizErr(StaffRuleCode, "选中的员工还有未完成的回收单，不能删除；可改为停用")
 	}
 	return nil
 }

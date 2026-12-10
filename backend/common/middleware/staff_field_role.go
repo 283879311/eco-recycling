@@ -7,7 +7,7 @@ import (
 	"github.com/go-admin-team/go-admin-core/v2/sdk"
 )
 
-// RequireFieldWorker 拦住「只看数、不干活」的管理角色调用现场作业接口。
+// RequireFieldWorker 拦住「只看数、不干活」的管理角色调用现场回收接口。
 //
 // 小程序端已经把站点管理员/系统管理员分流到管理台，但接口是可以直接调的：
 // 他们拿自己的 token 打卡、回场结算没有任何业务意义，还会把这些单挂到自己
@@ -36,7 +36,7 @@ func RequireFieldWorker() gin.HandlerFunc {
 			c.Next()
 			return
 		}
-		response.Error(c, 403, nil, "当前账号只能查看数据，不能执行现场作业")
+		response.Error(c, 403, nil, "当前账号只能查看数据，不能执行现场回收")
 		c.Abort()
 	}
 }

@@ -6,15 +6,15 @@ import (
 	"go-admin/common/models"
 )
 
-// 作业单状态（一趟车一张单）
+// 回收单状态（一趟车一张单）
 const (
 	OrderStatusPending   = 10 // 待装车
-	OrderStatusActive    = 20 // 作业中
+	OrderStatusActive    = 20 // 回收中
 	OrderStatusSettled   = 30 // 已回场
 	OrderStatusCancelled = 90 // 已取消
 )
 
-// 作业单来源
+// 回收单来源
 const (
 	SourceProperty    = 1 // 物业
 	SourceStreet      = 2 // 街道
@@ -28,7 +28,7 @@ const (
 	DataSourceAdmin = 1 // 后台补录
 )
 
-// BizOrder 作业单（趟）。
+// BizOrder 回收单（趟）。
 // 内嵌 Model / ControlBy / ModelTime 是框架契约：
 // - ControlBy 提供 create_by，数据权限按它过滤；
 // - ModelTime 的 DeletedAt 是 soft_delete.DeletedAt（活行 0，非 NULL），与 DDL bigint 一致。
@@ -64,5 +64,5 @@ func (BizOrder) TableName() string { return "biz_order" }
 
 func (e *BizOrder) GetId() interface{} { return e.Id }
 
-// Active 是否为作业中状态
+// Active 是否为回收中状态
 func (o BizOrder) Active() bool { return o.Status == OrderStatusActive }

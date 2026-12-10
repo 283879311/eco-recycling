@@ -354,7 +354,7 @@ const (
 
 // GeoNearbyPlace 一个周边地址候选。
 //
-// Lng/Lat 已转成 GCJ-02：小程序地图组件、附近站点接口、订单落库统一是 GCJ-02，
+// Lng/Lat 已转成 GCJ-02：小程序地图组件、附近站点接口、回收单落库统一是 GCJ-02，
 // 在这里转完前端就不用再实现一遍坐标转换（小程序端没有 geo_transform 的对应版本）。
 //
 // Distance 由后端用 haversine 重算，不采用天地图的 distance 字符串：

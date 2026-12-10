@@ -79,7 +79,7 @@ func registerStaffRoutes(r *gin.Engine, mw *jwt.GinJWTMiddleware, prefix string)
 		// 站点列表：回场结算选分拣站（按类型查全量，不受 5km 半径限制）
 		g.GET("/stations", station.List)
 
-		// 现场作业接口：多挂一道角色闸，站点管理员/系统管理员只能看不能干。
+		// 现场回收接口：多挂一道角色闸，站点管理员/系统管理员只能看不能干。
 		field := g.Group("").Use(middleware.RequireFieldWorker())
 
 		upload := apis.UploadApi{}

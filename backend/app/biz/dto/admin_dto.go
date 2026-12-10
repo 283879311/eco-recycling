@@ -8,7 +8,7 @@ import (
 	"go-admin/common/dto"
 )
 
-// AdminOrderPageReq 后台回收单列表查询（原作业台账）
+// AdminOrderPageReq 后台回收单列表查询
 type AdminOrderPageReq struct {
 	dto.Pagination `search:"-"`
 	OrderNo        string `form:"orderNo" search:"type:contains;column:order_no;table:biz_order"`
@@ -17,7 +17,7 @@ type AdminOrderPageReq struct {
 	Source         *int   `form:"source" search:"type:exact;column:source;table:biz_order"`
 	BeginTime      string `form:"beginTime" search:"type:gte;column:created_at;table:biz_order"`
 	EndTime        string `form:"endTime" search:"type:lte;column:created_at;table:biz_order"`
-	// 站点 / 区域筛选：订单本身没有区域字段，按「该单的有效站点落在所选区域」落地
+	// 站点 / 区域筛选：回收单本身没有区域字段，按「该单的有效站点落在所选区域」落地
 	// （biz_community 档案有省市区镇四级 ID）。有效站点 = 打卡选中的站点；
 	// 无打卡站点（后台录单的单）回退为回收员在站点员工里绑定的站点，与列表展示同口径。
 	// search:"-" 由 service 手工拼 EXISTS，框架的 MakeCondition 表达不了跨表子查询。
@@ -36,7 +36,7 @@ type UpdateOrderStatusReq struct {
 	Status int `json:"status"`
 }
 
-// OrderSiteReq 收运现场：一个订单可能有多个收运现场（小区/流动回收站），
+// OrderSiteReq 收运现场：一个回收单可能有多个收运现场（小区/流动回收站），
 // 每个现场各自一组补拍图片。StationId 指向 biz_community，站点名与地址由后端回查，
 // 不采信客户端传值。
 type OrderSiteReq struct {
@@ -46,7 +46,7 @@ type OrderSiteReq struct {
 	Remark    *string  `json:"remark"`
 }
 
-// OrderSettleReq 回场结算：回到分拣站后补拍图片并录入整车总重，录完订单即完成。
+// OrderSettleReq 回场结算：回到分拣站后补拍图片并录入整车总重，录完回收单即完成。
 type OrderSettleReq struct {
 	StationId   int64    `json:"stationId"`
 	Address     *string  `json:"address"`
@@ -71,7 +71,7 @@ type UpdateOrderReq struct {
 	// Sites 收运现场（可多个）：提交后整体替换后台补录的现场记录，
 	// 回收人员上报的现场（data_source=2）不受影响。
 	Sites []OrderSiteReq `json:"sites"`
-	// Settle 回场结算，选填；填了就等价于完成回场，订单置为已完成。
+	// Settle 回场结算，选填；填了就等价于完成回场，回收单置为已完成。
 	Settle *OrderSettleReq `json:"settle"`
 }
 
@@ -174,7 +174,7 @@ type TraceEvent struct {
 	PointSeq int       `json:"pointSeq,omitempty"`
 	Photos   []string  `json:"photos"`
 	Address  *string   `json:"address"`
-	// StationName 该次作业对应的站点名：现场为收运站点，结算为回场分拣站。
+	// StationName 该次回收对应的站点名：现场为收运站点，结算为回场分拣站。
 	StationName *string  `json:"stationName"`
 	District    *string  `json:"district"`
 	Adcode      *string  `json:"adcode"`

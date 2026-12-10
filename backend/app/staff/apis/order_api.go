@@ -12,7 +12,7 @@ type OrderApi struct {
 	api.Api
 }
 
-// List 作业单列表（3.2）
+// List 回收单列表（3.2）
 func (e OrderApi) List(c *gin.Context) {
 	var req dto.OrderListReq
 	err := e.MakeContext(c).MakeOrm().Bind(&req, binding.Query).Errors
@@ -44,7 +44,7 @@ func (e OrderApi) List(c *gin.Context) {
 	pageOK(&e.Api, list, int(total), page, size, "查询成功")
 }
 
-// Detail 作业单详情（3.3）
+// Detail 回收单详情（3.3）
 func (e OrderApi) Detail(c *gin.Context) {
 	var req dto.OrderDetailReq
 	err := e.MakeContext(c).MakeOrm().Bind(&req, nil).Errors
@@ -60,7 +60,7 @@ func (e OrderApi) Detail(c *gin.Context) {
 	order, loads, settle, err := service.NewOrderService(e.Orm).GetDetail(staffId, req.OrderId)
 	if err != nil {
 		if err == service.ErrNotFound {
-			fail(&e.Api, 404, "作业单不存在")
+			fail(&e.Api, 404, "回收单不存在")
 		} else {
 			e.Error(500, err, err.Error())
 		}

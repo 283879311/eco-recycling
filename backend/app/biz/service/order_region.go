@@ -9,7 +9,7 @@ import (
 	"go-admin/app/biz/models"
 )
 
-// orderRegion 订单的区域归属，对应 biz_order 上那 5 个冗余列。
+// orderRegion 回收单的区域归属，对应 biz_order 上那 5 个冗余列。
 // 存的是 biz_region.id 的字符串形式，与 biz_community.county_id/town_id 同口径：
 // 用 varchar 是为了 JOIN 时不用做类型转换（CAST 会引发排序规则冲突）。
 type orderRegion struct {
@@ -21,7 +21,7 @@ type orderRegion struct {
 }
 
 // filled 是否真的定位到了区县/乡镇。
-// 没定位到就不该覆盖已有值——站点档案区域为空是数据质量问题，不能因此把订单的区域清成 NULL。
+// 没定位到就不该覆盖已有值——站点档案区域为空是数据质量问题，不能因此把回收单的区域清成 NULL。
 func (r orderRegion) filled() bool { return r.CountyId != "" || r.TownId != "" }
 
 // regionOfStation 按站点 id 取区域归属。站点不存在、已删或无区域时 ok=false。
@@ -50,7 +50,7 @@ func regionOfStation(tx *gorm.DB, stationId int64) (orderRegion, bool, error) {
 	return r, r.filled(), nil
 }
 
-// resolveOrderRegion 决定订单归哪个区域，优先级：
+// resolveOrderRegion 决定回收单归哪个区域，优先级：
 //  1. 该单第一个现场点位（point_seq 最小）所选的站点区域——实际收运发生地，最准；
 //  2. 该单没有任何站点时，回退到回收人员直绑站点（取 station_id 最小的启用绑定）——
 //     纯外勤自建单没有站点，只能按服务范围推断。
@@ -80,7 +80,7 @@ func resolveOrderRegion(tx *gorm.DB, orderId int64) (orderRegion, bool, error) {
 	return regionOfStation(tx, bindStationId)
 }
 
-// refreshOrderRegion 重算并写回订单区域（后台录单 / 改单后调用：站点变了区域要跟着变）。
+// refreshOrderRegion 重算并写回回收单区域（后台录单 / 改单后调用：站点变了区域要跟着变）。
 // 解析不出区域时不动原值，避免把已经填好的归属清空。
 func refreshOrderRegion(tx *gorm.DB, orderId int64) error {
 	r, ok, err := resolveOrderRegion(tx, orderId)

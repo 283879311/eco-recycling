@@ -62,7 +62,7 @@ func (e *BizCommunityService) Options(list *[]dto.BizCommunityOption, op dto.Ope
 // List 站点档案分页列表。
 //
 // 为什么要专用实现：通用 actions.Index 没法注入角色范围，站长会在
-// 「站点设置」和订单页的站点筛选里看到全部站点。这里把范围条件拼在
+// 「站点设置」和回收单页的站点筛选里看到全部站点。这里把范围条件拼在
 // 分页之前，count 与列表用同一段 WHERE。
 func (e *BizCommunityService) List(req *dto.BizCommunitySearch, op dto.OperatorInfo, p *actions.DataPermission) ([]models.BizCommunity, int64, error) {
 	list := make([]models.BizCommunity, 0)

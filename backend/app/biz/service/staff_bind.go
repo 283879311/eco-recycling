@@ -233,7 +233,7 @@ func (e *BizStaff) BindByQR(scene, code string) (*StaffBindResult, error) {
 	case err == nil && owner.UserId != user.UserId:
 		// 待审核的微信自助号就是典型的「幽灵号」：员工先点过微信一键登录，
 		// 系统当场给他建了一个待审核账号。此时不能自动合并——两个账号各有
-		// 自己的作业记录，合并归属风险太大，交给管理员删干净再绑。
+		// 自己的回收记录，合并归属风险太大，交给管理员删干净再绑。
 		if owner.AuditStatus == AuditPending {
 			return nil, bizErr(CodeWxBindRule,
 				"该微信已注册过一个待审核账号（编号 "+
@@ -284,7 +284,7 @@ func (e *BizStaff) bindableStaff(id int, op AuditOperator, p *actions.DataPermis
 	if db.Error != nil {
 		if errors.Is(db.Error, gorm.ErrRecordNotFound) {
 			// 用业务错误而不是 ErrNotFound：后者会被 writeError 映射成
-			// 「作业单不存在」，文案与场景完全不符。
+			// 「回收单不存在」，文案与场景完全不符。
 			return nil, nil, bizErr(StaffRuleCode, "员工不存在或已被删除")
 		}
 		return nil, nil, db.Error

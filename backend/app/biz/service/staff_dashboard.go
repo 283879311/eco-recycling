@@ -47,7 +47,7 @@ func (e *StaffDashboardService) Dashboard(req *dto.StaffDashboardReq, op dto.Ope
 	}
 
 	// ---- 卡片 ----
-	// 四条 SQL 分开写，不拼成一条大 JOIN：订单与打卡记录、结算记录都是一对多，
+	// 四条 SQL 分开写，不拼成一条大 JOIN：回收单与打卡记录、结算记录都是一对多，
 	// 拼一起会让 SUM(total_weight) 被打卡条数放大。
 	cards, err := e.cards(start, end, op)
 	if err != nil {
