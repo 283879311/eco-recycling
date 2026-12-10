@@ -50,7 +50,7 @@ import { ensureTianditu, tiandituFailText } from '@/utils/tianditu'
 import { gcj02ToWgs84 } from '@/utils/coord'
 
 /**
- * 只读位置预览（作业回溯时间线里点「地图」打开）。
+ * 只读位置预览（回收明细时间线里点「地图」打开）。
  *
  * 与 MapPicker 的分工：那个是「选一个点」，带搜索和确认；这个是「看一眼这个点在哪」，
  * 只有一个标记，不允许改动。分成两个组件而不是加个 readonly 开关，是因为两者的

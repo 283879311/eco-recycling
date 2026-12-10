@@ -32,7 +32,7 @@ export interface BizOrderItem {
   /** 现场图片：JSON 数组字符串，需前端 parse */
   images?: string
   /**
-   * 收运现场图片合集：一单多现场后，把所有现场（司机打卡 + 后台补录）的图片
+   * 收运现场图片合集：一单多现场后，把所有现场（回收人员打卡 + 后台补录）的图片
    * 去重合并成 JSON 数组字符串。老单没有现场记录时后端回退 images。
    */
   loadImages?: string
@@ -51,7 +51,7 @@ export interface BizOrderQuery {
   source?: number
   beginTime?: string
   endTime?: string
-  /** 区域四级 + 站点筛选：订单无区域字段，后端按「打卡站点落在所选区域」过滤 */
+  /** 区域四级 + 站点筛选：回收单无区域字段，后端按「打卡站点落在所选区域」过滤 */
   provinceId?: string
   cityId?: string
   countyId?: string
@@ -59,7 +59,7 @@ export interface BizOrderQuery {
   stationId?: number
 }
 
-/** 收运现场：一个订单可以有多个现场，每个现场一组补拍图片 */
+/** 收运现场：一个回收单可以有多个现场，每个现场一组补拍图片 */
 export interface OrderSiteInput {
   /** 收运站点 ID（biz_community.id） */
   stationId?: number
@@ -70,7 +70,7 @@ export interface OrderSiteInput {
   remark?: string
 }
 
-/** 回场结算：回到分拣站后补拍图片 + 整车总重，录完订单即完成 */
+/** 回场结算：回到分拣站后补拍图片 + 整车总重，录完回收单即完成 */
 export interface OrderSettleInput {
   /** 回场分拣站 ID（biz_community.type=2） */
   stationId?: number
@@ -90,7 +90,7 @@ export interface BizOrderForm {
   /** 录单初始状态：10 等待装车（默认）/ 30 已完成 / 90 已取消 */
   status?: number
   planAddress?: string
-  /** 选小区后回填；不选则为空，由司机现场定位 */
+  /** 选小区后回填；不选则为空，由回收人员现场定位 */
   planLng?: number
   planLat?: number
   appointTime?: string
@@ -100,11 +100,11 @@ export interface BizOrderForm {
   images?: string[]
   /** 总重量 kg，选填 */
   totalWeight?: number | null
-  /** 收运现场（可多个）：提交后整体替换后台补录的现场，司机打卡现场不受影响 */
+  /** 收运现场（可多个）：提交后整体替换后台补录的现场，回收人员打卡现场不受影响 */
   sites?: OrderSiteInput[]
-  /** 回场结算，选填；填了订单即为已完成 */
+  /** 回场结算，选填；填了回收单即为已完成 */
   settle?: OrderSettleInput
-  /** 编辑回填用：该单已有的现场记录（含司机打卡的，只读展示） */
+  /** 编辑回填用：该单已有的现场记录（含回收人员打卡的，只读展示） */
   existingLoads?: BizOrderLoadRecord[]
   /** 编辑回填用：回场记录是否存在（存在则回场区展示已填值） */
   hasSettle?: boolean
@@ -119,7 +119,7 @@ export interface BizOrderLoadRecord {
   address?: string
   stationId?: number
   stationName?: string
-  /** 1 后台补录 / 2 司机上报 */
+  /** 1 后台补录 / 2 回收人员上报 */
   dataSource?: number
   remark?: string
   goodsList?: GoodsItem[]
@@ -142,7 +142,7 @@ export interface StaffOption {
   userId?: number
   username?: string
   nickName?: string
-  /** 微信昵称（司机自助填）。姓名空时用它，不再退回 username */
+  /** 微信昵称（回收人员自助填）。姓名空时用它，不再退回 username */
   wxNickName?: string
   staffNo?: string
 }
@@ -160,7 +160,7 @@ export interface BizTraceEvent {
   pointSeq?: number
   photos?: string[]
   address?: string
-  /** 该次作业对应的站点名：现场为收运站点，结算为回场分拣站 */
+  /** 该次回收对应的站点名：现场为收运站点，结算为回场分拣站 */
   stationName?: string
   goodsList?: GoodsItem[]
   totalWeight?: string
@@ -227,7 +227,7 @@ export function listBizOrder(query: BizOrderQuery & PageQuery) {
   })
 }
 
-/** 司机下拉（站点员工名单；可选按站点过滤） */
+/** 回收人员下拉（站点员工名单；可选按站点过滤） */
 export function listStaffOptions(keyword: string, stationId?: number) {
   return request<ApiResponse<StaffOption[]>>({
     url: '/api/v1/biz-order/staff-options',
@@ -283,7 +283,7 @@ export function updateBizOrder(id: number, data: BizOrderForm) {
 
 /**
  * 回场结算：列表里直接补录「分拣站 + 图片 + 总重量」。
- * 成功后后端会把订单置为已完成并同步主表总重量。
+ * 成功后后端会把回收单置为已完成并同步主表总重量。
  */
 export function settleBizOrder(id: number, data: OrderSettleInput) {
   return request<ApiResponse<null>>({

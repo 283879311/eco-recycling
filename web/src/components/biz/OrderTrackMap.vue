@@ -33,7 +33,7 @@ import { gcj02ToWgs84 } from '@/utils/coord'
 import { hasCoord, traceKey } from '@/utils/orderTrace'
 
 /**
- * 收运轨迹（作业回溯页内嵌）。
+ * 收运轨迹（回收明细页内嵌）。
  *
  * 以前是每条记录一个「地图」弹窗，只能看一个点，看完整单要反复开关；
  * 运营真正想确认的是「这一趟跑了哪些地方、有没有跳点」。所以改成页面内

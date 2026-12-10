@@ -16,7 +16,7 @@ import { loadTrace } from './traceCache'
  * 回收单列表的展开行内容：按需取回溯数据。
  *
  * 展开行由 el-table 在展开时才渲染，onMounted 即「第一次展开」的时机，
- * 未展开的订单不会产生任何请求；结果进模块级缓存，反复展开不重复拉取。
+ * 未展开的回收单不会产生任何请求；结果进模块级缓存，反复展开不重复拉取。
  */
 defineOptions({ name: 'OrderTraceExpand' })
 

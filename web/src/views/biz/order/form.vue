@@ -68,7 +68,7 @@
       <!-- 收运现场：一单可多次收运，每个现场各自一组补拍图片 -->
       <el-form-item :label="$t('biz.order.sites')" class="site-item">
         <div class="site-block">
-          <!-- 司机打卡上报的现场只读：后台只做补录，不覆盖司机数据 -->
+          <!-- 回收人员打卡上报的现场只读：后台只做补录，不覆盖回收人员数据 -->
           <div v-if="staffSites.length" class="site-readonly">
             <div class="site-readonly__title">{{ $t('biz.order.siteReadonlyTip') }}</div>
             <div v-for="(rec, i) in staffSites" :key="'staff-' + i" class="site-readonly__row">
@@ -134,7 +134,7 @@
         </div>
       </el-form-item>
 
-      <!-- 回场结算：回到分拣站补拍图片 + 整车总重量，录完订单即完成 -->
+      <!-- 回场结算：回到分拣站补拍图片 + 整车总重量，录完回收单即完成 -->
       <el-form-item :label="$t('biz.order.settleSection')" class="site-item">
         <div class="settle-block">
           <div class="settle-block__row">
@@ -254,7 +254,7 @@ interface SiteRow {
 }
 
 const siteRows = ref<SiteRow[]>([])
-/** 司机打卡上报的现场：只读展示，不参与提交 */
+/** 回收人员打卡上报的现场：只读展示，不参与提交 */
 const staffSites = ref<BizOrderLoadRecord[]>([])
 const settleStationId = ref<number>()
 const settleWeight = ref<number>()
@@ -455,8 +455,8 @@ const openEdit = async(row: BizOrderItem) => {
   hydrating = false
 }
 
-// 司机名单来自站点员工：打开弹窗拉全量，选了收运现场后按第一个站点过滤。
-// keepSelected=true 用于编辑回填：单据上已指派的司机即便不在当前名单里也保留，
+// 回收人员名单来自站点员工：打开弹窗拉全量，选了收运现场后按第一个站点过滤。
+// keepSelected=true 用于编辑回填：单据上已指派的回收人员即便不在当前名单里也保留，
 // 避免打开编辑弹窗就把人清掉。
 const loadStaffs = async(stationId?: number, keepSelected = false) => {
   try {
@@ -484,7 +484,7 @@ const onSiteStationChange = (row: SiteRow, stationId: number) => {
   const hit = communityList.value.find((item) => item.id === stationId)
   if (!hit) return
   row.address = [hit.district, hit.address || hit.name].filter(Boolean).join(' ')
-  // 司机名单随第一个现场联动
+  // 回收人员名单随第一个现场联动
   if (siteRows.value[0] === row) void loadStaffs(stationId)
 }
 

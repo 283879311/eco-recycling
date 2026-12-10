@@ -117,7 +117,7 @@ export interface StaffItem {
    */
   staffNo?: string
   nickName?: string
-  /** 微信昵称：司机在小程序个人中心自助填写，与姓名并存（姓名优先） */
+  /** 微信昵称：回收人员在小程序个人中心自助填写，与姓名并存（姓名优先） */
   wxNickName?: string
   phone?: string
   /** 0未知 1男 2女 */
@@ -179,7 +179,7 @@ export interface StaffForm {
   username?: string
   /** 姓名选填：微信注册的账号没有昵称，留空时后台用员工编号识别 */
   nickName?: string
-  /** 微信昵称：正常由司机自助填写，这里开放给管理员代填；代填不覆盖姓名 */
+  /** 微信昵称：正常由回收人员自助填写，这里开放给管理员代填；代填不覆盖姓名 */
   wxNickName?: string
   phone?: string
   /** 0未知 1男 2女 */
@@ -313,7 +313,7 @@ export function updateStaff(id: Id, data: StaffForm) {
   })
 }
 
-/** 删除员工（有未完成作业单时后端会拒绝，需改为停用） */
+/** 删除员工（有未完成回收单时后端会拒绝，需改为停用） */
 export function delStaff(id: Id) {
   return request<ApiResponse<null>>({
     url: '/api/v1/biz-staff/' + id,
@@ -324,8 +324,8 @@ export function delStaff(id: Id) {
 /**
  * 批量删除员工。
  *
- * 与单删不同：后端对整批做校验——只要选中的人里有未完成作业单，
- * 整批拒绝（而不是只删掉没有作业单的那几个），避免用户以为删干净了。
+ * 与单删不同：后端对整批做校验——只要选中的人里有未完成回收单，
+ * 整批拒绝（而不是只删掉没有回收单的那几个），避免用户以为删干净了。
  */
 export function delStaffBatch(ids: Id[]) {
   return request<ApiResponse<null>>({

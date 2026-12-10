@@ -14,7 +14,7 @@
     </el-alert>
     <ProTable ref="tableRef" :table="table" selection row-key="id" :search-expanded="true" :actions-width="260">
       <template #search>
-        <!-- 地址五级占第一排（六列栅格：五个下拉 + 按钮列），订单号与时间落第二排。 -->
+        <!-- 地址五级占第一排（六列栅格：五个下拉 + 按钮列），回收单号与时间落第二排。 -->
         <el-form-item :label="$t('biz.order.province')">
           <el-select v-model="table.query.provinceId" :placeholder="$t('biz.order.province')" clearable @change="onProvinceChange">
             <el-option v-for="r in provinces" :key="r.id" :label="r.name" :value="String(r.id)" />
@@ -218,7 +218,7 @@ const checkStationBound = async() => {
     noStation.value = false
   }
 }
-// 状态下拉选项：四个状态自由互改（后台运营操作，不驱动司机打卡状态机）。
+// 状态下拉选项：四个状态自由互改（后台运营操作，不驱动回收人员打卡状态机）。
 const STATUS_OPTIONS = [
   { value: 10, label: t('biz.order.statusPending') },
   { value: 20, label: t('biz.order.statusActive') },

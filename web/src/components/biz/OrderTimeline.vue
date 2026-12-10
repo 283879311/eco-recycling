@@ -24,7 +24,7 @@
           </div>
           <div class="event-row"><span>{{ $t('biz.trace.address') }}：</span>{{ event.address || '-' }}</div>
 
-          <!-- GPS：司机端打卡应当带定位；后台补录本来就没有，整行不渲染，
+          <!-- GPS：回收端打卡应当带定位；后台补录本来就没有，整行不渲染，
                免得每一条都是「未记录」把真正缺定位的那次淹掉 -->
           <div v-if="event.gpsVisible" class="event-row">
             <span>{{ $t('biz.trace.gps') }}：</span>
@@ -110,7 +110,7 @@ import { hasCoord, traceKey } from '@/utils/orderTrace'
 import MapPreview from './MapPreview.vue'
 
 /**
- * 收运时间线（作业回溯 / 回收单列表展开行共用）。
+ * 收运时间线（回收明细 / 回收单列表展开行共用）。
  *
  * 只负责渲染，不负责取数：回溯页与列表展开行的数据来源、加载时机不同，
  * 取数逻辑留在各自容器里，避免组件内部隐式发请求。

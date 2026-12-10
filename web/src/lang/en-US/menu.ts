@@ -42,6 +42,6 @@ export default {
   // 清运业务：菜单名与前端 defineOptions 一致
   Biz: 'Cleaning Operations', // 清运业务
   BizOrderLedgerManage: 'Recycle Orders', // 回收单列表
-  BizTraceManage: 'Work Trace', // 作业回溯
+  BizTraceManage: 'Recycling Details', // 回收明细
   BizStatManage: 'Cleaning Statistics' // 清运统计
 }

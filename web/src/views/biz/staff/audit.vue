@@ -25,7 +25,7 @@
           <span class="audit__label">{{ $t('biz.staff.nickName') }}</span>
           <span v-if="row.nickName" class="audit__value">{{ row.nickName }}</span>
           <!--
-            姓名由管理员维护，微信注册的账号一定为空；此时回落司机自助填写的
+            姓名由管理员维护，微信注册的账号一定为空；此时回落回收人员自助填写的
             微信昵称，否则审核员面对一条待审申请只能看到工号，认不出是谁。
             昵称后挂浅色小标，避免被当成已经核实过的真实姓名。
           -->
