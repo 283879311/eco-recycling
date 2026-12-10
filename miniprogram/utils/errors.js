@@ -5,12 +5,12 @@
  *   1. HTTP 恒 200、业务码在 body.code（数字，如 400/409），msg 里带「CODE: 中文」前缀；
  *   2. 网络层错误，只有 message。
  * 因此先尝试从 message 的「CODE: 」前缀里取业务码，再回退 err.code。
- * 取不到中文时剥掉英文前缀再显示，避免把 STATION_INVALID 这类内部码弹给司机。
+ * 取不到中文时剥掉英文前缀再显示，避免把 STATION_INVALID 这类内部码弹给回收人员。
  */
 const MESSAGES = {
   GOODS_LIST_REQUIRED: '请至少填写一项货物',
-  ACTIVE_TRIP_EXISTS: '该作业单状态已变化，请刷新首页后重试',
-  ORDER_STATUS_INVALID: '该作业单状态已变化，请刷新首页',
+  ACTIVE_TRIP_EXISTS: '该回收单状态已变化，请刷新首页后重试',
+  ORDER_STATUS_INVALID: '该回收单状态已变化，请刷新首页',
   EMPTY_TRIP_CANNOT_SETTLE: '没有装车记录，不能回场结算',
   WEIGHT_INVALID: '总重必须大于 0',
   STATION_INVALID: '所选站点无效，请重新选择',

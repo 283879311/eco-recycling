@@ -21,7 +21,7 @@
 
   <view class="total-line" wx:if="{{inited && !errText}}">
     <text class="hint">共 {{total}} 条</text>
-    <text class="hint" wx:if="{{total}}">点开任意一单可查看作业回溯</text>
+    <text class="hint" wx:if="{{total}}">点开任意一单可查看回收明细</text>
   </view>
 
   <!-- 单据卡片 -->

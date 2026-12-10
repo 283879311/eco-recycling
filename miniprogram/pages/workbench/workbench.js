@@ -1,16 +1,16 @@
 /**
- * 工作台：回收员的现场作业首页
+ * 工作台：回收员的现场收运首页
  * ------------------------------------------------------------------
  * 2026-12 从 pages/index 拆出来：index 现在只做登录与角色分流，
  * 业务界面整体搬到这里，逻辑一行未改（差旅回归风险最小）。
  *
- * 一个作业单可以有多个收运现场：每次记录 = 一个现场，point_seq 自增。
- * 因此「进行中趟次」卡片要展示已收现场列表，司机才知道收了几处、下一处该去哪。
+ * 一个回收单可以有多个收运现场：每次记录 = 一个现场，point_seq 自增。
+ * 因此「进行中趟次」卡片要展示已收现场列表，回收人员才知道收了几处、下一处该去哪。
  *
  * 有进行中趟次(status=20) → 置顶卡显示已收现场 + 「继续添加收运现场」+「回场结算」
- * 无趟次 → 「选单开始」（待开始单）与「拍照记录」（司机自建单）
+ * 无趟次 → 「选单开始」（待开始单）与「拍照记录」（回收员自建单）
  *
- * 回场结算非必经：司机未做结算时订单保持收运中，由后台补录完成结单。
+ * 回场结算非必经：回收人员未做结算时回收单保持收运中，由后台补录完成结单。
  */
 const staff = require('../../api/staff.js');
 const { getToken } = require('../../utils/request.js');
@@ -83,7 +83,7 @@ Page({
       },
       (err) => {
         // 401 已由 request.js 清掉 token，回登录页；其它错误不拦人，
-        // 让业务接口自己报，避免网络抖动把已登录的司机赶出去。
+        // 让业务接口自己报，避免网络抖动把已登录的回收人员赶出去。
         if (err && err.code === 401) {
           wx.reLaunch({ url: '/pages/index/index' });
           return;
@@ -106,7 +106,7 @@ Page({
     this.refresh().then(() => wx.stopPullDownRefresh(), () => wx.stopPullDownRefresh());
   },
 
-  /** 拉取进行中趟次与待开始作业单 */
+  /** 拉取进行中趟次与待开始回收单 */
   refresh() {
     this.setData({ loading: true });
     const activeP = staff.listOrders({ status: 20, page: 1, pageSize: 1 });
@@ -147,7 +147,7 @@ Page({
       });
     }).catch((err) => {
       this.setData({ loading: false });
-      // 403 是审核中间件拦下的：直接把司机送到审核页，比只弹一句提示有用
+      // 403 是审核中间件拦下的：直接把回收人员送到审核页，比只弹一句提示有用
       if (err && err.code === 403) {
         wx.redirectTo({ url: '/pages/audit/audit?status=0&remark=' });
         return;
@@ -187,7 +187,7 @@ Page({
     wx.navigateTo({ url: '/pages/profile/profile' });
   },
 
-  /** 选择待开始作业单 → 进入装车页（拍照记录不传 orderId，由后端自建单） */
+  /** 选择待开始回收单 → 进入装车页（拍照记录不传 orderId，由后端自建单） */
   pickOrder(e) {
     const id = e.currentTarget.dataset.id;
     wx.navigateTo({ url: '/pages/load/load?orderId=' + id });

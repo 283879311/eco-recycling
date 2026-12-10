@@ -2,14 +2,14 @@
   <!-- 本趟汇总：多现场时先核对再结算，避免漏点 -->
   <view class="card">
     <text class="card-title">本趟汇总</text>
-    <view class="kv"><text class="k">作业单号</text><text class="v">{{orderNo || '加载中…'}}</text></view>
+    <view class="kv"><text class="k">回收单号</text><text class="v">{{orderNo || '加载中…'}}</text></view>
     <view class="kv"><text class="k">收运现场</text><text class="v">{{siteCount}} 处</text></view>
     <view class="kv" wx:if="{{goodsSummary}}"><text class="k">货物合计</text><text class="v ellipsis">{{goodsSummary}}</text></view>
-    <text class="hint">核对无误后填写整车总重并提交；提交后订单置为「已完成」。</text>
-    <text class="hint">若本次不结算，订单会保持「收运中」，由后台补录完成结单。</text>
+    <text class="hint">核对无误后填写整车总重并提交；提交后回收单置为「已完成」。</text>
+    <text class="hint">若本次不结算，回收单会保持「收运中」，由后台补录完成结单。</text>
   </view>
 
-  <!-- 回场分拣站：选填，后台结算必填，这里给司机留出不回场的余地 -->
+  <!-- 回场分拣站：选填，后台结算必填，这里给回收人员留出不回场的余地 -->
   <view class="card">
     <text class="section-title">回场分拣站（选填）</text>
     <text class="hint" wx:if="{{stationLoading}}">正在加载分拣站…</text>

@@ -11,11 +11,11 @@
     </view>
   </view>
 
-  <!-- 登录卡：默认账号登录，管理账号只能用这一种方式 -->
+  <!-- 登录卡：默认微信登录（回收员主入口），管理账号切到账号登录 -->
   <view class="login-card" wx:if="{{!booting}}">
     <view class="tabs">
-      <text class="tab {{loginMode === 'pwd' ? 'on' : ''}}" data-mode="pwd" bindtap="switchLoginMode">账号登录</text>
       <text class="tab {{loginMode === 'wx' ? 'on' : ''}}" data-mode="wx" bindtap="switchLoginMode">微信登录</text>
+      <text class="tab {{loginMode === 'pwd' ? 'on' : ''}}" data-mode="pwd" bindtap="switchLoginMode">账号登录</text>
     </view>
 
     <block wx:if="{{loginMode === 'pwd'}}">
@@ -32,7 +32,7 @@
 
     <block wx:else>
       <button class="primary-btn login-btn" loading="{{wxLoggingIn}}" bindtap="doWxLogin">微信一键登录</button>
-      <text class="hint login-hint">仅限一线回收员使用。管理账号请切到「账号登录」，微信登录会新建一个回收员账号。</text>
+      <text class="hint login-hint">回收员默认用微信登录，首次登录会自动注册并进入待审核。管理账号请点上方「账号登录」。</text>
     </block>
   </view>
 

@@ -1,10 +1,10 @@
 /**
- * 回场结算：回到分拣站后补录总重 + 回场照片，订单置为已完成
+ * 回场结算：回到分拣站后补录总重 + 回场照片，回收单置为已完成
  * ------------------------------------------------------------------
  * 一单多现场后，结算承担「收口」职责：把本趟所有现场的货物汇总核对一遍，
  * 填整车总重，选择回场分拣站（选填）。
  *
- * 分拣站不强制：司机没回到分拣站就不做结算，订单保持「收运中」，
+ * 分拣站不强制：回收人员没回到分拣站就不做结算，回收单保持「收运中」，
  * 由后台补录完成结单（后台回场结算必须选分拣站）。
  */
 const staff = require('../../api/staff.js');
@@ -47,7 +47,7 @@ Page({
 
   onLoad(options) {
     if (!options.orderId) {
-      wx.showToast({ icon: 'none', title: '未指定作业单，请从首页进入' });
+      wx.showToast({ icon: 'none', title: '未指定回收单，请从首页进入' });
     }
     this.setData({ orderId: options.orderId || '' });
     if (options.orderId) {
@@ -57,7 +57,7 @@ Page({
     this.locate();
   },
 
-  /** 拉作业单汇总：本趟收了几个现场、货物合计，供司机核对后再结算 */
+  /** 拉回收单汇总：本趟收了几个现场、货物合计，供回收人员核对后再结算 */
   loadOrder(id) {
     staff.getOrder(id).then((detail) => {
       const order = (detail && detail.order) || {};
@@ -91,7 +91,7 @@ Page({
         address: s.address || s.region || '',
         distanceText: s.distance ? formatDistance(s.distance) : '',
       }));
-      // 只有一个分拣站时自动选中，省一次点击；多个则由司机自己点
+      // 只有一个分拣站时自动选中，省一次点击；多个则由回收人员自己点
       let selectedId = this.data.selectedStationId;
       let selectedName = this.data.selectedStationName;
       if (!selectedId && items.length === 1) {
@@ -165,7 +165,7 @@ Page({
   submit() {
     if (this.data.submitting) return;
     if (!this.data.orderId) {
-      wx.showToast({ icon: 'none', title: '未指定作业单' });
+      wx.showToast({ icon: 'none', title: '未指定回收单' });
       return;
     }
     const weight = String(this.data.totalWeight || '').trim();
@@ -224,7 +224,7 @@ Page({
     this.setData({ submitting: false, submitFailed: false });
     wx.showModal({
       title: '回场结算成功',
-      content: '本单已完成。若还有新的收运任务，请回首页选择作业单。',
+      content: '本单已完成。若还有新的收运任务，请回首页选择回收单。',
       showCancel: false,
       confirmText: '知道了',
       success: () => {

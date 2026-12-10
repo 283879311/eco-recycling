@@ -17,7 +17,7 @@
           <text class="item-title">{{item.kind === 'load' ? '装车 · 第' + item.pointSeq + '点位' : '回场结算'}}</text>
           <text class="hint">{{item.time}}</text>
         </view>
-        <view class="kv"><text class="k">作业单号</text><text class="v">{{item.orderNo}}</text></view>
+        <view class="kv"><text class="k">回收单号</text><text class="v">{{item.orderNo}}</text></view>
         <view class="kv" wx:if="{{item.kind === 'load'}}"><text class="k">记录方式</text><text class="v">{{item.modeLabel}}</text></view>
         <view class="kv" wx:if="{{item.kind === 'load'}}"><text class="k">货物</text><text class="v ellipsis">{{item.goods}}</text></view>
         <view class="kv" wx:if="{{item.kind === 'settle'}}"><text class="k">回场站点</text><text class="v">{{item.stationLabel}}</text></view>

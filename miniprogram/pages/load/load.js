@@ -1,11 +1,11 @@
 /**
  * 装车记录：一个收运现场 = 一次记录
  * ------------------------------------------------------------------
- * 一单多现场：每次提交新增一条点位记录（point_seq 自增），司机可对同一作业单
+ * 一单多现场：每次提交新增一条点位记录（point_seq 自增），回收人员可对同一回收单
  * 反复进入本页，逐处补充现场信息。
  *
  * 记录方式对齐「钉钉考勤」口径：
- *   - 附近有站点且司机选中 → 站点记录，记录带 stationId；
+ *   - 附近有站点且回收人员选中 → 站点记录，记录带 stationId；
  *   - 没匹配到站点 → 外勤记录，只记定位地址与坐标。
  *   站点选填，不选也能提交，后台按员工归属站点兜底。
  *
@@ -27,8 +27,8 @@ const SORT_STATION_TYPE = '2';
 // 附近站点搜索半径（米），与官方接口文档 distance 缺省值一致
 const NEARBY_DISTANCE = 5000;
 
-// 自动选中最近站点的距离上限（米）：更远说明司机大概率不在站点旁，不自动填，
-// 仍由司机在列表里手点（列表本身仍展示 5000 米内的全部候选）
+// 自动选中最近站点的距离上限（米）：更远说明回收人员大概率不在站点旁，不自动填，
+// 仍由回收人员在列表里手点（列表本身仍展示 5000 米内的全部候选）
 const AUTO_SELECT_MAX_M = 3000;
 
 // 距离展示：1 公里内按米，超过按公里
@@ -57,8 +57,8 @@ Page({
     location: null,
     locationText: '尚未定位',
     locating: false,
-    // 地址是否由司机在「选择附近地址」里手动挑选。手动选的用 POI 自带坐标，
-    // 比 GPS 准，页面要给一个明确标记，否则司机分不清这地址是自动出来的还是自己选的。
+    // 地址是否由回收人员在「选择附近地址」里手动挑选。手动选的用 POI 自带坐标，
+    // 比 GPS 准，页面要给一个明确标记，否则回收人员分不清这地址是自动出来的还是自己选的。
     locationPicked: false,
     // 定位精度是否偏低（>100 米）。偏低时提示去手动选地址——
     // 实测坐标偏 100 米地址就开始含糊，偏 500 米直接变成隔壁小区。
@@ -87,20 +87,20 @@ Page({
   onLoad(options) {
     this.setData({ orderId: options.orderId || '' });
     this.loadCategories();
-    // 订单进度统一放在 onShow 里拉（首次进入 onShow 紧随 onLoad），避免重复请求
-    // 进页面先自动定位一次，司机多数情况下已经到了现场，省一次点击。
+    // 回收单进度统一放在 onShow 里拉（首次进入 onShow 紧随 onLoad），避免重复请求
+    // 进页面先自动定位一次，回收人员多数情况下已经到了现场，省一次点击。
     // silent：自动定位失败只在页面上写原因，不主动弹窗打扰（用户没主动要定位）
     this.locate(true);
   },
 
   onShow() {
-    // 从别的页面返回时刷新订单进度（例如刚在后台补录过现场）
+    // 从别的页面返回时刷新回收单进度（例如刚在后台补录过现场）
     if (this.data.orderId && !this.data.submitting) {
       this.loadOrder(this.data.orderId);
     }
   },
 
-  /** 拉作业单：拿到单号与本趟已收现场，用于展示进度与「第 N 点位」 */
+  /** 拉回收单：拿到单号与本趟已收现场，用于展示进度与「第 N 点位」 */
   loadOrder(id) {
     staff.getOrder(id).then((detail) => {
       const order = (detail && detail.order) || {};
@@ -134,7 +134,7 @@ Page({
 
   /**
    * 货物分类：读后台「分类设置」维护的分类树，与运营看到的完全同一份数据。
-   * 下拉列出全部层级——一级显示自身名，二级显示「父 / 子」，司机能看出归属。
+   * 下拉列出全部层级——一级显示自身名，二级显示「父 / 子」，回收人员能看出归属。
    */
   loadCategories() {
     staff.goodsCategories().then((list) => {
@@ -317,7 +317,7 @@ Page({
             distanceText: formatDistance(s.distance),
           };
         });
-      // 自动选中最近站点：司机未手动选过、且最近的站点在 3 公里内才自动填；
+      // 自动选中最近站点：回收人员未手动选过、且最近的站点在 3 公里内才自动填；
       // 已手动选中的不覆盖，选中后仍可点击其他站点更换或再点一次取消。
       // resetSelection=true 表示位置变了（重新定位或换地址），旧的站点归属已失效，重新算。
       let selectedId = resetSelection ? '' : this.data.selectedStationId;
@@ -423,7 +423,7 @@ Page({
       locationPicked: true,
       locateFail: null,
       locationText: fullText,
-      // 手动选过就不再说「精度低」，司机已经用更准的坐标纠正过了
+      // 手动选过就不再说「精度低」，回收人员已经用更准的坐标纠正过了
       lowAccuracy: false,
       accuracyText: '',
       // 先清掉旧站点：换位置后按旧坐标选出来的站点已经不对了，
@@ -459,7 +459,7 @@ Page({
 
   /**
    * 选分类即确定货物：没有手输环节，分类名就是货名，分类 id 一并带给后端。
-   * goodsName 仍要写，因为后端把它落成货物名称、后台列表和订单详情都按它展示。
+   * goodsName 仍要写，因为后端把它落成货物名称、后台列表和回收单详情都按它展示。
    */
   onCategoryChange(e) {
     const idx = Number(e.currentTarget.dataset.index);
@@ -509,7 +509,7 @@ Page({
       wx.showToast({ icon: 'none', title: '请先上传至少一张现场照片' });
       return Promise.resolve(null);
     }
-    // 已有定位直接提交；没有则先补一次定位，补不到再让司机确认，不硬拦
+    // 已有定位直接提交；没有则先补一次定位，补不到再让回收人员确认，不硬拦
     if (this.data.location) {
       return this.doSubmit();
     }
@@ -539,7 +539,7 @@ Page({
     });
   },
 
-  /** 没拿到定位时的二次确认：告知会留空，由司机决定是否继续（不丢单） */
+  /** 没拿到定位时的二次确认：告知会留空，由回收人员决定是否继续（不丢单） */
   confirmSubmitWithoutLocation(fail) {
     wx.showModal({
       title: '未获取到定位',

@@ -1,12 +1,12 @@
 <view class="page">
-  <!-- 作业单信息：一单多现场时，这里显示本次是第几个点位 -->
+  <!-- 回收单信息：一单多现场时，这里显示本次是第几个点位 -->
   <view class="card">
     <view class="row-between">
       <text class="card-title">装车记录</text>
       <text class="tag tag-active" wx:if="{{orderId}}">第 {{nextSeq}} 点位</text>
     </view>
     <block wx:if="{{orderId}}">
-      <view class="kv"><text class="k">作业单号</text><text class="v">{{orderNo || '加载中…'}}</text></view>
+      <view class="kv"><text class="k">回收单号</text><text class="v">{{orderNo || '加载中…'}}</text></view>
       <view class="kv"><text class="k">已收现场</text><text class="v">{{siteCount}} 处</text></view>
       <block wx:if="{{siteCount}}">
         <view class="text-btn" bindtap="toggleSites">{{sitesExpanded ? '收起已收现场' : '展开已收现场'}}</view>
@@ -22,7 +22,7 @@
           </view>
         </block>
       </block>
-      <text class="hint">本次提交将记录为第 {{nextSeq}} 个收运现场；同一作业单可多次记录。</text>
+      <text class="hint">本次提交将记录为第 {{nextSeq}} 个收运现场；同一回收单可多次记录。</text>
     </block>
     <text class="hint" wx:else>拍照记录：提交后自动生成「回收员自建单」，并作为该单第 1 个收运现场。</text>
   </view>

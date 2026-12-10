@@ -82,7 +82,7 @@ button::after { border: none; }
 }
 .tag-active { background: #e6f4f1; color: #0f766e; }
 .tag-self { background: #fff3e8; color: #d46b08; }
-/* 订单状态四态 + 数据来源。口径与后台一致：
+/* 回收单状态四态 + 数据来源。口径与后台一致：
    10 待装车（橙）、20 收运中（浅青）、30 已完成（实底青）、90 已取消（灰） */
 .tag-done { background: #0f766e; color: #fff; }
 .tag-wait { background: #fff7e6; color: #b26a00; }

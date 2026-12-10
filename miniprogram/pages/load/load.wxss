@@ -35,7 +35,7 @@
 .mode-field .mode-text { color: #d46b08; }
 
 /* 「位置不对？选择附近地址」入口：做成整行可点的浅蓝条，
-   比再放一个灰色按钮更显眼——这是司机纠正地址的唯一入口 */
+   比再放一个灰色按钮更显眼——这是回收人员纠正地址的唯一入口 */
 .pick-entry {
   display: flex;
   align-items: center;
