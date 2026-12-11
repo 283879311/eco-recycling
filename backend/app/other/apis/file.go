@@ -68,7 +68,11 @@ func (e File) handleSingleFile(c *gin.Context, urlPrefix string) {
 }
 
 func (e File) handleMultipleFiles(c *gin.Context, urlPrefix string) {
-	multipartFile := e.multipleFile(c, urlPrefix)
+	multipartFile, err := e.multipleFile(c, urlPrefix)
+	if err != nil {
+		e.Error(500, err, err.Error())
+		return
+	}
 	e.OK(multipartFile, "上传成功")
 }
 
@@ -107,8 +111,14 @@ func (e File) baseImg(c *gin.Context, fileResponse FileResponse, urlPrefix strin
 	return fileResponse
 }
 
-func (e File) multipleFile(c *gin.Context, urlPrefix string) []FileResponse {
+func (e File) multipleFile(c *gin.Context, urlPrefix string) ([]FileResponse, error) {
+	if c.Request.MultipartForm == nil {
+		return nil, errors.New("图片不能为空")
+	}
 	files := c.Request.MultipartForm.File["file"]
+	if len(files) == 0 {
+		return nil, errors.New("图片不能为空")
+	}
 	source, _ := c.GetPostForm("source")
 	var multipartFile []FileResponse
 
@@ -116,19 +126,17 @@ func (e File) multipleFile(c *gin.Context, urlPrefix string) []FileResponse {
 		fileName := uuid.New().String() + utils.GetExt(f.Filename)
 
 		if err := utils.IsNotExistMkDir(path); err != nil {
-			e.Error(500, errors.New(""), "初始化文件路径失败")
-			continue
+			return nil, fmt.Errorf("初始化文件路径失败: %w", err)
 		}
 
 		multipartFileName := path + fileName
 		if err := c.SaveUploadedFile(f, multipartFileName); err != nil {
-			continue
+			return nil, fmt.Errorf("文件保存失败: %w", err)
 		}
 
 		fileType, _ := utils.GetType(multipartFileName)
 		if err := thirdUpload(source, fileName, multipartFileName); err != nil {
-			e.Error(500, err, "上传第三方失败")
-			continue
+			return nil, fmt.Errorf("上传第三方失败: %w", err)
 		}
 
 		fileResponse := e.buildFileResponse(multipartFileName, urlPrefix, f.Filename, fileType)
@@ -138,7 +146,7 @@ func (e File) multipleFile(c *gin.Context, urlPrefix string) []FileResponse {
 		}
 		multipartFile = append(multipartFile, fileResponse)
 	}
-	return multipartFile
+	return multipartFile, nil
 }
 
 func (e File) singleFile(c *gin.Context, fileResponse FileResponse, urlPrefix string) (FileResponse, bool) {
