@@ -1,0 +1,10 @@
+[Unit]
+Description=每天 00:10 统计前一日 /app/driver 请求量
+
+[Timer]
+OnCalendar=*-*-* 00:10:00
+Persistent=true
+Unit=appdriver-traffic.service
+
+[Install]
+WantedBy=timers.target

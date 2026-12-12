@@ -1,0 +1,15 @@
+fix(role): 停用角色前锁行并校验在用人数，失败结果回传前端
+
+PUT /api/v1/role/:id 原实现只 Preload 后直接写库，可以把仍有员工在用
+的角色 status 改成 1（停用），留下指向停用角色的员工。
+
+新增 assertCanDisableRole：仅在「启用→停用」时进入，在事务内对 role_id
+加 FOR UPDATE 行锁，锁后复核 role_key / is_staff / status，再统计未删除
+员工数，命中则返回 RoleInUseError。
+
+校验必须排在事务第一次读取之前。RR 隔离级别下 read view 一旦建立，就
+看不到等锁期间其他事务提交的员工，人数判断会失准。
+
+同时补上 handler 的错误回传。原代码 err 非空时只 e.Logger.Error(err) 就
+return，客户端收到 200 空响应，页面看着像保存成功，现场只会以为改不动。
+现按 Delete / Update2Status 同款映射，400 带原文。

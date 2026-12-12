@@ -1,0 +1,267 @@
+package apis
+
+import (
+	"errors"
+
+	"github.com/gin-gonic/gin"
+	"github.com/gin-gonic/gin/binding"
+	"github.com/go-admin-team/go-admin-core/v2/jwtauth/user"
+	"github.com/go-admin-team/go-admin-core/v2/sdk/api"
+
+	"go-admin/app/biz/dto"
+	"go-admin/app/biz/service"
+	"go-admin/common/actions"
+)
+
+// writeError 把业务错误映射为框架统一响应（HTTP 200 + body.code）。
+// ORDER_STATUS_INVALID 用 body.code=409，与司机端契约保持一致。
+func writeError(e *api.Api, err error) {
+	var be *service.BizError
+	if errors.As(err, &be) {
+		code := 400
+		if be.Code == service.CodeOrderStatusInvalid {
+			code = 409
+		}
+		e.Error(code, err, be.Msg)
+		return
+	}
+	if errors.Is(err, service.ErrNotFound) {
+		e.Error(404, err, "作业单不存在")
+		return
+	}
+	e.Error(500, err, err.Error())
+}
+
+// AdminOrderApi 后台作业单接口（录单 / 台账 / 补录 / 回溯）
+type AdminOrderApi struct {
+	api.Api
+}
+
+// DriverOptions 司机远程搜索（录单/补录共用）
+// @Summary 司机远程搜索
+// @Tags 大件垃圾清运-作业单
+// @Param keyword query string false "账号或姓名关键字"
+// @Router /api/v1/biz-order/driver-options [get]
+// @Security Bearer
+func (e AdminOrderApi) DriverOptions(c *gin.Context) {
+	s := service.AdminService{}
+	req := dto.DriverOptionReq{}
+	err := e.MakeContext(c).MakeOrm().Bind(&req, binding.Query).MakeService(&s.Service).Errors
+	if err != nil {
+		e.Error(500, err, err.Error())
+		return
+	}
+	list, err := s.DriverOptions(&req)
+	if err != nil {
+		writeError(&e.Api, err)
+		return
+	}
+	e.OK(list, "查询成功")
+}
+
+// GetPage 台账列表
+// @Summary 作业单台账列表
+// @Description 趟次维度台账，含点位数与回场总重
+// @Tags 大件垃圾清运-作业单
+// @Param orderNo query string false "作业单号"
+// @Param driverId query int false "司机ID"
+// @Param status query int false "状态"
+// @Param source query int false "来源"
+// @Success 200 {object} response.Response
+// @Router /api/v1/biz-order [get]
+// @Security Bearer
+func (e AdminOrderApi) GetPage(c *gin.Context) {
+	s := service.AdminService{}
+	req := dto.AdminOrderPageReq{}
+	err := e.MakeContext(c).MakeOrm().Bind(&req, binding.Form).MakeService(&s.Service).Errors
+	if err != nil {
+		e.Logger.Error(err)
+		e.Error(500, err, err.Error())
+		return
+	}
+	list, count, err := s.ListOrders(&req, actions.GetPermissionFromContext(c))
+	if err != nil {
+		writeError(&e.Api, err)
+		return
+	}
+	e.PageOK(list, int(count), req.GetPageIndex(), req.GetPageSize(), "查询成功")
+}
+
+// Get 作业单详情（含点位、货物、回场记录与时间线）
+// @Summary 作业单详情
+// @Tags 大件垃圾清运-作业单
+// @Param id path int true "作业单ID"
+// @Success 200 {object} response.Response
+// @Router /api/v1/biz-order/{id} [get]
+// @Security Bearer
+func (e AdminOrderApi) Get(c *gin.Context) {
+	s := service.AdminService{}
+	req := dto.OrderDetailReq{}
+	err := e.MakeContext(c).MakeOrm().Bind(&req, nil).MakeService(&s.Service).Errors
+	if err != nil {
+		e.Logger.Error(err)
+		e.Error(500, err, err.Error())
+		return
+	}
+	resp, err := s.Trace(req.OrderId)
+	if err != nil {
+		writeError(&e.Api, err)
+		return
+	}
+	e.OK(resp, "查询成功")
+}
+
+// Insert 后台录单
+// @Summary 后台录单
+// @Tags 大件垃圾清运-作业单
+// @Accept application/json
+// @Param data body dto.CreateOrderReq true "data"
+// @Success 200 {object} response.Response
+// @Router /api/v1/biz-order [post]
+// @Security Bearer
+func (e AdminOrderApi) Insert(c *gin.Context) {
+	s := service.AdminService{}
+	req := dto.CreateOrderReq{}
+	err := e.MakeContext(c).MakeOrm().Bind(&req, binding.JSON).MakeService(&s.Service).Errors
+	if err != nil {
+		e.Logger.Error(err)
+		e.Error(500, err, err.Error())
+		return
+	}
+	order, err := s.CreateOrder(&req, user.GetUserId(c))
+	if err != nil {
+		writeError(&e.Api, err)
+		return
+	}
+	e.OK(order, "创建成功")
+}
+
+// UpdateStatus 回收单列表手动改状态
+// @Summary 回收单改状态
+// @Tags 大件垃圾清运-作业单
+// @Accept application/json
+// @Product application/json
+// @Param data body dto.UpdateOrderStatusReq true "目标状态"
+// @Success 200 {object} response.Response
+// @Router /api/v1/biz-order/{id}/status [put]
+// @Security Bearer
+func (e AdminOrderApi) UpdateStatus(c *gin.Context) {
+	s := service.AdminService{}
+	req := dto.UpdateOrderStatusReq{}
+	err := e.MakeContext(c).MakeOrm().Bind(&req, binding.JSON).MakeService(&s.Service).Errors
+	if err != nil {
+		e.Logger.Error(err)
+		e.Error(500, err, err.Error())
+		return
+	}
+	id, ok := parsePathId(c)
+	if !ok {
+		return
+	}
+	if err := s.UpdateOrderStatus(int64(id), req.Status); err != nil {
+		writeError(&e.Api, err)
+		return
+	}
+	e.OK(nil, "更新成功")
+}
+
+// LoadRecord 后台补录装车（复用司机端状态机，data_source=1）
+// @Summary 补录装车
+// @Tags 大件垃圾清运-作业单
+// @Accept application/json
+// @Param data body dto.AdminLoadReq true "data"
+// @Success 200 {object} response.Response
+// @Router /api/v1/biz-order/load-record [post]
+// @Security Bearer
+func (e AdminOrderApi) LoadRecord(c *gin.Context) {
+	s := service.AdminService{}
+	req := dto.AdminLoadReq{}
+	err := e.MakeContext(c).MakeOrm().Bind(&req, binding.JSON).MakeService(&s.Service).Errors
+	if err != nil {
+		e.Logger.Error(err)
+		e.Error(500, err, err.Error())
+		return
+	}
+	resp, err := s.LoadByAdmin(req.DriverId, &req.LoadReq)
+	if err != nil {
+		writeError(&e.Api, err)
+		return
+	}
+	e.OK(resp, "补录成功")
+}
+
+// SettleRecord 后台补录回场（复用司机端状态机，data_source=1）
+// @Summary 补录回场
+// @Tags 大件垃圾清运-作业单
+// @Accept application/json
+// @Param data body dto.AdminSettleReq true "data"
+// @Success 200 {object} response.Response
+// @Router /api/v1/biz-order/settle-record [post]
+// @Security Bearer
+func (e AdminOrderApi) SettleRecord(c *gin.Context) {
+	s := service.AdminService{}
+	req := dto.AdminSettleReq{}
+	err := e.MakeContext(c).MakeOrm().Bind(&req, binding.JSON).MakeService(&s.Service).Errors
+	if err != nil {
+		e.Logger.Error(err)
+		e.Error(500, err, err.Error())
+		return
+	}
+	resp, err := s.SettleByAdmin(req.DriverId, req.OrderId, &req.SettleReq)
+	if err != nil {
+		writeError(&e.Api, err)
+		return
+	}
+	e.OK(resp, "补录成功")
+}
+
+// Trace 回溯时间线
+// @Summary 作业单回溯
+// @Tags 大件垃圾清运-作业单
+// @Param id path int true "作业单ID"
+// @Success 200 {object} response.Response
+// @Router /api/v1/biz-order/{id}/trace [get]
+// @Security Bearer
+func (e AdminOrderApi) Trace(c *gin.Context) {
+	s := service.AdminService{}
+	req := dto.OrderDetailReq{}
+	err := e.MakeContext(c).MakeOrm().Bind(&req, nil).MakeService(&s.Service).Errors
+	if err != nil {
+		e.Logger.Error(err)
+		e.Error(500, err, err.Error())
+		return
+	}
+	resp, err := s.Trace(req.OrderId)
+	if err != nil {
+		writeError(&e.Api, err)
+		return
+	}
+	e.OK(resp, "查询成功")
+}
+
+// AdminStatApi 统计接口
+type AdminStatApi struct {
+	api.Api
+}
+
+// Summary 三个统计口径 + 补录时间差审计
+// @Summary 清运统计
+// @Tags 大件垃圾清运-统计
+// @Success 200 {object} response.Response
+// @Router /api/v1/biz-stat/summary [get]
+// @Security Bearer
+func (e AdminStatApi) Summary(c *gin.Context) {
+	s := service.AdminService{}
+	err := e.MakeContext(c).MakeOrm().MakeService(&s.Service).Errors
+	if err != nil {
+		e.Logger.Error(err)
+		e.Error(500, err, err.Error())
+		return
+	}
+	resp, err := s.Summary()
+	if err != nil {
+		writeError(&e.Api, err)
+		return
+	}
+	e.OK(resp, "查询成功")
+}

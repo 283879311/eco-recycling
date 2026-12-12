@@ -1,0 +1,12 @@
+refactor(staff): driver 命名收尾为 staff，清理历史迁移脚本用词
+
+- staff_auth_handler.go：driverLoginRoleKeys → staffLoginRoleKeys
+- cmd/api/staff.go：包别名 driverrouter → staffrouter
+- biz/service/admin_service.go：日志字段 trace driver name → trace staff name
+- common/middleware/staff_auth.go：兜底密钥名 <DEV_FALLBACK_SECRET> →
+  <DEV_FALLBACK_SECRET>
+- config/migration_staff.sql、migration_station.sql：注释与 role_key 用词
+
+均为标识符与文案层面，不改变运行语义。兜底密钥此前从未生效过
+（settings.yml 的 extend.driver.jwt.secret 已配置），改名不影响任何已签发
+的员工端 token。

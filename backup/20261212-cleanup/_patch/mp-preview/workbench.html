@@ -1,0 +1,262 @@
+<!DOCTYPE html><html lang="zh-CN"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1"><style>*{box-sizing:border-box}body{margin:0;font-family:-apple-system,BlinkMacSystemFont,"PingFang SC","Microsoft YaHei",sans-serif;}
+button{display:block;width:auto;margin:0;font-family:inherit;border:none;background:transparent;padding:0;}
+
+body {
+  min-height: 100%;
+  background: #f4f7f6;
+  color: #1f2329;
+  font-family: -apple-system, BlinkMacSystemFont, "Helvetica Neue", sans-serif;
+  font-size: 14px;
+}
+
+button { border-radius: 6px; }
+button::after { border: none; }
+
+.page { padding: 12px; box-sizing: border-box; }
+
+.card {
+  background: #fff;
+  border-radius: 10px;
+  padding: 14px;
+  margin-bottom: 12px;
+  box-shadow: 0 1px 6px rgba(31, 35, 41, 0.05);
+}
+
+.card-title { font-size: 16px; font-weight: 600; display: block; margin-bottom: 8px; }
+.section-title { font-size: 15px; font-weight: 600; display: block; margin: 12px 0 6px; }
+.hint { font-size: 12px; color: #8a9099; display: block; line-height: 1.6; }
+.ellipsis { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; max-width: 100%; }
+
+.row-between { display: flex; align-items: center; justify-content: space-between; }
+.btn-row { display: flex; gap: 8px; margin-top: 12px; }
+.flex1 { flex: 1; }
+
+.field {
+  width: 100%;
+  box-sizing: border-box;
+  min-height: 40px;
+  padding: 8px 10px;
+  margin-bottom: 10px;
+  background: #f6f8f7;
+  border-radius: 6px;
+  font-size: 14px;
+}
+.field.short { width: 50%; }
+
+.primary-btn {
+  background: #0f766e;
+  color: #fff;
+  font-size: 14px;
+  min-height: 40px;
+  line-height: 40px;
+  padding: 0 12px;
+}
+.primary-btn:hover { opacity: 0.9; }
+.ghost-btn {
+  background: #fff;
+  color: #0f766e;
+  border: 1px solid #0f766e;
+  font-size: 14px;
+  min-height: 40px;
+  line-height: 38px;
+  padding: 0 12px;
+}
+.text-btn {
+  background: transparent;
+  color: #0f766e;
+  font-size: 13px;
+  padding: 6px 10px;
+  line-height: 1.4;
+}
+.footer-row { display: flex; justify-content: space-between; padding: 6px 4px 20px; }
+
+.kv { display: flex; align-items: center; padding: 5px 0; font-size: 13px; border-bottom: 1px solid #f2f3f5; }
+.kv:last-child { border-bottom: none; }
+.kv .k { color: #8a9099; width: 95px; flex-shrink: 0; }
+.kv .v { flex: 1; text-align: right; word-break: break-all; }
+
+.tag {
+  display: inline-block;
+  padding: 2px 8px;
+  background: #f2f3f5;
+  color: #5a616b;
+  border-radius: 499.5px;
+  font-size: 11px;
+}
+.tag-active { background: #e6f4f1; color: #0f766e; }
+.tag-self { background: #fff3e8; color: #d46b08; }
+
+.order-item { padding: 10px 0; border-bottom: 1px solid #f2f3f5; }
+.order-item:last-child { border-bottom: none; }
+.order-no { font-size: 14px; font-weight: 600; }
+.order-address { font-size: 13px; margin: 5px 0; color: #4e535b; }
+
+.photo-grid { display: flex; flex-wrap: wrap; gap: 8px; }
+.photo, .add-photo {
+  width: 90px; height: 90px; border-radius: 6px; position: relative;
+}
+.photo image { width: 100%; height: 100%; border-radius: 6px; }
+.photo .remove {
+  position: absolute; top: -6px; right: -6px;
+  width: 22px; height: 22px; line-height: 20px; text-align: center;
+  border-radius: 50%; background: rgba(0,0,0,0.6); color: #fff; font-size: 14px;
+}
+.add-photo {
+  display: flex; align-items: center; justify-content: center;
+  border: 1px dashed #c9cdd4; color: #8a9099; font-size: 26px; background: #fafafa;
+}
+
+.goods-row { display: flex; align-items: center; gap: 6px; margin-bottom: 8px; }
+.goods-row .field { margin-bottom: 0; flex: 1; }
+.goods-row .picker {
+  min-width: 110px; min-height: 38px; line-height: 38px;
+  padding: 0 8px; background: #f6f8f7; border-radius: 6px; font-size: 13px;
+}
+/* 货物名称已改为纯下拉：picker 占满整行，长分类名（父 / 子）不换行、超长省略 */
+.goods-row .goods-picker { flex: 1; min-width: 0; }
+.goods-row .picker.full {
+  width: 100%; box-sizing: border-box;
+  overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+}
+.goods-row .picker-empty { color: #8a9099; }
+.goods-row .del { color: #f53f3f; padding: 0 4px; font-size: 13px; }
+.danger-btn { background: #fff; color: #f53f3f; border: 1px solid #f53f3f; font-size: 13px; }
+
+.timeline-item { display: flex; gap: 10px; }
+.timeline-dot { width: 10px; display: flex; flex-direction: column; align-items: center; }
+.timeline-dot .dot { width: 8px; height: 8px; border-radius: 50%; background: #0f766e; margin-top: 4px; flex-shrink: 0; }
+.timeline-dot .line { flex: 1; width: 1px; background: #e5e6eb; margin-top: 3px; }
+.timeline-body { flex: 1; padding-bottom: 12px; }
+
+.weight-input { font-size: 20px; font-weight: 600; color: #0f766e; }
+.filter-bar { display: flex; gap: 8px; margin-bottom: 12px; }
+.filter-btn { background: #fff; color: #5a616b; border: 1px solid #e5e6eb; font-size: 13px; padding: 6px 14px; line-height: 1.4; margin: 0; }
+.filter-btn.on { background: #e6f4f1; color: #0f766e; border-color: #0f766e; }
+.item-title { font-size: 14px; font-weight: 600; }
+.more-hint { text-align: center; display: block; padding: 8px 0 20px; }
+
+/* 工作台样式：通用卡片 / 按钮在 app.wxss，这里只放身份条与现场列表 */
+
+.hero {
+  background: linear-gradient(135deg, #052b28 0%, #0c5a52 62%, #0f766e 100%);
+  border-radius: 12px;
+  padding: 15px 14px 17px;
+  margin-bottom: 12px;
+  color: #fff;
+  box-shadow: 0 5px 15px rgba(12, 90, 82, 0.18);
+}
+.hero-top {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+}
+.hero-name {
+  font-size: 17px;
+  font-weight: 600;
+  display: block;
+}
+.hero-meta {
+  font-size: 12px;
+  color: rgba(255, 255, 255, 0.72);
+  display: block;
+  margin-top: 4px;
+}
+.hero-actions {
+  display: flex;
+  gap: 12px;
+  flex-shrink: 0;
+}
+.hero-link {
+  font-size: 13px;
+  color: #a7f3d0;
+  padding: 2px 0;
+}
+.hero-title {
+  display: block;
+  font-size: 21px;
+  font-weight: 700;
+  margin-top: 14px;
+  letter-spacing: 1px;
+}
+.hero-sub {
+  display: block;
+  font-size: 12px;
+  color: rgba(255, 255, 255, 0.68);
+  margin-top: 5px;
+}
+
+/* 本趟收运现场列表：一单多现场，司机要能一眼看出已收几处、分别在哪 */
+.site-block { margin-top: 4px; }
+.site-item {
+  padding: 9px 0;
+  border-bottom: 1px solid #f2f3f5;
+}
+.site-item:last-child { border-bottom: none; }
+.site-seq { font-size: 13px; font-weight: 600; color: #0f766e; }
+.site-name {
+  font-size: 14px;
+  font-weight: 600;
+  display: block;
+  margin: 4px 0 2px;
+}
+.site-addr {
+  font-size: 13px;
+  color: #4e535b;
+  display: block;
+  margin-bottom: 3px;
+}
+</style></head><body>
+<div class="page">
+  <div class="hero">
+    <div class="hero-top">
+      <div class="hero-id">
+        <span class="hero-name">周星星</span>
+        <span class="hero-meta">回收站长 · YG001</span>
+      </div>
+      <div class="hero-actions">
+        <span class="hero-link">管理台</span>
+        <span class="hero-link">退出</span>
+      </div>
+    </div>
+    <span class="hero-title">今日作业</span>
+    <span class="hero-sub">拍照记录 · 装车打卡 · 回场结算</span>
+  </div>
+
+  <div class="card active-card">
+    <div class="row-between">
+      <span class="card-title">进行中趟次</span>
+      <span class="tag tag-active">收运中</span>
+    </div>
+    <div class="kv"><span class="k">作业单号</span><span class="v">GD20261201220001</span></div>
+    <div class="kv"><span class="k">来源</span><span class="v">物业</span></div>
+    <div class="kv"><span class="k">已收现场</span><span class="v">2 处</span></div>
+
+    <div class="site-block">
+      <span class="section-title">本趟收运现场</span>
+      <div class="site-item">
+        <div class="row-between"><span class="site-seq">第 1 点位</span><span class="tag">站点记录</span></div>
+        <span class="site-name ellipsis">阳光海岸</span>
+        <span class="site-addr ellipsis">上海市奉贤区海湾旅游区海马路 1 号</span>
+        <div class="row-between"><span class="hint ellipsis">旧家具、旧家电</span><span class="hint">3 张照片</span></div>
+      </div>
+      <div class="site-item">
+        <div class="row-between"><span class="site-seq">第 2 点位</span><span class="tag">外勤记录</span></div>
+        <span class="site-addr ellipsis">上海市奉贤区柘林镇新寺社区</span>
+        <div class="row-between"><span class="hint ellipsis">旧床垫</span><span class="hint">2 张照片</span></div>
+      </div>
+    </div>
+
+    <div class="btn-row">
+      <button class="primary-btn flex1">继续添加收运现场</button>
+      <button class="ghost-btn flex1">回场结算</button>
+    </div>
+    <span class="hint">回场结算后订单完成；未做结算的订单保持收运中，由后台补录结单。</span>
+  </div>
+
+  <div class="footer-row">
+    <button class="text-btn">记录历史</button>
+    <button class="text-btn">个人中心</button>
+    <button class="text-btn">退出登录</button>
+  </div>
+</div></body></html>

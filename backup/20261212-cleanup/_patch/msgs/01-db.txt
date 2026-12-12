@@ -1,0 +1,18 @@
+chore(db): 首次纳入 config/db.sql 基线
+
+该文件长期被 .gitignore 忽略，只存在于服务器，换机必须手工拷贝。
+本次破例纳入仓库，内容为与生产对齐的当前版本：
+
+- biz_order 补齐 total_weight / images / province_id / city_id /
+  county_id / town_id / region_name 七列与 idx_region 索引
+- 字典与菜单种子给 datetime 类型的 deleted_at 写 0，改为 NULL
+  （新环境严格模式下报 1292 Incorrect datetime value）
+- sys_api / sys_menu 种子去掉 app_code，该列由后续迁移才添加，
+  种子阶段写入必然报 1054 Unknown column
+- 补建 biz_staff_region / biz_staff_no_ledger / sys_trusted_device
+  三张此前只在生产手工建过、无任何迁移创建的表
+- 术语统一：driver_id→staff_id、idx_driver_status→idx_staff_status，
+  sys_api 9046-9050 的「司机」改「员工」
+
+注意：该文件由 config/seed.go 的 //go:embed 编入二进制，改动后必须
+重新 go build 才会生效。

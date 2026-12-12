@@ -1,0 +1,8 @@
+refactor(web): 后台前端术语统一——作业改回收、订单改回收单
+
+含 i18n 词条与组件注释。中文侧：今日回收、回收明细、回收单号、回收中、
+创建时间；英文侧：Recycling Details、Recycling No.。
+
+trackTip 里的 point order 指的是点位顺序，不是订单，刻意保留未改。
+
+部署前需重新执行 vite build，dist 不入库。

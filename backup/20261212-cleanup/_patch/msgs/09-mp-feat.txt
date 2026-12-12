@@ -1,0 +1,13 @@
+feat(miniprogram): 首登资料必填、底部入口靠底、扫码绑定页入库
+
+- pages/profile：首次登录强制补全资料，未填不允许提交，避免出现没有
+  手机号、没有姓名的员工档案
+- pages/workbench：三个入口改为靠底。只改 workbench.wxss（.page 加 flex
+  列方向 + min-height:100vh，.footer-row 加 margin-top:auto），app.wxss
+  不动，避免影响其它页面
+- pages/bind：扫码绑定页四个文件随 app.json 路由一并入库。此前该目录被
+  .gitignore 忽略，而 app.json 已引用 pages/bind/bind，导致从仓库 clone
+  出来的副本一编译就报「未找到页面」。页面本身不含 IP、域名或密钥，
+  敏感配置仍只存在于被忽略的 config.js
+- api/staff.js：补 bindQRInfo / bindWechatByQR 两个封装。此前页面引用了
+  它们但 api 模块里没有导出，扫码进入绑定页直接报 is not a function

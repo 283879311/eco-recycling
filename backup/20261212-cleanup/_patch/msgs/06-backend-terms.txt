@@ -1,0 +1,7 @@
+refactor(i18n): 后端术语统一——作业改回收、订单改回收单
+
+覆盖 dto / models / service / apis / router 的注释、swagger 描述与 msg
+文案，无逻辑改动。目的是让后端提示语与后台前端、小程序三端用同一套
+用词：界面不再出现「作业」「订单」「下单」，统一为回收、回收单、创建。
+
+错误码与 orderNo / orderStatus / /biz/order 等标识符保持原样，不做改动。

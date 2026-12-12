@@ -1,0 +1,10 @@
+SELECT '=== ROLES ===' AS section;
+SELECT role_id, role_name, role_key, role_sort, status, admin, data_scope FROM sys_role WHERE deleted_at=0 ORDER BY role_id;
+SELECT '=== CHIEF MENUS ===' AS section;
+SELECT rm.menu_id, m.title, m.permission FROM sys_role_menu rm JOIN sys_menu m ON m.menu_id=rm.menu_id WHERE rm.role_id=3 ORDER BY rm.menu_id;
+SELECT '=== CHIEF CASBIN ===' AS section;
+SELECT v0, v1, v2 FROM casbin_rule WHERE v0='station_chief' ORDER BY v1, v2;
+SELECT '=== EDIT MENU ===' AS section;
+SELECT menu_id, menu_name, title, parent_id, action, permission FROM sys_menu WHERE permission='admin:bizOrder:edit';
+SELECT '=== DELETE GRANT CHECK ===' AS section;
+SELECT COUNT(*) AS chief_delete_rules FROM casbin_rule WHERE v0='station_chief' AND v2='DELETE';

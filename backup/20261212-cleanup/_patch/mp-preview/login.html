@@ -1,0 +1,278 @@
+<!DOCTYPE html><html lang="zh-CN"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1"><style>*{box-sizing:border-box}body{margin:0;font-family:-apple-system,BlinkMacSystemFont,"PingFang SC","Microsoft YaHei",sans-serif;}
+button{display:block;width:auto;margin:0;font-family:inherit;border:none;background:transparent;padding:0;}
+
+body {
+  min-height: 100%;
+  background: #f4f7f6;
+  color: #1f2329;
+  font-family: -apple-system, BlinkMacSystemFont, "Helvetica Neue", sans-serif;
+  font-size: 14px;
+}
+
+button { border-radius: 6px; }
+button::after { border: none; }
+
+.page { padding: 12px; box-sizing: border-box; }
+
+.card {
+  background: #fff;
+  border-radius: 10px;
+  padding: 14px;
+  margin-bottom: 12px;
+  box-shadow: 0 1px 6px rgba(31, 35, 41, 0.05);
+}
+
+.card-title { font-size: 16px; font-weight: 600; display: block; margin-bottom: 8px; }
+.section-title { font-size: 15px; font-weight: 600; display: block; margin: 12px 0 6px; }
+.hint { font-size: 12px; color: #8a9099; display: block; line-height: 1.6; }
+.ellipsis { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; max-width: 100%; }
+
+.row-between { display: flex; align-items: center; justify-content: space-between; }
+.btn-row { display: flex; gap: 8px; margin-top: 12px; }
+.flex1 { flex: 1; }
+
+.field {
+  width: 100%;
+  box-sizing: border-box;
+  min-height: 40px;
+  padding: 8px 10px;
+  margin-bottom: 10px;
+  background: #f6f8f7;
+  border-radius: 6px;
+  font-size: 14px;
+}
+.field.short { width: 50%; }
+
+.primary-btn {
+  background: #0f766e;
+  color: #fff;
+  font-size: 14px;
+  min-height: 40px;
+  line-height: 40px;
+  padding: 0 12px;
+}
+.primary-btn:hover { opacity: 0.9; }
+.ghost-btn {
+  background: #fff;
+  color: #0f766e;
+  border: 1px solid #0f766e;
+  font-size: 14px;
+  min-height: 40px;
+  line-height: 38px;
+  padding: 0 12px;
+}
+.text-btn {
+  background: transparent;
+  color: #0f766e;
+  font-size: 13px;
+  padding: 6px 10px;
+  line-height: 1.4;
+}
+.footer-row { display: flex; justify-content: space-between; padding: 6px 4px 20px; }
+
+.kv { display: flex; align-items: center; padding: 5px 0; font-size: 13px; border-bottom: 1px solid #f2f3f5; }
+.kv:last-child { border-bottom: none; }
+.kv .k { color: #8a9099; width: 95px; flex-shrink: 0; }
+.kv .v { flex: 1; text-align: right; word-break: break-all; }
+
+.tag {
+  display: inline-block;
+  padding: 2px 8px;
+  background: #f2f3f5;
+  color: #5a616b;
+  border-radius: 499.5px;
+  font-size: 11px;
+}
+.tag-active { background: #e6f4f1; color: #0f766e; }
+.tag-self { background: #fff3e8; color: #d46b08; }
+
+.order-item { padding: 10px 0; border-bottom: 1px solid #f2f3f5; }
+.order-item:last-child { border-bottom: none; }
+.order-no { font-size: 14px; font-weight: 600; }
+.order-address { font-size: 13px; margin: 5px 0; color: #4e535b; }
+
+.photo-grid { display: flex; flex-wrap: wrap; gap: 8px; }
+.photo, .add-photo {
+  width: 90px; height: 90px; border-radius: 6px; position: relative;
+}
+.photo image { width: 100%; height: 100%; border-radius: 6px; }
+.photo .remove {
+  position: absolute; top: -6px; right: -6px;
+  width: 22px; height: 22px; line-height: 20px; text-align: center;
+  border-radius: 50%; background: rgba(0,0,0,0.6); color: #fff; font-size: 14px;
+}
+.add-photo {
+  display: flex; align-items: center; justify-content: center;
+  border: 1px dashed #c9cdd4; color: #8a9099; font-size: 26px; background: #fafafa;
+}
+
+.goods-row { display: flex; align-items: center; gap: 6px; margin-bottom: 8px; }
+.goods-row .field { margin-bottom: 0; flex: 1; }
+.goods-row .picker {
+  min-width: 110px; min-height: 38px; line-height: 38px;
+  padding: 0 8px; background: #f6f8f7; border-radius: 6px; font-size: 13px;
+}
+/* 货物名称已改为纯下拉：picker 占满整行，长分类名（父 / 子）不换行、超长省略 */
+.goods-row .goods-picker { flex: 1; min-width: 0; }
+.goods-row .picker.full {
+  width: 100%; box-sizing: border-box;
+  overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+}
+.goods-row .picker-empty { color: #8a9099; }
+.goods-row .del { color: #f53f3f; padding: 0 4px; font-size: 13px; }
+.danger-btn { background: #fff; color: #f53f3f; border: 1px solid #f53f3f; font-size: 13px; }
+
+.timeline-item { display: flex; gap: 10px; }
+.timeline-dot { width: 10px; display: flex; flex-direction: column; align-items: center; }
+.timeline-dot .dot { width: 8px; height: 8px; border-radius: 50%; background: #0f766e; margin-top: 4px; flex-shrink: 0; }
+.timeline-dot .line { flex: 1; width: 1px; background: #e5e6eb; margin-top: 3px; }
+.timeline-body { flex: 1; padding-bottom: 12px; }
+
+.weight-input { font-size: 20px; font-weight: 600; color: #0f766e; }
+.filter-bar { display: flex; gap: 8px; margin-bottom: 12px; }
+.filter-btn { background: #fff; color: #5a616b; border: 1px solid #e5e6eb; font-size: 13px; padding: 6px 14px; line-height: 1.4; margin: 0; }
+.filter-btn.on { background: #e6f4f1; color: #0f766e; border-color: #0f766e; }
+.item-title { font-size: 14px; font-weight: 600; }
+.more-hint { text-align: center; display: block; padding: 8px 0 20px; }
+
+/* 登录页：深青品牌区 + 上浮登录卡，与后台管理端同一套主视觉 */
+
+.login-page {
+  min-height: 100vh;
+  background: #f4f7f6;
+  display: flex;
+  flex-direction: column;
+}
+
+/* 品牌区：越往下越亮，接住白色登录卡的边 */
+.brand {
+  background: linear-gradient(160deg, #04201e 0%, #0c5a52 58%, #0f766e 100%);
+  padding: 46px 22px 75px;
+  color: #fff;
+}
+.brand-badge {
+  display: inline-block;
+  padding: 3px 9px;
+  border: 1px solid rgba(167, 243, 208, 0.5);
+  border-radius: 499.5px;
+  font-size: 11px;
+  color: #a7f3d0;
+  letter-spacing: 1px;
+}
+.brand-title {
+  display: block;
+  font-size: 28px;
+  font-weight: 700;
+  letter-spacing: 2px;
+  margin-top: 15px;
+}
+.brand-sub {
+  display: block;
+  font-size: 13px;
+  color: rgba(255, 255, 255, 0.78);
+  margin-top: 8px;
+}
+.brand-points {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  margin-top: 17px;
+}
+.brand-point {
+  font-size: 12px;
+  color: rgba(167, 243, 208, 0.92);
+}
+.brand-sep {
+  font-size: 11px;
+  color: rgba(255, 255, 255, 0.35);
+}
+
+/* 登录卡：负边距压住品牌区，形成层次 */
+.login-card {
+  position: relative;
+  margin: -48px 16px 0;
+  background: #fff;
+  border-radius: 14px;
+  padding: 6px 16px 17px;
+  box-shadow: 0 8px 24px rgba(6, 48, 44, 0.12);
+}
+.loading-card {
+  padding: 30px 16px;
+  text-align: center;
+}
+
+/* 两个登录方式：文字 tab + 底部指示条 */
+.tabs {
+  display: flex;
+  gap: 24px;
+  padding: 11px 0 6px;
+  border-bottom: 1px solid #f0f2f1;
+  margin-bottom: 15px;
+}
+.tab {
+  font-size: 15px;
+  color: #8a9099;
+  padding-bottom: 7px;
+  position: relative;
+}
+.tab.on {
+  color: #0f766e;
+  font-weight: 600;
+}
+.tab.on::after {
+  content: '';
+  position: absolute;
+  left: 50%;
+  bottom: -1px;
+  transform: translateX(-50%);
+  width: 24px;
+  height: 3px;
+  border-radius: 499.5px;
+  background: #0f766e;
+}
+
+.login-btn {
+  width: 100%;
+  margin-top: 6px;
+  border-radius: 7px;
+}
+.login-hint {
+  margin-top: 11px;
+  text-align: center;
+}
+
+.login-foot {
+  margin-top: auto;
+  padding: 24px 0 28px;
+  text-align: center;
+}
+.foot-text {
+  font-size: 11px;
+  color: #a6adb6;
+  letter-spacing: 0.5px;
+}
+</style></head><body>
+<div class="login-page">
+  <div class="brand">
+    <div class="brand-badge">公益服务平台</div>
+    <span class="brand-title">大件垃圾清运</span>
+    <span class="brand-sub">小区指定投放点 · 大件垃圾清运</span>
+    <div class="brand-points">
+      <span class="brand-point">投放更省心</span>
+      <span class="brand-sep">/</span>
+      <span class="brand-point">清运更环保</span>
+    </div>
+  </div>
+  <div class="login-card">
+    <div class="tabs">
+      <span class="tab on">账号登录</span>
+      <span class="tab">微信登录</span>
+    </div>
+    <input class="field" placeholder="账号 / 手机号 / 员工编号" />
+    <input class="field" type="password" placeholder="密码" />
+    <button class="primary-btn login-btn">登 录</button>
+    <span class="hint login-hint">站长、站点管理员与系统管理员请使用账号登录</span>
+  </div>
+  <div class="login-foot"><span class="foot-text">本市大件垃圾规范投放与清运要求</span></div>
+</div></body></html>

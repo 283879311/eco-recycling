@@ -1,0 +1,10 @@
+SELECT '=== ROLES ===' AS section;
+SELECT id, name, role_key, role_sort, status, admin, data_scope FROM sys_role ORDER BY id;
+SELECT '=== USER_ROLE ===' AS section;
+SELECT ur.user_id, u.username, u.nick_name, ur.role_id, r.role_key FROM sys_user_role ur LEFT JOIN sys_user u ON u.user_id=ur.user_id LEFT JOIN sys_role r ON r.id=ur.role_id ORDER BY ur.user_id;
+SELECT '=== ROLE_MENU ===' AS section;
+SELECT rm.role_id, r.role_key, rm.menu_id, m.title, m.permission, m.menu_type FROM sys_role_menu rm LEFT JOIN sys_role r ON r.id=rm.role_id LEFT JOIN sys_menu m ON m.id=rm.menu_id ORDER BY rm.role_id, rm.menu_id;
+SELECT '=== CASBIN TABLES ===' AS section;
+SHOW TABLES LIKE '%casbin%';
+SELECT '=== MENU_BIZ ===' AS section;
+SELECT id, parent_id, title, path, component, permission, menu_type FROM sys_menu WHERE id BETWEEN 1 AND 200 ORDER BY id;

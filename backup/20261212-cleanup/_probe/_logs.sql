@@ -1,0 +1,5 @@
+SET NAMES utf8mb4;
+SHOW TABLES LIKE '%log%';
+SHOW TABLES LIKE 'biz_%';
+SHOW TABLES LIKE '%role%';
+SELECT * FROM sys_user_role LIMIT 20;

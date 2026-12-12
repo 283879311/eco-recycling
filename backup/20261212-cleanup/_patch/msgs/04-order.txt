@@ -1,0 +1,14 @@
+fix(order): driver-options 显式 404 兜底，详情参数错误改 400
+
+/driver-options 在术语改造中已下线为 /staff-options，但旧调用方仍会访问。
+原先该路径被 GET /api/v1/biz-order/:id 的 keyMatch2 模式命中，落到详情
+handler 后报「回收单 ID 必须为数字」，排查时极易误判成参数问题。
+
+现在在 /:id 之前登记 RetiredDriverOptions，返回 404 并提示改用
+/staff-options。路由顺序是硬约束：必须排在 /:id 之前，否则仍会被吞掉。
+
+同时把详情接口参数解析失败的状态码从 500 改为 400。
+
+这两个文件里也带着本期「作业→回收、订单→回收单」的用词调整（注释与
+swagger 描述），与功能改动交织在同一文件，按文件整体提交，不做 hunk 级
+拆分以免拆错行。

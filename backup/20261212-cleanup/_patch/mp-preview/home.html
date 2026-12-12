@@ -1,0 +1,436 @@
+<!DOCTYPE html>
+<html lang="zh-CN"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#f4f7f6;font-family:-apple-system,BlinkMacSystemFont,"PingFang SC","Microsoft YaHei",sans-serif;}
+/* 小程序 button 默认样式复位 */
+button{display:block;width:auto;margin:0;font-family:inherit;border:none;background:transparent;padding:0;}
+
+body {
+  min-height: 100%;
+  background: #f4f7f6;
+  color: #1f2329;
+  font-family: -apple-system, BlinkMacSystemFont, "Helvetica Neue", sans-serif;
+  font-size: 14px;
+}
+
+button { border-radius: 6px; }
+button::after { border: none; }
+
+.page { padding: 12px; box-sizing: border-box; }
+
+.card {
+  background: #fff;
+  border-radius: 10px;
+  padding: 14px;
+  margin-bottom: 12px;
+  box-shadow: 0 1px 6px rgba(31, 35, 41, 0.05);
+}
+
+.card-title { font-size: 16px; font-weight: 600; display: block; margin-bottom: 8px; }
+.section-title { font-size: 15px; font-weight: 600; display: block; margin: 12px 0 6px; }
+.hint { font-size: 12px; color: #8a9099; display: block; line-height: 1.6; }
+.ellipsis { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; max-width: 100%; }
+
+.row-between { display: flex; align-items: center; justify-content: space-between; }
+.btn-row { display: flex; gap: 8px; margin-top: 12px; }
+.flex1 { flex: 1; }
+
+.field {
+  width: 100%;
+  box-sizing: border-box;
+  min-height: 40px;
+  padding: 8px 10px;
+  margin-bottom: 10px;
+  background: #f6f8f7;
+  border-radius: 6px;
+  font-size: 14px;
+}
+.field.short { width: 50%; }
+
+.primary-btn {
+  background: #0f766e;
+  color: #fff;
+  font-size: 14px;
+  min-height: 40px;
+  line-height: 40px;
+  padding: 0 12px;
+}
+.primary-btn:hover { opacity: 0.9; }
+.ghost-btn {
+  background: #fff;
+  color: #0f766e;
+  border: 1px solid #0f766e;
+  font-size: 14px;
+  min-height: 40px;
+  line-height: 38px;
+  padding: 0 12px;
+}
+.text-btn {
+  background: transparent;
+  color: #0f766e;
+  font-size: 13px;
+  padding: 6px 10px;
+  line-height: 1.4;
+}
+.footer-row { display: flex; justify-content: space-between; padding: 6px 4px 20px; }
+
+.kv { display: flex; align-items: center; padding: 5px 0; font-size: 13px; border-bottom: 1px solid #f2f3f5; }
+.kv:last-child { border-bottom: none; }
+.kv .k { color: #8a9099; width: 95px; flex-shrink: 0; }
+.kv .v { flex: 1; text-align: right; word-break: break-all; }
+
+.tag {
+  display: inline-block;
+  padding: 2px 8px;
+  background: #f2f3f5;
+  color: #5a616b;
+  border-radius: 499.5px;
+  font-size: 11px;
+}
+.tag-active { background: #e6f4f1; color: #0f766e; }
+.tag-self { background: #fff3e8; color: #d46b08; }
+
+.order-item { padding: 10px 0; border-bottom: 1px solid #f2f3f5; }
+.order-item:last-child { border-bottom: none; }
+.order-no { font-size: 14px; font-weight: 600; }
+.order-address { font-size: 13px; margin: 5px 0; color: #4e535b; }
+
+.photo-grid { display: flex; flex-wrap: wrap; gap: 8px; }
+.photo, .add-photo {
+  width: 90px; height: 90px; border-radius: 6px; position: relative;
+}
+.photo image { width: 100%; height: 100%; border-radius: 6px; }
+.photo .remove {
+  position: absolute; top: -6px; right: -6px;
+  width: 22px; height: 22px; line-height: 20px; text-align: center;
+  border-radius: 50%; background: rgba(0,0,0,0.6); color: #fff; font-size: 14px;
+}
+.add-photo {
+  display: flex; align-items: center; justify-content: center;
+  border: 1px dashed #c9cdd4; color: #8a9099; font-size: 26px; background: #fafafa;
+}
+
+.goods-row { display: flex; align-items: center; gap: 6px; margin-bottom: 8px; }
+.goods-row .field { margin-bottom: 0; flex: 1; }
+.goods-row .picker {
+  min-width: 110px; min-height: 38px; line-height: 38px;
+  padding: 0 8px; background: #f6f8f7; border-radius: 6px; font-size: 13px;
+}
+/* 货物名称已改为纯下拉：picker 占满整行，长分类名（父 / 子）不换行、超长省略 */
+.goods-row .goods-picker { flex: 1; min-width: 0; }
+.goods-row .picker.full {
+  width: 100%; box-sizing: border-box;
+  overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+}
+.goods-row .picker-empty { color: #8a9099; }
+.goods-row .del { color: #f53f3f; padding: 0 4px; font-size: 13px; }
+.danger-btn { background: #fff; color: #f53f3f; border: 1px solid #f53f3f; font-size: 13px; }
+
+.timeline-item { display: flex; gap: 10px; }
+.timeline-dot { width: 10px; display: flex; flex-direction: column; align-items: center; }
+.timeline-dot .dot { width: 8px; height: 8px; border-radius: 50%; background: #0f766e; margin-top: 4px; flex-shrink: 0; }
+.timeline-dot .line { flex: 1; width: 1px; background: #e5e6eb; margin-top: 3px; }
+.timeline-body { flex: 1; padding-bottom: 12px; }
+
+.weight-input { font-size: 20px; font-weight: 600; color: #0f766e; }
+.filter-bar { display: flex; gap: 8px; margin-bottom: 12px; }
+.filter-btn { background: #fff; color: #5a616b; border: 1px solid #e5e6eb; font-size: 13px; padding: 6px 14px; line-height: 1.4; margin: 0; }
+.filter-btn.on { background: #e6f4f1; color: #0f766e; border-color: #0f766e; }
+.item-title { font-size: 14px; font-weight: 600; }
+.more-hint { text-align: center; display: block; padding: 8px 0 20px; }
+
+/* 管理台：深青头区 + 浮起指标卡 + 图表/排行/最近单 */
+
+.m-page {
+  min-height: 100vh;
+  background: #f4f7f6;
+  padding-bottom: 20px;
+}
+
+/* ---- 头区 ---- */
+.m-hero {
+  background: linear-gradient(150deg, #04201e 0%, #0c5a52 62%, #0f766e 100%);
+  padding: 18px 16px 50px;
+  color: #fff;
+}
+.m-top {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+}
+.m-name {
+  font-size: 20px;
+  font-weight: 700;
+  display: block;
+}
+.m-role {
+  font-size: 12px;
+  color: rgba(255, 255, 255, 0.72);
+  display: block;
+  margin-top: 4px;
+}
+.m-logout {
+  font-size: 13px;
+  color: #a7f3d0;
+  padding: 2px 0;
+}
+.m-scope {
+  display: flex;
+  align-items: baseline;
+  gap: 7px;
+  margin-top: 14px;
+}
+.m-scope-label {
+  font-size: 11px;
+  color: rgba(255, 255, 255, 0.55);
+}
+.m-scope-value {
+  font-size: 12px;
+  color: #a7f3d0;
+  flex: 1;
+}
+
+.range-row {
+  display: flex;
+  gap: 7px;
+  margin-top: 13px;
+}
+.range-chip {
+  padding: 5px 13px;
+  border-radius: 499.5px;
+  font-size: 12px;
+  color: rgba(255, 255, 255, 0.78);
+  background: rgba(255, 255, 255, 0.12);
+}
+.range-chip.on {
+  background: #fff;
+  color: #0b5c55;
+  font-weight: 600;
+}
+
+/* ---- 四个指标：2x2，用内边线分隔，不额外画格子 ---- */
+.stat-grid {
+  display: flex;
+  flex-wrap: wrap;
+  margin: -34px 12px 0;
+  background: #fff;
+  border-radius: 11px;
+  box-shadow: 0 5px 15px rgba(6, 48, 44, 0.1);
+  overflow: hidden;
+}
+.stat {
+  width: 50%;
+  box-sizing: border-box;
+  padding: 13px 14px;
+}
+.stat:nth-child(odd) { border-right: 1px solid #f2f5f4; }
+.stat:nth-child(-n + 2) { border-bottom: 1px solid #f2f5f4; }
+.stat-num {
+  display: block;
+  font-size: 21px;
+  font-weight: 700;
+  color: #0f766e;
+  line-height: 1.2;
+}
+.stat-label {
+  display: block;
+  font-size: 11px;
+  color: #8a9099;
+  margin-top: 4px;
+}
+
+/* ---- 卡片：统一左右边距（全局 .card 没有左右 margin） ---- */
+.m-page .card {
+  margin: 12px 12px 0;
+}
+
+.chart {
+  width: 100%;
+  height: 160px;
+  display: block;
+  margin-top: 6px;
+}
+.chart-empty {
+  text-align: center;
+  margin-top: 2px;
+}
+
+/* ---- 品类占比 ---- */
+.cat { margin-top: 11px; }
+.cat-name {
+  font-size: 13px;
+  max-width: 55%;
+}
+.cat-meta {
+  font-size: 11px;
+  color: #8a9099;
+  flex-shrink: 0;
+}
+.cat-track {
+  height: 6px;
+  background: #eef2f1;
+  border-radius: 499.5px;
+  margin-top: 6px;
+  overflow: hidden;
+}
+.cat-bar {
+  height: 100%;
+  background: #0f766e;
+  border-radius: 499.5px;
+}
+
+/* ---- 排行 ---- */
+.rank {
+  display: flex;
+  align-items: center;
+  padding: 9px 0;
+  border-bottom: 1px solid #f2f5f4;
+}
+.rank:last-child { border-bottom: none; }
+.rank-no {
+  width: 22px;
+  height: 22px;
+  line-height: 22px;
+  text-align: center;
+  border-radius: 50%;
+  background: #f2f5f4;
+  color: #8a9099;
+  font-size: 11px;
+  margin-right: 9px;
+  flex-shrink: 0;
+}
+.rank-no-top {
+  background: #0f766e;
+  color: #fff;
+}
+.rank-name {
+  flex: 1;
+  font-size: 14px;
+}
+.rank-meta {
+  font-size: 12px;
+  color: #5a616b;
+  flex-shrink: 0;
+}
+
+/* ---- 最近单 ---- */
+.recent {
+  padding: 10px 0;
+  border-bottom: 1px solid #f2f5f4;
+}
+.recent:last-child { border-bottom: none; }
+.recent-no {
+  font-size: 14px;
+  font-weight: 600;
+}
+.recent-sub { margin-top: 5px; }
+
+.tag-done {
+  background: #e6f4f1;
+  color: #0f766e;
+}
+
+.canvas-wrap{width:100%;height:160px;}
+</style></head>
+<body>
+<div class="m-page">
+  <div class="m-hero">
+    <div class="m-top">
+      <div class="m-id">
+        <span class="m-name">周星星</span>
+        <span class="m-role">回收站长</span>
+      </div>
+      <span class="m-logout">退出</span>
+    </div>
+    <div class="m-scope">
+      <span class="m-scope-label">数据范围</span>
+      <span class="m-scope-value">阳光海岸</span>
+    </div>
+    <div class="range-row">
+      <span class="range-chip">今日</span>
+      <span class="range-chip on">近 7 天</span>
+      <span class="range-chip">近 30 天</span>
+    </div>
+  </div>
+
+  <div class="stat-grid">
+    <div class="stat"><span class="stat-num">2</span><span class="stat-label">回收单</span></div>
+    <div class="stat"><span class="stat-num">3</span><span class="stat-label">收运点位</span></div>
+    <div class="stat"><span class="stat-num">2.0t</span><span class="stat-label">回场重量</span></div>
+    <div class="stat"><span class="stat-num">0</span><span class="stat-label">进行中</span></div>
+  </div>
+
+  <div class="card">
+    <div class="row-between">
+      <span class="card-title">回场重量趋势</span>
+      <span class="hint">近 7 天</span>
+    </div>
+    <div class="canvas-wrap"><canvas id="trendCanvas" class="chart" style="width:100%;height:160px"></canvas></div>
+  </div>
+
+  <div class="card">
+    <span class="card-title">品类占比</span>
+    <div class="cat">
+      <div class="row-between"><span class="cat-name ellipsis">旧家具</span><span class="cat-meta">42 次 · 42%</span></div>
+      <div class="cat-track"><div class="cat-bar" style="width:42%"></div></div>
+    </div>
+    <div class="cat">
+      <div class="row-between"><span class="cat-name ellipsis">旧家电</span><span class="cat-meta">31 次 · 31%</span></div>
+      <div class="cat-track"><div class="cat-bar" style="width:31%"></div></div>
+    </div>
+    <div class="cat">
+      <div class="row-between"><span class="cat-name ellipsis">旧床垫</span><span class="cat-meta">18 次 · 18%</span></div>
+      <div class="cat-track"><div class="cat-bar" style="width:18%"></div></div>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="row-between"><span class="card-title">回收员排行</span><span class="hint">按单量</span></div>
+    <div class="rank"><span class="rank-no rank-no-top">1</span><span class="rank-name ellipsis">周星星</span><span class="rank-meta">2 单 · 2.0t</span></div>
+    <div class="rank"><span class="rank-no rank-no-top">2</span><span class="rank-name ellipsis">李四</span><span class="rank-meta">1 单 · 0.8t</span></div>
+  </div>
+
+  <div class="card">
+    <div class="row-between"><span class="card-title">最近回收单</span><span class="hint">共 2 条</span></div>
+    <div class="recent">
+      <div class="row-between"><span class="recent-no">GD20261201220001</span><span class="tag tag-done">已完成</span></div>
+      <div class="row-between recent-sub"><span class="hint">周星星 · 2 个点位</span><span class="hint">12-01 22:54</span></div>
+    </div>
+    <div class="recent">
+      <div class="row-between"><span class="recent-no">GD20261201130002</span><span class="tag tag-done">已完成</span></div>
+      <div class="row-between recent-sub"><span class="hint">周星星 · 1 个点位</span><span class="hint">12-01 13:12</span></div>
+    </div>
+  </div>
+
+  <div class="footer-row">
+    <button class="text-btn">去收运</button>
+    <button class="text-btn">退出登录</button>
+  </div>
+</div>
+<script>
+function roundTopRect(ctx,x,y,w,h,r){var rr=Math.min(r,w/2,h);ctx.beginPath();ctx.moveTo(x,y+h);ctx.lineTo(x,y+rr);ctx.quadraticCurveTo(x,y,x+rr,y);ctx.lineTo(x+w-rr,y);ctx.quadraticCurveTo(x+w,y,x+w,y+rr);ctx.lineTo(x+w,y+h);ctx.closePath();}
+function fmtKg(v){var n=Number(v)||0;if(n<=0)return '0';return n>=1000?(n/1000).toFixed(1)+'t':Math.round(n)+'kg';}
+function drawTrend(ctx,width,height,list){
+  ctx.clearRect(0,0,width,height);
+  var padL=8,padR=8,padT=30,padB=32,plotW=width-padL-padR,plotH=height-padT-padB;
+  var max=0;list.forEach(function(it){if((it.kg||0)>max)max=it.kg||0;});
+  var top=max>0?max:1;
+  ctx.strokeStyle='#e7ecea';ctx.lineWidth=1;ctx.beginPath();ctx.moveTo(padL,padT+plotH+0.5);ctx.lineTo(padL+plotW,padT+plotH+0.5);ctx.stroke();
+  var n=list.length,slot=plotW/n,barW=Math.min(28,slot*0.5),labelEvery=n<=7?1:Math.ceil(n/6);
+  list.forEach(function(it,i){
+    var kg=it.kg||0,bh=(kg/top)*plotH,x=padL+slot*i+(slot-barW)/2,y=padT+plotH-bh;
+    if(bh>0.5){ctx.fillStyle='#0f766e';roundTopRect(ctx,x,y,barW,bh,6);ctx.fill();
+      if(n<=7){ctx.fillStyle='#0b5c55';ctx.font='10px sans-serif';ctx.textAlign='center';ctx.fillText(fmtKg(kg),x+barW/2,y-6);}}
+    if(i%labelEvery===0){ctx.fillStyle='#98a0a8';ctx.font='10px sans-serif';ctx.textAlign='center';ctx.fillText(it.label||'',padL+slot*i+slot/2,padT+plotH+18);}
+  });
+}
+var data=[{label:'11-27',kg:0},{label:'11-28',kg:0},{label:'11-29',kg:0},{label:'11-30',kg:0},{label:'12-01',kg:2000},{label:'12-02',kg:0},{label:'12-03',kg:0}];
+var c=document.getElementById('trendCanvas');
+var rect=c.getBoundingClientRect();var dpr=window.devicePixelRatio||1;
+c.width=rect.width*dpr;c.height=rect.height*dpr;
+var ctx=c.getContext('2d');ctx.scale(dpr,dpr);
+drawTrend(ctx,rect.width,rect.height,data);
+</script>
+</body></html>

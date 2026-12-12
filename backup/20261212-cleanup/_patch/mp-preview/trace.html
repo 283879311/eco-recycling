@@ -1,0 +1,263 @@
+<!DOCTYPE html><html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><style>*{box-sizing:border-box}
+body{margin:0;font-family:-apple-system,BlinkMacSystemFont,"PingFang SC","Microsoft YaHei",sans-serif;}
+button{display:block;width:auto;margin:0;font-family:inherit;border:none;background:transparent;padding:0;}
+img{display:block;width:100%;height:100%;object-fit:cover;}
+
+body {
+  min-height: 100%;
+  background: #f4f7f6;
+  color: #1f2329;
+  font-family: -apple-system, BlinkMacSystemFont, "Helvetica Neue", sans-serif;
+  font-size: 14px;
+}
+
+button { border-radius: 6px; }
+button::after { border: none; }
+
+.page { padding: 12px; box-sizing: border-box; }
+
+.card {
+  background: #fff;
+  border-radius: 10px;
+  padding: 14px;
+  margin-bottom: 12px;
+  box-shadow: 0 1px 6px rgba(31, 35, 41, 0.05);
+}
+
+.card-title { font-size: 16px; font-weight: 600; display: block; margin-bottom: 8px; }
+.section-title { font-size: 15px; font-weight: 600; display: block; margin: 12px 0 6px; }
+.hint { font-size: 12px; color: #8a9099; display: block; line-height: 1.6; }
+.ellipsis { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; max-width: 100%; }
+
+.row-between { display: flex; align-items: center; justify-content: space-between; }
+.btn-row { display: flex; gap: 8px; margin-top: 12px; }
+.flex1 { flex: 1; }
+
+.field {
+  width: 100%;
+  box-sizing: border-box;
+  min-height: 40px;
+  padding: 8px 10px;
+  margin-bottom: 10px;
+  background: #f6f8f7;
+  border-radius: 6px;
+  font-size: 14px;
+}
+.field.short { width: 50%; }
+
+.primary-btn {
+  background: #0f766e;
+  color: #fff;
+  font-size: 14px;
+  min-height: 40px;
+  line-height: 40px;
+  padding: 0 12px;
+}
+.primary-btn:hover { opacity: 0.9; }
+.ghost-btn {
+  background: #fff;
+  color: #0f766e;
+  border: 1px solid #0f766e;
+  font-size: 14px;
+  min-height: 40px;
+  line-height: 38px;
+  padding: 0 12px;
+}
+.text-btn {
+  background: transparent;
+  color: #0f766e;
+  font-size: 13px;
+  padding: 6px 10px;
+  line-height: 1.4;
+}
+.footer-row { display: flex; justify-content: space-between; padding: 6px 4px 20px; }
+
+.kv { display: flex; align-items: center; padding: 5px 0; font-size: 13px; border-bottom: 1px solid #f2f3f5; }
+.kv:last-child { border-bottom: none; }
+.kv .k { color: #8a9099; width: 95px; flex-shrink: 0; }
+.kv .v { flex: 1; text-align: right; word-break: break-all; }
+
+.tag {
+  display: inline-block;
+  padding: 2px 8px;
+  background: #f2f3f5;
+  color: #5a616b;
+  border-radius: 499.5px;
+  font-size: 11px;
+}
+.tag-active { background: #e6f4f1; color: #0f766e; }
+.tag-self { background: #fff3e8; color: #d46b08; }
+/* 订单状态四态 + 数据来源。口径与后台一致：
+   10 待装车（橙）、20 收运中（浅青）、30 已完成（实底青）、90 已取消（灰） */
+.tag-done { background: #0f766e; color: #fff; }
+.tag-wait { background: #fff7e6; color: #b26a00; }
+.tag-off { background: #f2f3f5; color: #8a9099; }
+.tag-admin { background: #eef2f1; color: #5a616b; }
+
+.order-item { padding: 10px 0; border-bottom: 1px solid #f2f3f5; }
+.order-item:last-child { border-bottom: none; }
+.order-no { font-size: 14px; font-weight: 600; }
+.order-address { font-size: 13px; margin: 5px 0; color: #4e535b; }
+
+.photo-grid { display: flex; flex-wrap: wrap; gap: 8px; }
+.photo, .add-photo {
+  width: 90px; height: 90px; border-radius: 6px; position: relative;
+}
+.photo image { width: 100%; height: 100%; border-radius: 6px; }
+.photo .remove {
+  position: absolute; top: -6px; right: -6px;
+  width: 22px; height: 22px; line-height: 20px; text-align: center;
+  border-radius: 50%; background: rgba(0,0,0,0.6); color: #fff; font-size: 14px;
+}
+.add-photo {
+  display: flex; align-items: center; justify-content: center;
+  border: 1px dashed #c9cdd4; color: #8a9099; font-size: 26px; background: #fafafa;
+}
+
+.goods-row { display: flex; align-items: center; gap: 6px; margin-bottom: 8px; }
+.goods-row .field { margin-bottom: 0; flex: 1; }
+.goods-row .picker {
+  min-width: 110px; min-height: 38px; line-height: 38px;
+  padding: 0 8px; background: #f6f8f7; border-radius: 6px; font-size: 13px;
+}
+/* 货物名称已改为纯下拉：picker 占满整行，长分类名（父 / 子）不换行、超长省略 */
+.goods-row .goods-picker { flex: 1; min-width: 0; }
+.goods-row .picker.full {
+  width: 100%; box-sizing: border-box;
+  overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+}
+.goods-row .picker-empty { color: #8a9099; }
+.goods-row .del { color: #f53f3f; padding: 0 4px; font-size: 13px; }
+.danger-btn { background: #fff; color: #f53f3f; border: 1px solid #f53f3f; font-size: 13px; }
+
+.timeline-item { display: flex; gap: 10px; }
+.timeline-dot { width: 10px; display: flex; flex-direction: column; align-items: center; }
+.timeline-dot .dot { width: 8px; height: 8px; border-radius: 50%; background: #0f766e; margin-top: 4px; flex-shrink: 0; }
+.timeline-dot .line { flex: 1; width: 1px; background: #e5e6eb; margin-top: 3px; }
+.timeline-body { flex: 1; padding-bottom: 12px; }
+
+.weight-input { font-size: 20px; font-weight: 600; color: #0f766e; }
+.filter-bar { display: flex; gap: 8px; margin-bottom: 12px; }
+.filter-btn { background: #fff; color: #5a616b; border: 1px solid #e5e6eb; font-size: 13px; padding: 6px 14px; line-height: 1.4; margin: 0; }
+.filter-btn.on { background: #e6f4f1; color: #0f766e; border-color: #0f766e; }
+.item-title { font-size: 14px; font-weight: 600; }
+.more-hint { text-align: center; display: block; padding: 8px 0 20px; }
+
+/* 作业回溯：单据头 + 概要 + 现场卡 + 回场卡 */
+
+.page { padding: 10px 12px 20px; }
+
+/* ---- 单据头 ---- */
+.t-head {
+  background: #fff;
+  border-radius: 10px;
+  padding: 13px;
+  margin-bottom: 12px;
+  box-shadow: 0 1px 6px rgba(31, 35, 41, 0.05);
+  border-left: 4px solid #0f766e;
+}
+.t-no {
+  font-size: 17px;
+  font-weight: 700;
+  letter-spacing: 0.3px;
+}
+.t-head-sub {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  margin-top: 6px;
+}
+.t-driver {
+  font-size: 13px;
+  color: #1f2329;
+}
+.t-dot {
+  font-size: 12px;
+  color: #c9cdd4;
+}
+.t-time {
+  font-size: 12px;
+  color: #8a9099;
+}
+.t-readonly {
+  display: block;
+  font-size: 11px;
+  color: #8a9099;
+  margin-top: 7px;
+}
+
+/* ---- 分节标题 ---- */
+.section-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  padding: 4px 2px 6px;
+}
+.no-mb {
+  margin-bottom: 0;
+}
+
+/* ---- 现场 / 回场卡 ---- */
+.point-card {
+  position: relative;
+}
+.p-seq {
+  font-size: 13.5px;
+  font-weight: 600;
+  color: #0f766e;
+}
+.p-station {
+  display: block;
+  font-size: 15px;
+  font-weight: 600;
+  margin-top: 7px;
+}
+.p-addr {
+  display: block;
+  font-size: 13px;
+  color: #4e535b;
+  line-height: 1.5;
+  margin-top: 4px;
+  word-break: break-all;
+}
+.p-meta {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-top: 6px;
+}
+.p-remark {
+  margin-top: 6px;
+  color: #5a616b;
+}
+
+/* ---- 货物标签 ---- */
+.goods-wrap {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 5px;
+  margin-top: 8px;
+}
+.goods-chip {
+  font-size: 11px;
+  color: #0b5c55;
+  background: #e6f4f1;
+  padding: 3px 9px;
+  border-radius: 4px;
+}
+
+.strong {
+  color: #0f766e;
+  font-weight: 600;
+}
+
+.empty-card {
+  margin: 12px 0 0;
+  text-align: center;
+}
+
+/* 底部只有一个「返回列表」，居中比两端对齐自然 */
+.footer-row {
+  justify-content: center;
+}
+</style></head><body><div class="page"><div class="t-head"><div class="row-between"><span class="t-no">GD20261201220001</span><span class="tag tag-done">已完成</span></div><div class="t-head-sub"><span class="t-driver">周星星</span><span class="t-dot">·</span><span class="t-time">2026-12-01 22:54</span></div><span class="t-readonly">只读视图 · 修改请到后台电脑端操作</span></div><div class="card"><span class="card-title">单据信息</span><div class="kv"><span class="k">单据来源</span><span class="v">站点记录</span></div><div class="kv"><span class="k">收运区域</span><span class="v">上海市市辖区奉贤区海湾旅游区</span></div><div class="kv"><span class="k">收运点位</span><span class="v">2 处</span></div><div class="kv"><span class="k">总重量</span><span class="v strong">2.0t</span></div><div class="kv"><span class="k">预约时间</span><span class="v">2026-12-01 15:00</span></div><div class="kv"><span class="k">现场照片</span><span class="v">3 张</span></div><div class="kv"><span class="k">备注</span><span class="v">编辑后</span></div></div><div class="section-head"><span class="card-title no-mb">收运现场</span><span class="hint">共 2 个点位</span></div><div class="card point-card"><div class="row-between"><span class="p-seq">第 3 点位</span><span class="tag tag-admin">后台补录</span></div><span class="p-station">阳光海岸</span><span class="p-addr">上海市市辖区奉贤区海湾旅游区 海马路1号</span><div class="p-meta"><span class="hint">12-01 22:54</span><span class="hint">2 张照片</span></div><div class="goods-wrap"><span class="goods-chip">旧沙发</span><span class="goods-chip">旧床垫</span><span class="goods-chip">旧衣柜</span></div><div class="photo-grid"><div class="photo"><img src="http://<SERVER_IP>:18000/static/uploadfile/3396aa22-5833-4346-a646-d7d5f0d76f07.jpg"></div><div class="photo"><img src="http://<SERVER_IP>:18000/static/uploadfile/21b17307-f334-4930-b4d6-632b306965f5.jpg"></div></div></div><div class="card point-card"><div class="row-between"><span class="p-seq">第 4 点位</span><span class="tag tag-admin">后台补录</span></div><span class="p-station">阳光海岸</span><span class="p-addr">第二次收运</span><div class="p-meta"><span class="hint">12-01 22:54</span><span class="hint">1 张照片</span></div><div class="goods-wrap"><span class="goods-chip">旧电视</span><span class="goods-chip">旧冰箱</span></div><div class="photo-grid"><div class="photo"><img src="http://<SERVER_IP>:18000/static/uploadfile/3396aa22-5833-4346-a646-d7d5f0d76f07.jpg"></div></div></div><div class="section-head"><span class="card-title no-mb">回场结算</span><span class="hint">收运结束</span></div><div class="card point-card"><div class="row-between"><span class="p-seq">回场 · 12-01 22:54</span><span class="tag tag-active">司机打卡</span></div><div class="kv"><span class="k">分拣站</span><span class="v">公司总部</span></div><div class="kv"><span class="k">回场总重</span><span class="v strong">2.0t</span></div><div class="photo-grid"><div class="photo"><img src="http://<SERVER_IP>:18000/static/uploadfile/3396aa22-5833-4346-a646-d7d5f0d76f07.jpg"></div><div class="photo"><img src="http://<SERVER_IP>:18000/static/uploadfile/21b17307-f334-4930-b4d6-632b306965f5.jpg"></div></div></div><div class="footer-row"><button class="text-btn">返回列表</button></div></div></body></html>

@@ -1,0 +1,22 @@
+/* 装车页样式复用 app.wxss 全局定义 */
+
+/* 附近站点列表 */
+.station-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 20rpx 0;
+  border-bottom: 2rpx solid #f2f3f5;
+}
+.station-row:last-child { border-bottom: none; }
+.station-main { display: flex; align-items: center; gap: 12rpx; flex: 1; min-width: 0; }
+.station-name {
+  font-size: 28rpx;
+  color: #1f2329;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.station-dist { font-size: 26rpx; color: #8a9099; margin-left: 16rpx; flex-shrink: 0; }
+.station-on .station-name { color: #1677ff; font-weight: 600; }
+.station-on .station-dist { color: #1677ff; }

@@ -1,0 +1,12 @@
+SELECT '=== ROLES ===' AS section;
+SELECT role_id, role_name, role_key, role_sort, status, admin, data_scope FROM sys_role ORDER BY role_id;
+SELECT '=== USERS ===' AS section;
+SELECT user_id, username, nick_name, role_id, status FROM sys_user ORDER BY user_id;
+SELECT '=== ROLE_MENU ===' AS section;
+SELECT rm.role_id, r.role_key, rm.menu_id, m.title, m.permission, m.menu_type FROM sys_role_menu rm LEFT JOIN sys_role r ON r.role_id=rm.role_id LEFT JOIN sys_menu m ON m.menu_id=rm.menu_id ORDER BY rm.role_id, rm.menu_id;
+SELECT '=== MENU_API_RULE ===' AS section;
+SELECT * FROM sys_menu_api_rule ORDER BY id LIMIT 80;
+SELECT '=== APP_CASBIN_GRANT ===' AS section;
+SELECT * FROM sys_app_casbin_grant ORDER BY id LIMIT 80;
+SELECT '=== MENUS ===' AS section;
+SELECT menu_id, parent_id, menu_name, title, path, menu_type, action, permission, component FROM sys_menu WHERE deleted_at=0 ORDER BY menu_id;

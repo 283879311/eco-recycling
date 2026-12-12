@@ -1,0 +1,31 @@
+<view class="page">
+  <view class="card">
+    <text class="card-title">完善资料</text>
+    <text class="hint">
+      提交后由站点管理员审核，通过后即可接单。手机号可以留空，留空仍可用微信登录。
+    </text>
+
+    <text class="label">姓名 / 昵称</text>
+    <input
+      class="field"
+      maxlength="32"
+      placeholder="请填写真实姓名，便于站点联系"
+      value="{{nickName}}"
+      bindinput="onNickNameInput"
+    />
+
+    <text class="label">手机号（选填）</text>
+    <input
+      class="field"
+      type="number"
+      maxlength="11"
+      placeholder="填写后可用手机号登录"
+      value="{{phone}}"
+      bindinput="onPhoneInput"
+    />
+
+    <view class="btn-row">
+      <button class="primary-btn flex1" loading="{{submitting}}" bindtap="submit">提交审核</button>
+    </view>
+  </view>
+</view>

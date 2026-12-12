@@ -1,0 +1,18 @@
+fix(migrate): ExecSql 按行过滤注释行，修复新环境建不出 8 张业务表
+
+原实现按分号切分 SQL 后，只要片段里出现 "--" 就整段跳过。db.sql 的建表
+语句前普遍有一行说明性注释，导致以下八张表的 CREATE TABLE 全部不执行：
+
+  biz_order、biz_order_load_record、biz_order_settle_record、
+  biz_record_goods、biz_community、biz_region、biz_staff_station、
+  biz_goods_service_type
+
+BizOrder 等模型也没有任何 AutoMigrate 兜底，所以空库跑 migrate 之后这些表
+一张都不存在，只有手工 mysql < config/db.sql 才建得出来。
+
+改为逐行剔除整行注释后再判断是否为空，注释与语句可以共存。改前已核对：
+db.sql 366 段中被跳过的 17 段里，15 段含真实语句且无一是故意废弃的 SQL，
+行尾注释 0 处，恢复执行不会误跑。
+
+app/admin/models/initdb.go 与 cmd/migrate/migration/models/initdb.go 是两份
+同源实现，必须同改，否则只有其中一条路径生效。

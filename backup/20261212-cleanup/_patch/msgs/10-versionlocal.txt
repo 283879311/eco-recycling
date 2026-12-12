@@ -1,0 +1,23 @@
+fix(migrate): 补删除回收单接口授权，version-local 迁移入库
+
+两件事同批处理，因为根因是同一个：9000 以上的业务 sys_api / sys_menu 全部
+由 version-local 迁移插入，而该目录被 backend/.gitignore 整目录忽略，换机
+clone 后建出来的库缺整套业务菜单与接口权限——它不会在服务器上暴露，只有
+换台机器才炸。
+
+1. 删掉 backend/.gitignore 里 version-local/* 与 !doc.go 两条规则，13 个
+   迁移文件随目录正常入库。顺带让以后新增的迁移不会再悄悄漏掉。
+2. 新增 1796600000000_delete_order_api.go，补 DELETE /api/v1/biz-order 的
+   三样东西：sys_api 记录（角色管理页的接口树靠它显示）、
+   sys_menu_api_rule 关联到「回收单列表」菜单 9030（保存角色时按菜单重建
+   策略，只写 casbin 会被下一次保存覆盖）、station_admin 的 casbin 策略
+   （新环境没人点过保存角色，不预置批量删单就是 403）。
+
+这条接口此前只存在于生产库（手工登记的 9077），基线里一直没有。迁移按
+path + action 定位而非硬编码 id：生产里它是 9077，空库自增出来是 9076，
+写死 id 会错位。
+
+验证：临时实例空库 migrate → 37 张表与生产一致、27 条迁移记录、
+sys_api / 菜单关联 / station_admin 策略三样齐全，7 个接口全部 200，列与
+索引仍只剩此前那两处无害差异。生产不需要跑 migrate（9077 已手工存在），
+新迁移在那里会因幂等跳过。

@@ -1,0 +1,16 @@
+import { chromium } from "/home/hp/go-admin/web/node_modules/playwright/index.mjs";
+import fs from "fs";
+const exe = "/home/hp/.cache/ms-playwright/chromium_headless_shell-1254/chrome-headless-shell-linux64/chrome-headless-shell";
+const token = fs.readFileSync("/tmp/token.txt", "utf8").trim();
+const browser = await chromium.launch({ executablePath: exe });
+const ctx = await browser.newContext({ viewport: { width: 1600, height: 900 } });
+await ctx.addCookies([{ name: "Admin-Token", value: token, url: "http://127.0.0.1:18000" }]);
+const page = await ctx.newPage();
+const errors = [];
+page.on("pageerror", (e) => errors.push(String(e).slice(0, 100)));
+await page.goto("http://127.0.0.1:18000/#/biz/setting", { waitUntil: "networkidle" });
+await page.waitForTimeout(2000);
+console.log("URL:", page.url());
+const btns = await page.locator("button").allInnerTexts();
+console.log("按钮:", JSON.stringify(btns.map(b => b.trim()).filter(Boolean)));
+await browser.close();

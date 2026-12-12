@@ -1,0 +1,83 @@
+package dto
+
+import (
+	"time"
+
+	"go-admin/common/dto"
+)
+
+// BizStaffSearch 站点员工列表查询条件。
+//
+// 表名固定为 sys_user：人员管理不另建表，直接维护 sys_user 中 role_id 指向
+// 「站点员工」角色（role_key='driver'）的账号。role_key='driver' 的过滤在
+// service 层按角色 id 施加，不在这里写死角色，避免换角色 key 后查不到人。
+type BizStaffSearch struct {
+	dto.Pagination `search:"-"`
+
+	Username string `form:"username" search:"type:icontains;column:username;table:sys_user"`
+	NickName string `form:"nickName" search:"type:icontains;column:nick_name;table:sys_user"`
+	Phone    string `form:"phone" search:"type:exact;column:phone;table:sys_user"`
+	Status   string `form:"status" search:"type:exact;column:status;table:sys_user"`
+
+	// StationId 走关联表 biz_staff_station，不能用 MakeCondition 拼 WHERE，
+	// 由 service 层用 EXISTS 子句处理。这里必须打 search:"-"，否则 MakeCondition
+	// 会对没有 search tag 的整型字段取 NumField 而报错。
+	StationId int `form:"stationId" search:"-"`
+
+	BizStaffOrder
+}
+
+// BizStaffOrder 排序字段
+type BizStaffOrder struct {
+	CreatedAtOrder string `form:"createdAtOrder" search:"type:order;column:created_at;table:sys_user"`
+}
+
+func (m *BizStaffSearch) GetNeedSearch() interface{} { return *m }
+
+// BizStaffControl 新增与修改共用。
+//
+// 约定：Username 只在新增时生效，修改时忽略（账号是登录凭据，改了会让该员工
+// 手上的 token 与历史记录对不上）；Password 留空表示不修改密码；
+// StationIds 是覆盖式写入——传什么就是什么，传空数组表示清空归属。
+type BizStaffControl struct {
+	Id       int    `json:"id" comment:"用户ID（sys_user.user_id）"`
+	Username string `json:"username" comment:"登录账号"`
+	NickName string `json:"nickName" comment:"姓名" binding:"required"`
+	Phone    string `json:"phone" comment:"手机号"`
+	Sex      string `json:"sex" comment:"性别：0未知 1男 2女"`
+	Password string `json:"password" comment:"登录密码；修改时留空表示不变"`
+	Status   string `json:"status" comment:"状态：2正常 1停用"`
+	Remark   string `json:"remark" comment:"备注"`
+	// StationIds 归属站点（biz_community.id），可多个；空表示不绑定站点。
+	StationIds []int `json:"stationIds" comment:"归属站点ID列表"`
+}
+
+// BizStaffById 详情与删除共用
+type BizStaffById struct {
+	dto.ObjectById
+}
+
+// BizStaffByIds 批量删除请求体：ids 为空表示没有选中任何员工。
+type BizStaffByIds struct {
+	Ids []int `json:"ids" comment:"要删除的员工用户ID列表"`
+}
+
+// BizStaffStatus 状态切换请求体：2 正常 / 1 停用。
+type BizStaffStatus struct {
+	Status string `json:"status" comment:"状态：2正常 1停用"`
+}
+
+// BizStaffItem 列表行。只暴露前端需要的字段，password / salt 不参与任何响应。
+type BizStaffItem struct {
+	UserId       int       `json:"userId"`
+	Username     string    `json:"username"`
+	NickName     string    `json:"nickName"`
+	Phone        string    `json:"phone"`
+	Sex          string    `json:"sex"`
+	RoleName     string    `json:"roleName"`
+	StationIds   []int     `json:"stationIds"`
+	StationNames []string  `json:"stationNames"`
+	Status       string    `json:"status"`
+	Remark       string    `json:"remark"`
+	CreatedAt    time.Time `json:"createdAt"`
+}

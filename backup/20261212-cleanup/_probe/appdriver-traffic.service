@@ -1,0 +1,6 @@
+[Unit]
+Description=统计 /app/driver 旧前缀每日请求量
+
+[Service]
+Type=oneshot
+ExecStart=/home/hp/_ops/track_app_driver_traffic.sh

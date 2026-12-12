@@ -1,0 +1,272 @@
+import request from '@/utils/request'
+import type { ApiResponse, PageQuery, PageResult, Id } from '@/types/api'
+
+/**
+ * 站点设置 API（站点档案 + 站点员工）。
+ *
+ * 后端：/api/v1/biz-community（单表 CRUD，走 common/actions 泛型）、
+ *       /api/v1/biz-region/options（省市区县乡镇四级区域下拉）、
+ *       /api/v1/biz-staff（sys_user 的受限视图）。
+ *
+ * 注意两处与常规 CRUD 不同的契约：
+ *  1. 站点的 PUT 必须把 id 放进 body —— 泛型 Update 是从 ToModel().Id 取主键的，
+ *     路径参数不参与，漏传会得到「无权更新该数据」。
+ *  2. 员工的 password 留空表示不修改密码；新增时必填且不少于 6 位。
+ */
+
+/** 站点行（对应 Go models.BizCommunity） */
+export interface CommunityItem {
+  id?: number
+  name?: string
+  /** 1 流动回收站 2 分拣站 3 回收站（口径对齐官方接口文档） */
+  type?: number
+  code?: string
+  /** 后端是 *int，空值序列化成 null */
+  points?: number | null
+  provinceId?: string
+  cityId?: string
+  countyId?: string
+  townId?: string
+  provinceName?: string
+  cityName?: string
+  countyName?: string
+  townName?: string
+  /** 区域全称，省市区县乡镇拼成的一串 */
+  region?: string
+  district?: string
+  address?: string
+  lng?: number | null
+  lat?: number | null
+  contactName?: string
+  contactPhone?: string
+  status?: number | null
+  remark?: string
+  createdAt?: string
+}
+
+export interface CommunityQuery {
+  name?: string
+  type?: number
+  provinceId?: string
+  cityId?: string
+  countyId?: string
+  townId?: string
+  status?: number
+}
+
+/** 新增/修改提交体（对应 Go dto.BizCommunityControl） */
+export interface CommunityForm {
+  id?: number
+  name: string
+  type?: number
+  code?: string
+  points?: number
+  provinceId?: string
+  cityId?: string
+  countyId?: string
+  townId?: string
+  provinceName?: string
+  cityName?: string
+  countyName?: string
+  townName?: string
+  region?: string
+  district?: string
+  address?: string
+  lng?: number
+  lat?: number
+  contactName?: string
+  contactPhone?: string
+  status?: number
+  remark?: string
+}
+
+/** 录单联动用的下拉项 */
+export interface CommunityOption {
+  id?: number
+  name?: string
+  district?: string
+  address?: string
+  lng?: number
+  lat?: number
+}
+
+/** 区域下拉项（对应 Go dto.BizRegionOption） */
+export interface RegionOption {
+  id?: number
+  parentId?: number
+  /** 1 省 2 市 3 区县 4 乡镇 */
+  level?: number
+  name?: string
+}
+
+/** 员工行（对应 Go dto.BizStaffItem） */
+export interface StaffItem {
+  userId?: number
+  username?: string
+  nickName?: string
+  phone?: string
+  /** 0未知 1男 2女 */
+  sex?: string
+  roleName?: string
+  /** 归属站点 id 列表（可多个） */
+  stationIds?: number[]
+  /** 归属站点名，列表页直接展示，不用再查站点表 */
+  stationNames?: string[]
+  status?: string
+  remark?: string
+  createdAt?: string
+}
+
+export interface StaffQuery {
+  username?: string
+  nickName?: string
+  phone?: string
+  status?: string
+  /** 按归属站点筛选；后端走 EXISTS 子句，不与分页重复计数 */
+  stationId?: number
+}
+
+/** 新增/修改提交体（对应 Go dto.BizStaffControl） */
+export interface StaffForm {
+  username?: string
+  nickName: string
+  phone?: string
+  /** 0未知 1男 2女 */
+  sex?: string
+  password?: string
+  status?: string
+  remark?: string
+  /** 归属站点 id 列表；覆盖式写入，传空数组表示清空归属 */
+  stationIds?: number[]
+}
+
+/** 站点分页 */
+export function listCommunity(query: CommunityQuery & PageQuery) {
+  return request<ApiResponse<PageResult<CommunityItem>>>({
+    url: '/api/v1/biz-community',
+    method: 'get',
+    params: query
+  })
+}
+
+/** 站点详情 */
+export function getCommunity(id: Id) {
+  return request<ApiResponse<CommunityItem>>({
+    url: '/api/v1/biz-community/' + id,
+    method: 'get'
+  })
+}
+
+/** 新增站点 */
+export function addCommunity(data: CommunityForm) {
+  return request<ApiResponse<number>>({
+    url: '/api/v1/biz-community',
+    method: 'post',
+    data
+  })
+}
+
+/** 修改站点（id 必须在 body 里） */
+export function updateCommunity(id: Id, data: CommunityForm) {
+  return request<ApiResponse<number>>({
+    url: '/api/v1/biz-community/' + id,
+    method: 'put',
+    data: { ...data, id }
+  })
+}
+
+/** 删除站点（支持批量） */
+export function delCommunity(ids: Id[]) {
+  return request<ApiResponse<null>>({
+    url: '/api/v1/biz-community',
+    method: 'delete',
+    data: { ids }
+  })
+}
+
+/** 启用中的站点下拉（录单联动） */
+export function communityOptions() {
+  return request<ApiResponse<CommunityOption[]>>({
+    url: '/api/v1/biz-community/options',
+    method: 'get'
+  })
+}
+
+/**
+ * 区域下拉：省 / 市 / 区县 / 乡镇四级。
+ *
+ * 省份传 level=1&parentId=0，下一级传 level 与上级的 id 作为 parentId。
+ */
+export function getRegionOptions(params: { level: number, parentId: number }) {
+  return request<ApiResponse<RegionOption[]>>({
+    url: '/api/v1/biz-region/options',
+    method: 'get',
+    params
+  })
+}
+
+/** 员工分页 */
+export function listStaff(query: StaffQuery & PageQuery) {
+  return request<ApiResponse<PageResult<StaffItem>>>({
+    url: '/api/v1/biz-staff',
+    method: 'get',
+    params: query
+  })
+}
+
+/** 员工详情 */
+export function getStaff(id: Id) {
+  return request<ApiResponse<StaffItem>>({
+    url: '/api/v1/biz-staff/' + id,
+    method: 'get'
+  })
+}
+
+/** 新增员工 */
+export function addStaff(data: StaffForm) {
+  return request<ApiResponse<StaffItem>>({
+    url: '/api/v1/biz-staff',
+    method: 'post',
+    data
+  })
+}
+
+/** 修改员工（password 留空表示不改密码） */
+export function updateStaff(id: Id, data: StaffForm) {
+  return request<ApiResponse<null>>({
+    url: '/api/v1/biz-staff/' + id,
+    method: 'put',
+    data
+  })
+}
+
+/** 删除员工（有未完成作业单时后端会拒绝，需改为停用） */
+export function delStaff(id: Id) {
+  return request<ApiResponse<null>>({
+    url: '/api/v1/biz-staff/' + id,
+    method: 'delete'
+  })
+}
+
+/**
+ * 批量删除员工。
+ *
+ * 与单删不同：后端对整批做校验——只要选中的人里有未完成作业单，
+ * 整批拒绝（而不是只删掉没有作业单的那几个），避免用户以为删干净了。
+ */
+export function delStaffBatch(ids: Id[]) {
+  return request<ApiResponse<null>>({
+    url: '/api/v1/biz-staff',
+    method: 'delete',
+    data: { ids }
+  })
+}
+
+/** 切换员工状态：2 正常 / 1 停用 */
+export function updateStaffStatus(id: Id, status: string) {
+  return request<ApiResponse<null>>({
+    url: '/api/v1/biz-staff/' + id + '/status',
+    method: 'put',
+    data: { status }
+  })
+}

@@ -1,0 +1,45 @@
+<view class="page">
+  <view class="card">
+    <text class="card-title">装车打卡</text>
+    <text class="hint">{{orderId ? '指定作业单：' + orderId : '无单打卡：提交后自动生成司机自建单'}}</text>
+  </view>
+
+  <view class="card">
+    <text class="section-title">现场照片（最多 9 张，单张 ≤ 10MB）</text>
+    <view class="photo-grid">
+      <view class="photo" wx:for="{{photos}}" wx:key="*this">
+        <image src="{{item}}" mode="aspectFill" data-url="{{item}}" bindtap="previewPhoto" />
+        <view class="remove" data-index="{{index}}" catchtap="removePhoto">×</view>
+      </view>
+      <view class="add-photo" wx:if="{{photos.length < 9}}" bindtap="choosePhotos">+</view>
+    </view>
+    <text class="hint">上传失败不允许打卡；请先完成照片上传。</text>
+  </view>
+
+  <view class="card">
+    <text class="section-title">定位信息</text>
+    <view class="kv"><text class="k">位置</text><text class="v">{{locationText}}</text></view>
+    <button class="ghost-btn" style="margin-top:16rpx" loading="{{locating}}" bindtap="locate">重新定位</button>
+    <text class="hint">逆地址解析失败不影响打卡，坐标会照常提交。</text>
+  </view>
+
+  <view class="card">
+    <text class="section-title">货物清单（无重量，货名必填）</text>
+    <view class="goods-row" wx:for="{{goodsList}}" wx:key="index">
+      <input class="field" placeholder="货品名称" value="{{item.goodsName}}" data-index="{{index}}" bindinput="onGoodsNameInput" />
+      <picker mode="selector" range="{{categoryLabels}}" data-index="{{index}}" bindchange="onCategoryChange">
+        <view class="picker">{{item.categoryIndex >= 0 ? categoryLabels[item.categoryIndex] : '品类(可选)'}}</view>
+      </picker>
+      <text class="del" data-index="{{index}}" bindtap="removeGoods">删除</text>
+    </view>
+    <button class="text-btn" bindtap="addGoods">+ 添加一行货物</button>
+  </view>
+
+  <view class="card">
+    <text class="section-title">备注（可选）</text>
+    <textarea class="field" placeholder="现场情况说明" value="{{remark}}" bindinput="onRemarkInput" auto-height />
+  </view>
+
+  <button class="primary-btn" loading="{{submitting}}" bindtap="submit">提交装车打卡</button>
+  <button class="ghost-btn" wx:if="{{submitFailed}}" style="margin-top:16rpx" bindtap="submit">重试提交（沿用幂等键）</button>
+</view>

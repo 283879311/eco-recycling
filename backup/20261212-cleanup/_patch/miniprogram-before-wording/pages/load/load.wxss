@@ -1,0 +1,52 @@
+/* 装车页样式复用 app.wxss 全局定义 */
+
+/* 附近站点列表 */
+.station-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 20rpx 0;
+  border-bottom: 2rpx solid #f2f3f5;
+}
+.station-row:last-child { border-bottom: none; }
+.station-main { display: flex; align-items: center; gap: 12rpx; flex: 1; min-width: 0; }
+.station-name {
+  font-size: 28rpx;
+  color: #1f2329;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.station-dist { font-size: 26rpx; color: #8a9099; margin-left: 16rpx; flex-shrink: 0; }
+.station-on .station-name { color: #1677ff; font-weight: 600; }
+.station-on .station-dist { color: #1677ff; }
+
+/* 本次打卡方式：站点打卡（蓝）/ 外勤打卡（橙），一眼区分记录归属 */
+.mode-card { border-left: 8rpx solid #86909c; }
+.mode-station { border-left-color: #1677ff; background: #f5faff; }
+.mode-field { border-left-color: #fa8c16; background: #fffaf2; }
+.mode-text {
+  font-size: 30rpx;
+  font-weight: 600;
+  display: block;
+  margin: 8rpx 0 12rpx;
+}
+.mode-station .mode-text { color: #1677ff; }
+.mode-field .mode-text { color: #d46b08; }
+
+/* 本趟已收现场（折叠明细） */
+.site-item { padding: 18rpx 0; border-bottom: 2rpx solid #f2f3f5; }
+.site-item:last-child { border-bottom: none; }
+.site-seq { font-size: 26rpx; font-weight: 600; color: #1677ff; }
+.site-name {
+  font-size: 28rpx;
+  font-weight: 600;
+  display: block;
+  margin: 8rpx 0 4rpx;
+}
+.site-addr {
+  font-size: 26rpx;
+  color: #4e535b;
+  display: block;
+  margin-bottom: 6rpx;
+}

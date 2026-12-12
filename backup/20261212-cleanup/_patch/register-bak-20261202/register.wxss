@@ -1,0 +1,7 @@
+/* 注册页：标签放在输入框上方，比 placeholder 更不容易被忽略 */
+.label {
+  display: block;
+  font-size: 26rpx;
+  color: #5a616b;
+  margin: 24rpx 0 12rpx;
+}
