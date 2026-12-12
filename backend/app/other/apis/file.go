@@ -202,9 +202,9 @@ func thirdUpload(source string, name string, path string) error {
 	return nil
 }
 
-func upload(driver file_store.DriverType, store config.ObjectStore, name, path string) error {
+func upload(storeType file_store.StoreType, store config.ObjectStore, name, path string) error {
 	if !store.Configured() {
-		return fmt.Errorf("file store %s is not configured; set it under extend.fileStore", driver)
+		return fmt.Errorf("file store %s is not configured; set it under extend.fileStore", storeType)
 	}
 	oxs := file_store.OXS{
 		Endpoint:        store.Endpoint,
@@ -212,7 +212,7 @@ func upload(driver file_store.DriverType, store config.ObjectStore, name, path s
 		AccessKeySecret: store.AccessKeySecret,
 		BucketName:      store.BucketName,
 	}
-	client, err := oxs.Setup(driver)
+	client, err := oxs.Setup(storeType)
 	if err != nil {
 		return err
 	}

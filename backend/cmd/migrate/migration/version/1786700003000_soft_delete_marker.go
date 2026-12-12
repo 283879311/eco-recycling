@@ -247,7 +247,7 @@ func dropIndexesOn(db *gorm.DB, table, column string) error {
 // dropIndex spells DROP INDEX for one dialect, rather than going through
 // Migrator().DropIndex.
 //
-// The migrator cannot be used here on PostgreSQL. Its driver resolves a schema
+// The migrator cannot be used here on PostgreSQL. Its dialector resolves a schema
 // for the statement and falls back to an expression when it cannot:
 //
 //	currentSchema, _ := m.CurrentSchema(stmt, stmt.Table)   // CURRENT_SCHEMA()

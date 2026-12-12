@@ -19,7 +19,7 @@ type Extend struct {
 	FileStore FileStore
 	RateLimit RateLimit
 	Shutdown  Shutdown
-	Driver    DriverConfig
+	Staff     StaffConfig
 	Address   AddressConfig
 	WeChat    WeChatConfig
 	Tianditu  Tianditu
@@ -213,21 +213,21 @@ func (b ShutdownBudget) Overrun() int {
 	return b.Total() - b.Grace + 1
 }
 
-// DriverConfig 回收人员端（小程序）配置，来自 extend.driver。
+// StaffConfig 回收人员端（小程序）配置，来自 extend.staff。
 // 独立于后台 admin 的 JWT 与 Redis，避免共用密钥和 key 空间。
-type DriverConfig struct {
-	JWT   DriverJWT
-	Redis DriverRedis
+type StaffConfig struct {
+	JWT   StaffJWT
+	Redis StaffRedis
 }
 
-// DriverJWT 回收人员端 JWT：独立密钥，dev 7 天 / prod 1 天由 timeout 控制。
-type DriverJWT struct {
+// StaffJWT 回收人员端 JWT：独立密钥，dev 7 天 / prod 1 天由 timeout 控制。
+type StaffJWT struct {
 	Secret  string
 	Timeout int
 }
 
-// DriverRedis 幂等用 Redis。DB 与框架其他功能隔离，key_prefix 区分环境。
-type DriverRedis struct {
+// StaffRedis 幂等用 Redis。DB 与框架其他功能隔离，key_prefix 区分环境。
+type StaffRedis struct {
 	Addr      string
 	Password  string
 	DB        int

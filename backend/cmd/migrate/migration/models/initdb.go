@@ -12,14 +12,14 @@ import (
 
 func InitDb(db *gorm.DB) (err error) {
 	filePath := "config/db.sql"
-	if global.Driver == "postgres" {
+	if global.Dialect == "postgres" {
 		filePath := "config/db.sql"
 		if err = ExecSql(db, filePath); err != nil {
 			return err
 		}
 		filePath = "config/pg.sql"
 		err = ExecSql(db, filePath)
-	} else if global.Driver == "mysql" {
+	} else if global.Dialect == "mysql" {
 		filePath = "config/db-begin-mysql.sql"
 		if err = ExecSql(db, filePath); err != nil {
 			return err

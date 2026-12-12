@@ -32,7 +32,9 @@ type BizOrderSettleRecord struct {
 	models.ControlBy
 	models.ModelTime
 
-	OrderNo string `json:"orderNo" gorm:"-"`
+	OrderNo   string `json:"orderNo" gorm:"-"`
+	StaffName string `json:"staffName" gorm:"-"`
+	GoodsDesc string `json:"goodsDesc" gorm:"-"`
 }
 
 func (BizOrderSettleRecord) TableName() string { return "biz_order_settle_record" }

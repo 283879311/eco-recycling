@@ -13,7 +13,7 @@ import (
 //
 // 绑定码是「后台生成、小程序消费」的跨端凭证，必须落在共享存储：
 // 进程内存另一端读不到，多实例部署时更是各存各的。
-// 连接参数沿用 extend.driver.redis（同一套 Redis），只是 key 前缀分开，
+// 连接参数沿用 extend.staff.redis（同一套 Redis），只是 key 前缀分开，
 // 便于运维排查与按前缀清理。
 var (
 	staffRedisOnce sync.Once
@@ -22,7 +22,7 @@ var (
 
 func staffRedis() *redis.Client {
 	staffRedisOnce.Do(func() {
-		cfg := config.ExtConfig.Driver.Redis
+		cfg := config.ExtConfig.Staff.Redis
 		addr := cfg.Addr
 		if addr == "" {
 			addr = "127.0.0.1:6379"
@@ -42,7 +42,7 @@ func staffRedis() *redis.Client {
 // staffBindKeyPrefix 绑定码 key 前缀。
 // 与回收人员端幂等 key 分开，避免两类数据混在一起无法按前缀清理。
 func staffBindKeyPrefix() string {
-	p := config.ExtConfig.Driver.Redis.KeyPrefix
+	p := config.ExtConfig.Staff.Redis.KeyPrefix
 	if p == "" {
 		p = "gaclean:dev:"
 	}

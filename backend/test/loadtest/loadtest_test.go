@@ -299,7 +299,7 @@ func TestLoadProfile(t *testing.T) {
 			// the rows below it, what the business path adds.
 			//
 			// Numbers from any endpoint that touches a database describe the
-			// database, the driver and the pool as much as the framework - the
+			// database, the dialect and the pool as much as the framework - the
 			// MySQL sweeps here moved from collapsing at c=64 to 19k req/s at
 			// c=512 on a pool setting alone, with the framework untouched.
 			name: "health (framework only, no db)",

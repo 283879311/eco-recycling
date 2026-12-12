@@ -27,7 +27,7 @@ const schemaCheckName = "schema"
 //
 // Issue #919 is what the absence of this looked like: the process started,
 // both probes passed, and the first sign of trouble was a login failing with a
-// driver-level encoding error. Refusing to start would have been the wrong fix
+// dialect-level encoding error. Refusing to start would have been the wrong fix
 // - a process that exits tells an operator less than one that runs and says
 // why, and under an orchestrator it crash-loops - while a log line alone is
 // not something an orchestrator can act on.

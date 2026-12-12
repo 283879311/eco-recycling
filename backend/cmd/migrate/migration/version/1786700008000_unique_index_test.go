@@ -5,8 +5,8 @@ import (
 	"testing"
 )
 
-// The index has to mean the same thing on every driver this repository
-// registers, and the drivers do not agree about NULL.
+// The index has to mean the same thing on every dialect this repository
+// registers, and the dialects do not agree about NULL.
 //
 // MySQL, PostgreSQL and SQLite treat two NULLs as different values, so any
 // number of rows missing one of these columns coexist under the index. SQL

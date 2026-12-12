@@ -389,7 +389,7 @@ func TestUninstallRefusesTheFrameworkCode(t *testing.T) {
 	}
 }
 
-// findOrphanPolicies chunks its OR chain because a driver runs out of
+// findOrphanPolicies chunks its OR chain because a dialect runs out of
 // placeholders long before an application runs out of endpoints. The
 // boundary is where an off-by-one hides: a chunk size that drops the last
 // element of each batch, or one that never advances, both leave policies

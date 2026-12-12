@@ -22,11 +22,11 @@ import (
 // instance's own arithmetic is self-consistent.
 //
 // Milliseconds rather than a timestamp, because a timestamp does not survive
-// the trip through a driver unchanged. MySQL's UTC_TIMESTAMP read over
+// the trip through a dialect unchanged. MySQL's UTC_TIMESTAMP read over
 // go-admin's own `parseTime=True&loc=Local` DSN arrives labelled as local
 // time: on a UTC+8 host every lease is eight hours out, and a test that only
 // checked the lease logic against itself passes anyway. An epoch integer has
-// no timezone for a driver to apply.
+// no timezone for a dialect to apply.
 func nowExprMs(dialect string) (string, error) {
 	switch dialect {
 	case "mysql":

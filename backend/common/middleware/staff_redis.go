@@ -16,7 +16,7 @@ var (
 // GetStaffRedis 获取回收人员端幂等专用 Redis client（单例，启动时 Ping 校验）。
 func GetStaffRedis() *redis.Client {
 	staffRedisOnce.Do(func() {
-		cfg := ext.ExtConfig.Driver.Redis
+		cfg := ext.ExtConfig.Staff.Redis
 		addr := cfg.Addr
 		if addr == "" {
 			addr = "127.0.0.1:6379"
@@ -36,7 +36,7 @@ func GetStaffRedis() *redis.Client {
 
 // StaffKeyPrefix 幂等 key 前缀
 func StaffKeyPrefix() string {
-	p := ext.ExtConfig.Driver.Redis.KeyPrefix
+	p := ext.ExtConfig.Staff.Redis.KeyPrefix
 	if p == "" {
 		return "gaclean:dev:"
 	}

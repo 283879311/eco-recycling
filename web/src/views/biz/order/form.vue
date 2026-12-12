@@ -18,7 +18,7 @@
           v-model="form.model.staffId"
           filterable
           clearable
-          :placeholder="$t('biz.order.ruleDriver')"
+          :placeholder="$t('biz.order.ruleStaff')"
         >
           <el-option
             v-for="item in staffOptions"
@@ -73,7 +73,7 @@
             <div class="site-readonly__title">{{ $t('biz.order.siteReadonlyTip') }}</div>
             <div v-for="(rec, i) in staffSites" :key="'staff-' + i" class="site-readonly__row">
               <el-tag size="small" type="info">
-                {{ $t('biz.order.siteFromDriver') }} {{ rec.pointSeq }}
+                {{ $t('biz.order.siteFromStaff') }} {{ rec.pointSeq }}
               </el-tag>
               <span class="site-readonly__name">{{ rec.stationName || '-' }}</span>
               <span class="site-readonly__addr">{{ rec.address || '-' }}</span>
@@ -300,7 +300,7 @@ const currentDateTime = (): string => {
 }
 
 const rules = computed<FormRules>(() => ({
-  staffId: [{ required: true, message: t('biz.order.ruleDriver'), trigger: 'change' }],
+  staffId: [{ required: true, message: t('biz.order.ruleStaff'), trigger: 'change' }],
   source: [{ required: true, message: t('biz.order.ruleSource'), trigger: 'change' }]
 }))
 

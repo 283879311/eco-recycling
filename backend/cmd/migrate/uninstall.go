@@ -237,7 +237,7 @@ func uninstall(db *gorm.DB, code string) (uninstallReport, error) {
 //
 // Written as an OR chain rather than a row-value IN, which MySQL and modern
 // SQLite accept and SQL Server does not; this repository supports all of
-// them. Chunked because a driver's placeholder limit is reached long before
+// them. Chunked because a dialect's placeholder limit is reached long before
 // an application runs out of endpoints.
 func findOrphanPolicies(tx *gorm.DB, keys []policyKey) ([]policyKey, error) {
 	const chunk = 100

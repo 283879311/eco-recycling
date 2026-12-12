@@ -10,7 +10,7 @@ import (
 	"strings"
 	"time"
 
-	mysqlDriver "github.com/go-sql-driver/mysql"
+	mysqlClient "github.com/go-sql-driver/mysql"
 	"github.com/redis/go-redis/v9"
 	"gorm.io/gorm"
 
@@ -265,7 +265,7 @@ func (e *BizStaff) BindByQR(scene, code string) (*StaffBindResult, error) {
 		Where("user_id = ? AND deleted_at = 0", user.UserId).
 		Updates(updates).Error; err != nil {
 		// 并发下两个账号可能同时抢同一个微信：唯一索引 (wx_openid, deleted_at) 兜底。
-		var mysqlErr *mysqlDriver.MySQLError
+		var mysqlErr *mysqlClient.MySQLError
 		if errors.As(err, &mysqlErr) && mysqlErr.Number == 1062 {
 			return nil, bizErr(CodeWxBindRule, "该微信已被其他账号绑定，请刷新后重试")
 		}

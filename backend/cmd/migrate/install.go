@@ -372,7 +372,7 @@ func beginInstall(db *gorm.DB, row *adminmodels.SysApp, m app.Manifest, code str
 // the column is for.
 //
 // Computed here rather than with COALESCE so the statement is the same on all
-// four drivers this repository supports.
+// four dialects this repository supports.
 func markInstalled(db *gorm.DB, code string, installedAt *time.Time, now time.Time) error {
 	updates := map[string]any{
 		"status":     adminmodels.AppInstalled,

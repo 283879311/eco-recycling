@@ -54,7 +54,7 @@ func (pgOldUser) TableName() string { return "sd_pg_user" }
 // The conversion completes on PostgreSQL.
 //
 // It did not. dropIndexesOn went through Migrator().DropIndex, whose
-// PostgreSQL driver falls back to an expression when it cannot resolve a
+// PostgreSQL dialector falls back to an expression when it cannot resolve a
 // schema - which is every call made here, because the migration passes a table
 // name as a string:
 //

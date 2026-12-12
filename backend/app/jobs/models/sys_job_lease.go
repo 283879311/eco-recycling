@@ -42,8 +42,8 @@ type SysJobLease struct {
 	// ExpiresAtMs is when another instance may take the lease.
 	//
 	// Milliseconds since the Unix epoch, in a BIGINT, rather than a
-	// timestamp column. A timestamp crossing the driver boundary carries
-	// timezone semantics that the driver applies on the way through: with
+	// timestamp column. A timestamp crossing the dialect boundary carries
+	// timezone semantics that the dialect applies on the way through: with
 	// go-admin's own `parseTime=True&loc=Local` DSN, MySQL's UTC_TIMESTAMP
 	// comes back labelled as local time, and a lease written in Asia/
 	// Shanghai is then eight hours out - in whichever direction makes every

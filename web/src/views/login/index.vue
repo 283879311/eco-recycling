@@ -86,7 +86,7 @@
         <div class="mobile-hero">
           <p class="mobile-hero__eyebrow">{{ $t('login.hero.eyebrowShort') }}</p>
         </div>
-        <h1 class="panel-title">{{ sysInfo && sysInfo.sys_app_name || 'go-admin' }}</h1>
+        <h1 class="panel-title">{{ sysInfo && sysInfo.sys_app_name || 'Eco-Recycling' }}</h1>
         <p class="panel-sub">{{ $t('login.subtitle') }}</p>
         <p class="panel-hint">{{ $t('login.accountHint') }}</p>
 

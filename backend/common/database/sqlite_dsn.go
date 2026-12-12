@@ -42,7 +42,7 @@ func sqliteDSN(source string) string {
 	}
 	q, err := url.ParseQuery(rawQuery)
 	if err != nil {
-		// Not something to rewrite blind; the driver will report it.
+		// Not something to rewrite blind; the dialect will report it.
 		return source
 	}
 	if isMemoryDB(path, q) {
@@ -69,8 +69,8 @@ func isMemoryDB(path string, q url.Values) bool {
 
 // withSqliteDefaults wraps open so every connection string handed to a sqlite3
 // dialector - the primary and any replicas - carries the defaults above.
-func withSqliteDefaults(driver string, open func(string) gorm.Dialector) func(string) gorm.Dialector {
-	if driver != "sqlite3" {
+func withSqliteDefaults(dialect string, open func(string) gorm.Dialector) func(string) gorm.Dialector {
+	if dialect != "sqlite3" {
 		return open
 	}
 	return func(dsn string) gorm.Dialector { return open(sqliteDSN(dsn)) }

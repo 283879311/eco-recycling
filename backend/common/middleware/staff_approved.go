@@ -11,7 +11,7 @@ import (
 )
 
 // 审核状态取值。与 sys_user.audit_status、app/biz/service 里的 AuditXxx 同意，
-// 常量名带 Driver 前缀是为了在 middleware 包里不与其他名字撞车。
+// 常量名带 StaffAudit 前缀是为了在 middleware 包里不与其他名字撞车。
 const (
 	StaffAuditPending  = 0
 	StaffAuditApproved = 1

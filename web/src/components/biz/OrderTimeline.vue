@@ -15,7 +15,7 @@
               {{ event.kind === 'settle' ? $t('biz.trace.settle') : $t('biz.trace.load') + ' ' + event.pointSeq }}
             </el-tag>
             <el-tag size="small" type="info">
-              {{ event.dataSource === 1 ? $t('biz.trace.dataSourceAdmin') : $t('biz.trace.dataSourceDriver') }}
+              {{ event.dataSource === 1 ? $t('biz.trace.dataSourceAdmin') : $t('biz.trace.dataSourceStaff') }}
             </el-tag>
           </div>
 

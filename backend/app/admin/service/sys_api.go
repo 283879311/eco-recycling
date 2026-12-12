@@ -35,7 +35,7 @@ func (e *SysApi) GetPage(c *dto.SysApiGetPageReq, p *actions.DataPermission, lis
 		if qType == "暂无" {
 			qType = ""
 		}
-		if global.Driver == "postgres" {
+		if global.Dialect == "postgres" {
 			orm = orm.Where("type = ?", qType)
 		} else {
 			orm = orm.Where("`type` = ?", qType)

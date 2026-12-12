@@ -65,14 +65,14 @@ func (e AdminOrderApi) StaffOptions(c *gin.Context) {
 	e.OK(list, "查询成功")
 }
 
-// RetiredDriverOptions 旧回收人员下拉路径的下线兜底。
+// RetiredStaffOptions 旧回收人员下拉路径的下线兜底。
 // driver -> staff 改名后该路径已下线，但路由表里仍显式登记：否则请求会落进
 // /:id 被当成回收单 ID 解析，返回 500 掩盖真实的服务异常。
 // @Summary 已下线接口（回收人员下拉旧路径）
 // @Tags 大件垃圾清运-回收单
 // @Router /api/v1/biz-order/driver-options [get]
 // @Security Bearer
-func (e AdminOrderApi) RetiredDriverOptions(c *gin.Context) {
+func (e AdminOrderApi) RetiredStaffOptions(c *gin.Context) {
 	e.MakeContext(c)
 	e.Error(404, nil, "接口已下线，请改用 /api/v1/biz-order/staff-options")
 }

@@ -14,7 +14,7 @@ import (
 // deployment therefore fell through to a query built on a zero-value *gorm.DB.
 //
 // tx is nil on purpose - the assertion has to come before anything touches it.
-func TestCodegenModelsRefuseNonMySQLDrivers(t *testing.T) {
+func TestCodegenModelsRefuseNonMySQLDialects(t *testing.T) {
 	previous := config.DatabaseConfig.Driver
 	config.DatabaseConfig.Driver = "postgres"
 	t.Cleanup(func() { config.DatabaseConfig.Driver = previous })
@@ -39,7 +39,7 @@ func TestCodegenModelsRefuseNonMySQLDrivers(t *testing.T) {
 			defer func() {
 				raised := recover()
 				if raised == nil {
-					t.Fatal("driver is not mysql and the call went through anyway")
+					t.Fatal("dialect is not mysql and the call went through anyway")
 				}
 				msg, ok := raised.(string)
 				if !ok || !strings.Contains(msg, "目前只支持mysql数据库") {

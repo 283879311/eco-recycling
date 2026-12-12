@@ -13,7 +13,7 @@ import (
 // sqlserverDSNEnv points these tests at a database. They skip without it, so
 // a developer with no SQL Server running still gets a green run.
 //
-// This file exists for the same reason the PostgreSQL one does, one driver
+// This file exists for the same reason the PostgreSQL one does, one dialect
 // further along. The rest of the package runs on SQLite, where the defect it
 // covers cannot happen: SQLite, MySQL and PostgreSQL all treat two NULLs in a
 // unique index as different values, and SQL Server treats them as equal and

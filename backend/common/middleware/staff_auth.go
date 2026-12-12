@@ -15,11 +15,11 @@ var staffAuthMiddleware *jwt.GinJWTMiddleware
 
 // StaffAuthInit 构建回收人员端 JWT 中间件。在应用启动、路由注册之前调用一次。
 func StaffAuthInit() (*jwt.GinJWTMiddleware, error) {
-	secret := ext.ExtConfig.Driver.JWT.Secret
+	secret := ext.ExtConfig.Staff.JWT.Secret
 	if secret == "" {
 		secret = "gaclean-staff-dev-secret-2026-change-in-prod"
 	}
-	timeout := time.Duration(ext.ExtConfig.Driver.JWT.Timeout) * time.Second
+	timeout := time.Duration(ext.ExtConfig.Staff.JWT.Timeout) * time.Second
 	if timeout == 0 {
 		if config.ApplicationConfig.Mode == "dev" {
 			timeout = 7 * 24 * time.Hour

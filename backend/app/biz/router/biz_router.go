@@ -34,7 +34,7 @@ func InitBizRouter() {
 		order.GET("/staff-options", api.StaffOptions)
 		// 旧路径 driver-options 已下线，但要显式登记且必须排在 /:id 之前：
 		// 否则会落进 /:id 被当成 ID 解析，500 掩盖真实的服务异常。
-		order.GET("/driver-options", api.RetiredDriverOptions)
+		order.GET("/driver-options", api.RetiredStaffOptions)
 		order.GET("/:id", api.Get)
 		order.GET("/:id/trace", api.Trace)
 		order.POST("", api.Insert)

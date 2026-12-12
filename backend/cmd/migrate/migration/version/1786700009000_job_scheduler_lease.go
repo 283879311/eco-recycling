@@ -16,7 +16,7 @@ import (
 // The row is seeded here rather than created on demand at startup. Two
 // instances starting together would otherwise race to insert the very row
 // they are each trying to claim, and the loser would have to tell a
-// duplicate-key error apart from a real one in whichever driver it is
+// duplicate-key error apart from a real one in whichever dialect it is
 // running against. Seeding it makes the runtime path two UPDATE statements
 // and nothing else.
 //

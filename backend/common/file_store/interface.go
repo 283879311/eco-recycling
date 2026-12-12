@@ -1,15 +1,15 @@
 package file_store
 
-// DriverType 驱动类型
-type DriverType string
+// StoreType 存储类型
+type StoreType string
 
 const (
 	// HuaweiOBS 华为云OBS
-	HuaweiOBS DriverType = "HuaweiOBS"
+	HuaweiOBS StoreType = "HuaweiOBS"
 	// AliYunOSS 阿里云OSS
-	AliYunOSS DriverType = "AliYunOSS"
+	AliYunOSS StoreType = "AliYunOSS"
 	// QiNiuKodo 七牛云kodo
-	QiNiuKodo DriverType = "QiNiuKodo"
+	QiNiuKodo StoreType = "QiNiuKodo"
 )
 
 type ClientOption map[string]interface{}

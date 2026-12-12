@@ -60,6 +60,8 @@ type BizOrderLoadRecord struct {
 	// 非表字段：详情/打卡记录返回时填充的货物清单
 	GoodsList []BizRecordGoods `json:"goodsList" gorm:"-"`
 	OrderNo   string           `json:"orderNo" gorm:"-"`
+	StaffName string           `json:"staffName" gorm:"-"`
+	GoodsDesc string           `json:"goodsDesc" gorm:"-"`
 	SelfBuilt bool             `json:"selfBuilt" gorm:"-"`
 }
 

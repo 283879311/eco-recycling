@@ -11,14 +11,14 @@ import (
 // provider's type panics, and the upload endpoint reaches that path whenever a
 // request names a provider the deployment never configured.
 func TestUnconfiguredStoresReportItInsteadOfPanicking(t *testing.T) {
-	stores := map[DriverType]FileStoreType{
+	stores := map[StoreType]FileStoreType{
 		AliYunOSS: new(ALiYunOSS),
 		HuaweiOBS: new(HuaWeiOBS),
 		QiNiuKodo: new(QiNiuKODO),
 	}
 
-	for driver, store := range stores {
-		t.Run(string(driver), func(t *testing.T) {
+	for storeType, store := range stores {
+		t.Run(string(storeType), func(t *testing.T) {
 			err := store.UpLoad("img/x.png", "/tmp/x.png")
 			if err == nil {
 				t.Fatal("upload on an unconfigured store returned no error")
@@ -27,8 +27,8 @@ func TestUnconfiguredStoresReportItInsteadOfPanicking(t *testing.T) {
 			if !errors.As(err, &notCfg) {
 				t.Fatalf("want ErrNotConfigured, got %v", err)
 			}
-			if notCfg.Driver != driver {
-				t.Errorf("error names %s, want %s", notCfg.Driver, driver)
+			if notCfg.Store != storeType {
+				t.Errorf("error names %s, want %s", notCfg.Store, storeType)
 			}
 		})
 	}
@@ -40,9 +40,9 @@ func TestUnconfiguredTokenReportsItToo(t *testing.T) {
 	}
 }
 
-func TestSetupRejectsAnUnknownDriver(t *testing.T) {
+func TestSetupRejectsAnUnknownStoreType(t *testing.T) {
 	if _, err := (&OXS{}).Setup("NoSuchCloud"); err == nil {
-		t.Fatal("unknown driver was accepted")
+		t.Fatal("unknown store type was accepted")
 	}
 }
 

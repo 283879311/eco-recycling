@@ -26,7 +26,7 @@ type bodyOf struct {
 // middleware that turns pkg.Assert's panic into a response.
 //
 // The generator's queries target MySQL's information_schema and cannot run on
-// the sqlite connection behind them; the driver setting only has to select that
+// the sqlite connection behind them; the dialect setting only has to select that
 // branch, since no statement here is expected to succeed. That makes this
 // serviceable for any handler in this package whose behaviour is decided before
 // the query goes out -- which is what these tests are about.

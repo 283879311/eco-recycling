@@ -15,7 +15,7 @@ import (
 	"unicode"
 	"unicode/utf8"
 
-	mysqlDriver "github.com/go-sql-driver/mysql"
+	mysqlClient "github.com/go-sql-driver/mysql"
 	"github.com/google/uuid"
 	"github.com/redis/go-redis/v9"
 	"gorm.io/gorm"
@@ -504,7 +504,7 @@ func (s *WeChatService) UpdateProfile(userId int64, in UpdateProfileInput) (*WxL
 		Updates(updates).Error; err != nil {
 		// 并发下两个账号可能同时抢同一个手机号：预检查挡不住那一瞬，
 		// 唯一索引会以 1062 拒绝。翻译成人话，别把 SQL 错误透给回收人员。
-		var mysqlErr *mysqlDriver.MySQLError
+		var mysqlErr *mysqlClient.MySQLError
 		if errors.As(err, &mysqlErr) && mysqlErr.Number == 1062 {
 			return nil, bizErr(CodeWxRegisterRule, "该手机号已被其他账号使用，请更换")
 		}

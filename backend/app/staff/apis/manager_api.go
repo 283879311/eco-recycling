@@ -97,5 +97,8 @@ func (e ManagerApi) OrderDetail(c *gin.Context) {
 		handleBizErr(&e.Api, err)
 		return
 	}
+	// 管理视图专用：生成天地图静态示意图。失败返回空串，不影响明细返回。
+	// 后台 web 走 /api/v1/biz-order/:id/trace，不经这里，不会多一次外部调用。
+	resp.StaticMap = service.BuildStaticMap(resp.Order, resp.Loads, resp.Settle)
 	ok(&e.Api, resp, "查询成功")
 }

@@ -67,7 +67,7 @@ func InferColumnWidth(columnType string) int {
 		return 260
 
 	default:
-		// Unrecognized column_type (an enum, a json column, a driver this
+		// Unrecognized column_type (an enum, a json column, a dialect this
 		// codebase does not special-case, ...). Matches the flat fallback
 		// vue.go.template already used for every non-datetime column before
 		// this function existed, so a type this does not recognize is no

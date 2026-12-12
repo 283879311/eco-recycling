@@ -8,13 +8,13 @@ import "fmt"
 // the provider's client type panics. The upload endpoint reaches this path
 // whenever a request asks for a provider the deployment has not configured.
 type ErrNotConfigured struct {
-	Driver DriverType
+	Store StoreType
 }
 
 func (e *ErrNotConfigured) Error() string {
-	return fmt.Sprintf("file store %s is not configured; set it under extend.fileStore", e.Driver)
+	return fmt.Sprintf("file store %s is not configured; set it under extend.fileStore", e.Store)
 }
 
-func notConfigured(driver DriverType) error {
-	return &ErrNotConfigured{Driver: driver}
+func notConfigured(store StoreType) error {
+	return &ErrNotConfigured{Store: store}
 }

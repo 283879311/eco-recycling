@@ -13,14 +13,14 @@ type OXS struct {
 	BucketName string
 }
 
-// Setup 配置文件存储driver
+// Setup 按存储类型创建文件存储客户端
 //
 // A failed Setup used to be printed and the store returned anyway, so the
 // caller received one whose Client was nil - which panicked on first use. The
 // error is returned instead.
-func (e *OXS) Setup(driver DriverType, options ...ClientOption) (FileStoreType, error) {
+func (e *OXS) Setup(store StoreType, options ...ClientOption) (FileStoreType, error) {
 	var fileStore FileStoreType
-	switch driver {
+	switch store {
 	case AliYunOSS:
 		fileStore = new(ALiYunOSS)
 	case HuaweiOBS:
@@ -28,10 +28,10 @@ func (e *OXS) Setup(driver DriverType, options ...ClientOption) (FileStoreType, 
 	case QiNiuKodo:
 		fileStore = new(QiNiuKODO)
 	default:
-		return nil, fmt.Errorf("unsupported file store driver %q", driver)
+		return nil, fmt.Errorf("unsupported file store type %q", store)
 	}
 	if err := fileStore.Setup(e.Endpoint, e.AccessKeyID, e.AccessKeySecret, e.BucketName, options...); err != nil {
-		return nil, fmt.Errorf("file store %s: %w", driver, err)
+		return nil, fmt.Errorf("file store %s: %w", store, err)
 	}
 	return fileStore, nil
 }

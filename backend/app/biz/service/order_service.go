@@ -170,7 +170,7 @@ func (s *OrderService) CurrentActive(staffId int64) (*models.BizOrder, error) {
 	return &o, nil
 }
 
-// CheckRecords 我的打卡记录（装车含货物+归属单号；回场含总重）
+// CheckRecords 我的打卡记录（装车含货物+归属单号+回收员；回场含总重）
 func (s *OrderService) CheckRecords(staffId int64, typ string, page, size int) ([]models.BizOrderLoadRecord, []models.BizOrderSettleRecord, error) {
 	if page <= 0 {
 		page = 1
@@ -193,13 +193,20 @@ func (s *OrderService) CheckRecords(staffId int64, typ string, page, size int) (
 		if err != nil {
 			return nil, nil, err
 		}
+		orderIds := make([]int64, 0, len(loads))
+		for _, r := range loads {
+			orderIds = append(orderIds, r.OrderId)
+		}
+		metas := s.checkRecordMetas(orderIds)
 		for i := range loads {
 			var goods []models.BizRecordGoods
 			s.db.Where("record_type = ? AND record_id = ? AND deleted_at = 0", models.RecordTypeLoad, loads[i].Id).Find(&goods)
 			loads[i].GoodsList = goods
-			var o models.BizOrder
-			s.db.Select("source").Where("id = ?", loads[i].OrderId).First(&o)
-			loads[i].SelfBuilt = o.Source == models.SourceSelfBuilt
+			meta := metas[loads[i].OrderId]
+			loads[i].OrderNo = meta.OrderNo
+			loads[i].StaffName = meta.StaffName
+			loads[i].GoodsDesc = meta.GoodsDesc
+			loads[i].SelfBuilt = meta.Source == models.SourceSelfBuilt
 		}
 	}
 	if typ == "" || typ == "settle" {
@@ -212,6 +219,53 @@ func (s *OrderService) CheckRecords(staffId int64, typ string, page, size int) (
 		if err != nil {
 			return nil, nil, err
 		}
+		orderIds := make([]int64, 0, len(settles))
+		for _, r := range settles {
+			orderIds = append(orderIds, r.OrderId)
+		}
+		metas := s.checkRecordMetas(orderIds)
+		for i := range settles {
+			meta := metas[settles[i].OrderId]
+			settles[i].OrderNo = meta.OrderNo
+			settles[i].StaffName = meta.StaffName
+			settles[i].GoodsDesc = meta.GoodsDesc
+		}
 	}
 	return loads, settles, nil
+}
+
+type checkRecordMeta struct {
+	OrderNo   string
+	Source    int
+	StaffName string
+	GoodsDesc string
+}
+
+// checkRecordMetas 批量回填历史记录的非表字段：归属单号、来源、回收员姓名。
+// 这几列由 JOIN 查出，但模型字段标了 gorm:"-"，Scan 不会赋值，必须手动回填；
+// 回收员姓名口径与管理员端列表一致（personNameExpr）。
+func (s *OrderService) checkRecordMetas(orderIds []int64) map[int64]checkRecordMeta {
+	metas := make(map[int64]checkRecordMeta, len(orderIds))
+	if len(orderIds) == 0 {
+		return metas
+	}
+	var rows []struct {
+		Id        int64  `gorm:"column:id"`
+		OrderNo   string `gorm:"column:order_no"`
+		Source    int    `gorm:"column:source"`
+		StaffName string `gorm:"column:staff_name"`
+		GoodsDesc string `gorm:"column:goods_desc"`
+	}
+	err := s.db.Table("biz_order o").
+		Select("o.id, o.order_no, o.source, COALESCE(o.goods_desc, '') AS goods_desc, "+personNameExpr("u")+" AS staff_name").
+		Joins("LEFT JOIN sys_user u ON u.user_id = o.staff_id AND u.deleted_at = 0").
+		Where("o.id IN ? AND o.deleted_at = 0", orderIds).
+		Scan(&rows).Error
+	if err != nil {
+		return metas
+	}
+	for _, r := range rows {
+		metas[r.Id] = checkRecordMeta{OrderNo: r.OrderNo, Source: r.Source, StaffName: r.StaffName, GoodsDesc: r.GoodsDesc}
+	}
+	return metas
 }

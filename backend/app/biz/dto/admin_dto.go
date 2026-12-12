@@ -160,6 +160,8 @@ type TraceResp struct {
 	Loads     []models.BizOrderLoadRecord  `json:"loads"`
 	Settle    *models.BizOrderSettleRecord `json:"settle"`
 	Timeline  []TraceEvent                 `json:"timeline"`
+	// StaticMap 静态位置示意图（base64 Data URI），由管理视图按需生成。
+	StaticMap string `json:"staticMap,omitempty"`
 	// DefaultSites 老单兼容：该单还没有任何现场记录时（改造前录的单），
 	// 用回收员归属站点 + 原收运地址/图片预填一行，前端「编辑」时直接带出，
 	// 保存后这类单就有了真实站点，列表展示与筛选不再依赖兜底。

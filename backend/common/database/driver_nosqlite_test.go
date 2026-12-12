@@ -8,7 +8,7 @@ import (
 )
 
 // A default build has no sqlite3, and a config naming it is the usual first
-// run. The error has to say how to get the driver, not only that it is missing.
+// run. The error has to say how to get the dialect, not only that it is missing.
 func TestOpenerForTellsHowToGetSqliteInADefaultBuild(t *testing.T) {
 	_, err := openerFor("sqlite3")
 	if err == nil {

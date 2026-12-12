@@ -30,7 +30,7 @@ function getCaptcha() {
       err.code = body && body.code;
       throw err;
     }
-    // go-admin 的 DriverDigitFunc 返回的 b64s 通常已带 data:image/...;base64, 前缀
+    // Eco-Recycling 的 DriverDigitFunc 返回的 b64s 通常已带 data:image/...;base64, 前缀
     return {
       uuid: body.id,
       image: body.data,

@@ -78,7 +78,7 @@ func seedNaturalKeys(db *gorm.DB) error {
 
 // uniqueIndexOverNullable builds a CREATE UNIQUE INDEX whose key includes
 // columns that can be NULL, and makes it mean the same thing on all four
-// drivers this repository registers.
+// dialects this repository registers.
 //
 // Three of them treat two NULLs as different values, so any number of rows
 // missing one of these columns coexist under the index. SQL Server does not:
@@ -98,7 +98,7 @@ func seedNaturalKeys(db *gorm.DB) error {
 // SQL Server database can have: it could not get past this statement.
 //
 // Takes the dialect by name rather than the connection, so the statement it
-// builds for every driver can be checked without one of each running.
+// builds for every dialect can be checked without one of each running.
 func uniqueIndexOverNullable(dialect, name, table, columns string, nullable ...string) string {
 	stmt := fmt.Sprintf("CREATE UNIQUE INDEX %s ON %s (%s)", name, table, columns)
 	if dialect != "sqlserver" || len(nullable) == 0 {

@@ -1,5 +1,5 @@
 export default {
-  title: 'go-admin后台管理系统',
+  title: 'Eco-Recycling 后台管理系统',
 
   /**
    * @type {boolean} true | false
