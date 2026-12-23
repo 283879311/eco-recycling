@@ -46,10 +46,12 @@ func RequireApproved() gin.HandlerFunc {
 			AuditStatus int    `gorm:"column:audit_status"`
 			AuditRemark string `gorm:"column:audit_remark"`
 			Status      string `gorm:"column:status"`
+			RoleKey     string `gorm:"column:role_key"`
 		}
-		err := db.Table("sys_user").
-			Select("audit_status, audit_remark, status").
-			Where("user_id = ? AND deleted_at = 0", uid).
+		err := db.Table("sys_user u").
+			Select("u.audit_status, u.audit_remark, u.status, r.role_key").
+			Joins("JOIN sys_role r ON r.role_id = u.role_id AND r.deleted_at = 0").
+			Where("u.user_id = ? AND u.deleted_at = 0", uid).
 			Take(&row).Error
 		if err != nil {
 			// 账号被删除时 token 还在有效期内，按登录失效处理，让小程序回到登录页。
@@ -62,6 +64,14 @@ func RequireApproved() gin.HandlerFunc {
 		if row.Status != "2" {
 			response.Error(c, 401, nil, "账号已停用，请联系管理员")
 			c.Abort()
+			return
+		}
+
+		// 员工审核只约束小程序自助注册的回收员；管理角色（站长/站点管理员/
+		// 系统管理员）由后台创建或授权，不参与员工审核，免受 audit_status 拦截。
+		switch row.RoleKey {
+		case "station_chief", "station_admin", "admin":
+			c.Next()
 			return
 		}
 

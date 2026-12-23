@@ -1,0 +1,57 @@
+<view class="page privacy-page">
+  <view class="card">
+    <view class="row-between">
+      <text class="card-title">隐私说明</text>
+      <text class="tag">2026-12-22 更新</text>
+    </view>
+    <text class="hint">本说明适用于「大件回收通」小程序，仅用于大件垃圾投放点维护与清运回收业务。使用本小程序即表示你已阅读并理解以下内容。</text>
+  </view>
+
+  <view class="card">
+    <text class="section-title">一、我们收集的信息及用途</text>
+
+    <view class="item">
+      <text class="item-title">1. 位置信息（必要）</text>
+      <text class="hint">在装车、回场、收运打卡时，通过微信定位接口获取当前坐标（经纬度、精度），用于记录收运地点、生成现场位置留痕。坐标仅在你主动操作时获取，不进行后台持续定位。</text>
+    </view>
+
+    <view class="item">
+      <text class="item-title">2. 现场照片（必要）</text>
+      <text class="hint">你可自主选择相册照片或拍照上传，作为收运现场凭证，单次最多 9 张。未选择上传时不影响其他功能使用。</text>
+    </view>
+
+    <view class="item">
+      <text class="item-title">3. 微信身份标识（必要）</text>
+      <text class="hint">微信登录时，小程序会将一次性登录凭证交给微信服务器，换取你的 openid / unionid，用于识别账号、判断登录身份。我们不获取你的微信密码。</text>
+    </view>
+
+    <view class="item">
+      <text class="item-title">4. 姓名、手机号、昵称</text>
+      <text class="hint">由你手动填写：姓名与手机号用于管理员审核身份和联系你，手机号同时作为账号登录标识之一；昵称为选填。我们不使用微信一键获取手机号功能。</text>
+    </view>
+
+    <view class="item">
+      <text class="item-title">5. 设备与网络信息</text>
+      <text class="hint">登录时会记录 IP 地址、浏览器与系统类型，用于账号安全审计和异常登录排查。</text>
+    </view>
+  </view>
+
+  <view class="card">
+    <text class="section-title">二、信息的存储与共享</text>
+    <text class="hint">以上信息存储在本系统自有服务器，仅用于本业务，不会出售或用于广告。</text>
+    <text class="hint">为完成上述功能，坐标会在服务端发送给天地图用于查询文字地址，登录凭证会发送给微信用于身份验证。除这两种情形外，不向第三方提供你的个人信息。</text>
+    <text class="hint">本小程序未接入任何统计埋点、广告或第三方 SDK。</text>
+  </view>
+
+  <view class="card">
+    <text class="section-title">三、你的权利</text>
+    <text class="hint">你可以在微信「设置 → 隐私 → 位置信息」中关闭本小程序的位置权限，关闭后仍可使用账号登录和查看回收单，但无法提交需要定位的记录。</text>
+    <text class="hint">如需更正姓名、手机号，可在个人中心修改（姓名登记后需联系管理员）；如需注销账号或删除已提交的信息，请联系管理人员处理。</text>
+  </view>
+
+  <view class="card">
+    <text class="section-title">四、其他</text>
+    <text class="hint">联系方式：【请填写运营主体名称与联系电话】</text>
+    <text class="hint">本说明如有更新，会在页面内注明更新日期。</text>
+  </view>
+</view>

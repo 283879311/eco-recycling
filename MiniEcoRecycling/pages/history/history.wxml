@@ -1,0 +1,119 @@
+<view class="page">
+  <view class="filter-bar">
+    <button class="filter-btn {{filter === 'all' ? 'on' : ''}}" data-filter="all" bindtap="setFilter">全部</button>
+    <button class="filter-btn {{filter === 'load' ? 'on' : ''}}" data-filter="load" bindtap="setFilter">装车</button>
+    <button class="filter-btn {{filter === 'settle' ? 'on' : ''}}" data-filter="settle" bindtap="setFilter">回场</button>
+  </view>
+
+  <!-- 每单一卡：点卡头展开/折叠；最近一单默认展开 -->
+  <view class="card order-card" wx:for="{{orders}}" wx:for-item="o" wx:key="key">
+    <view class="order-head" bindtap="toggleOrder" data-key="{{o.key}}">
+      <view class="row-between">
+        <text class="order-no">{{o.orderNo || '无单号'}}</text>
+        <text class="fold-arrow {{o.expanded ? 'up' : ''}}">▾</text>
+      </view>
+      <view class="order-meta">
+        <text class="order-staff">{{o.staffName || '未填姓名'}}</text>
+        <text class="order-dot">·</text>
+        <text>{{o.pointCount}} 个收运点位</text>
+        <text class="tag tag-self" wx:if="{{o.selfBuilt}}">自建单</text>
+      </view>
+      <view class="order-goods" wx:if="{{o.goodsDesc}}">
+        <text class="goods-label">货物</text>
+        <text class="goods-text">{{o.goodsDesc}}</text>
+      </view>
+      <text class="hint order-time">{{o.latestText}}</text>
+    </view>
+
+    <!-- 展开区：完整收运明细 + 底部总轨迹图 -->
+    <view class="order-body" wx:if="{{o.expanded}}">
+      <!-- 收运现场 -->
+      <view class="section-head" wx:if="{{o.points.length}}">
+        <text class="sub-title">收运现场</text>
+        <text class="hint">共 {{o.points.length}} 处</text>
+      </view>
+      <view class="point-card" wx:for="{{o.points}}" wx:for-item="p" wx:for-index="pi" wx:key="key">
+        <view class="row-between">
+          <text class="p-seq">第 {{p.pointSeq}} 点位</text>
+          <text class="tag {{p.sourceClass}}">{{p.sourceText}}</text>
+        </view>
+        <text class="p-addr">{{p.address}}</text>
+        <text class="p-station" wx:if="{{p.stationName}}">{{p.stationName}}</text>
+        <view class="kv"><text class="k">货物</text><text class="v">{{p.goodsText || '无货物'}}</text></view>
+        <view class="kv"><text class="k">打卡时间</text><text class="v">{{p.timeText}}</text></view>
+        <view class="photo-grid" wx:if="{{p.photos.length}}">
+          <view
+            class="photo"
+            wx:for="{{p.photos}}"
+            wx:for-item="src"
+            wx:for-index="idx"
+            wx:key="*this"
+            data-key="{{o.key}}"
+            data-pi="{{pi}}"
+            data-idx="{{idx}}"
+            bindtap="previewPhoto"
+          >
+            <image src="{{src}}" mode="aspectFill" lazy-load />
+          </view>
+        </view>
+        <text class="hint photo-none" wx:else>现场照片：无</text>
+        <text class="hint p-remark" wx:if="{{p.remark}}">备注：{{p.remark}}</text>
+      </view>
+
+      <!-- 回场结算 -->
+      <block wx:if="{{o.settle}}">
+        <view class="section-head">
+          <text class="sub-title">回场结算</text>
+          <text class="hint">收运结束</text>
+        </view>
+        <view class="point-card">
+          <view class="row-between">
+            <text class="p-seq">回场 · {{o.settle.timeText}}</text>
+            <text class="tag {{o.settle.sourceClass}}">{{o.settle.sourceText}}</text>
+          </view>
+          <view class="kv"><text class="k">回场站点</text><text class="v">{{o.settle.stationName || '未记录'}}</text></view>
+          <view class="kv"><text class="k">总重</text><text class="v strong">{{o.settle.totalWeight}} kg</text></view>
+          <text class="hint p-remark" wx:if="{{o.settle.remark}}">备注：{{o.settle.remark}}</text>
+          <view class="photo-grid" wx:if="{{o.settle.photos.length}}">
+            <view
+              class="photo"
+              wx:for="{{o.settle.photos}}"
+              wx:for-item="src"
+              wx:for-index="idx"
+              wx:key="*this"
+              data-key="{{o.key}}"
+              data-pi="s"
+              data-idx="{{idx}}"
+              bindtap="previewPhoto"
+            >
+              <image src="{{src}}" mode="aspectFill" lazy-load />
+            </view>
+          </view>
+        </view>
+      </block>
+
+      <!-- 收运轨迹（该单总图，直接展开显示，按点位顺序连线） -->
+      <view class="trace-block" wx:if="{{o.trace.hasPoints}}">
+        <view class="row-between">
+          <text class="sub-title">收运轨迹</text>
+          <text class="hint">序号为收运顺序，「回」为回场</text>
+        </view>
+        <map
+          class="trace-map"
+          longitude="{{o.trace.first.longitude}}"
+          latitude="{{o.trace.first.latitude}}"
+          markers="{{o.trace.markers}}"
+          polyline="{{o.trace.polyline}}"
+          include-points="{{o.trace.points}}"
+          scale="14"
+          show-location="{{false}}"
+        />
+      </view>
+    </view>
+  </view>
+
+  <view class="card empty-card" wx:if="{{!orders.length && !loading}}">
+    <text class="hint">暂无记录</text>
+  </view>
+  <text class="hint more-hint" wx:if="{{hasMore}}">上拉加载更多</text>
+</view>

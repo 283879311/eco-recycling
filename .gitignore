@@ -32,7 +32,7 @@ backend/config/settings*.yml
 # _rollback/ 是带真实 INSERT 的回滚备份。
 backend/config/db.sql.bak-*
 _rollback/
-miniprogram.bak-*
+MiniEcoRecycling.bak-*
 
 # ---------- 业务文档不公开 ----------
 /*.md
@@ -40,8 +40,8 @@ miniprogram.bak-*
 **/AGENTS.md
 
 # ---------- 小程序本地真身（含服务器地址） ----------
-miniprogram/config.js
-!miniprogram/config.example.js
+MiniEcoRecycling/config.js
+!MiniEcoRecycling/config.example.js
 
 # ---------- 调试产物 ----------
 web/dbg.png

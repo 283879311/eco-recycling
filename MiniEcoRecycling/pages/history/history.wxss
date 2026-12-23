@@ -1,0 +1,162 @@
+/* 历史页：按回收单分组手风琴 + 完整收运明细 + 底部总轨迹图 */
+/* 基础 card / kv / tag / hint / row-between / photo-grid 复用 app.wxss 全局定义 */
+
+/* ---- 订单卡头（可点折叠） ---- */
+.order-card {
+  padding: 24rpx;
+  margin-bottom: 24rpx;
+}
+.order-head {
+  padding-bottom: 8rpx;
+}
+.order-no {
+  font-size: 32rpx;
+  font-weight: 600;
+  color: #1f2329;
+}
+.fold-arrow {
+  font-size: 28rpx;
+  color: #8a9099;
+  transition: transform 0.2s;
+  transform: rotate(-90deg);
+}
+.fold-arrow.up {
+  transform: rotate(0deg);
+}
+.order-meta {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 10rpx;
+  margin-top: 12rpx;
+  font-size: 24rpx;
+  color: #5a616b;
+}
+.order-staff {
+  color: #0f766e;
+  font-weight: 500;
+}
+.order-dot {
+  color: #c8ccd2;
+}
+.order-meta .tag {
+  margin-left: auto;
+  font-size: 20rpx;
+  padding: 4rpx 12rpx;
+}
+.order-time {
+  margin-top: 10rpx;
+  font-size: 22rpx;
+}
+
+/* ---- 卡头与展开区分隔 ---- */
+.order-body {
+  margin-top: 16rpx;
+  padding-top: 8rpx;
+  border-top: 2rpx solid #f2f3f5;
+}
+
+/* ---- 分区标题 ---- */
+.section-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin: 12rpx 0 8rpx;
+}
+.section-head .hint {
+  font-size: 22rpx;
+}
+.sub-title {
+  font-size: 28rpx;
+  font-weight: 600;
+  color: #1f2329;
+}
+
+/* ---- 点位 / 回场卡 ---- */
+.point-card {
+  background: #f8faf9;
+  border-radius: 12rpx;
+  padding: 12rpx 16rpx;
+  margin-bottom: 10rpx;
+}
+.p-seq {
+  font-size: 27rpx;
+  font-weight: 600;
+  color: #0f766e;
+}
+.point-card .tag {
+  font-size: 20rpx;
+  padding: 4rpx 12rpx;
+}
+.p-addr {
+  display: block;
+  font-size: 26rpx;
+  color: #1f2329;
+  line-height: 1.4;
+  margin: 6rpx 0 2rpx;
+}
+.p-station {
+  display: block;
+  font-size: 24rpx;
+  color: #5a616b;
+  margin-bottom: 2rpx;
+}
+.point-card .kv {
+  padding: 3rpx 0;
+  font-size: 24rpx;
+}
+.p-remark {
+  font-size: 22rpx;
+  margin-top: 6rpx;
+}
+
+/* ---- 现场照片（缩略图，点击预览） ---- */
+.photo-grid {
+  margin-top: 4rpx;
+  gap: 10rpx;
+}
+.photo {
+  width: 150rpx;
+  height: 150rpx;
+}
+.photo-none {
+  display: block;
+  font-size: 22rpx;
+  margin-top: 4rpx;
+}
+
+/* ---- 收运轨迹图（卡片最底部，直接展开） ---- */
+.trace-block {
+  margin-top: 20rpx;
+  padding-top: 16rpx;
+  border-top: 2rpx solid #f2f3f5;
+}
+.trace-map {
+  width: 100%;
+  height: 420rpx;
+  border-radius: 12rpx;
+  margin-top: 12rpx;
+  background: #eef1f4;
+}
+
+
+/* ---- 订单卡头整单货物描述 ---- */
+.order-goods {
+  display: flex;
+  align-items: baseline;
+  gap: 12rpx;
+  margin-top: 8rpx;
+}
+.goods-label {
+  flex-shrink: 0;
+  font-size: 22rpx;
+  color: #8a9099;
+}
+.goods-text {
+  flex: 1;
+  min-width: 0;
+  font-size: 25rpx;
+  color: #1f2329;
+  line-height: 1.5;
+  word-break: break-all;
+}

@@ -258,6 +258,7 @@ export default {
     auditRemark: '驳回原因',
     auditRemarkPlaceholder: '例如：手机号不正确，请联系站点核实后重新提交',
     auditStationPlaceholder: '至少选择一个归属站点',
+    auditAllStations: '选择全部站点',
     auditApproveHint: '通过后该员工即可登录小程序并接收回收单。归属站点必选：选人只从站点员工里取，不绑站点的员工永远接不到回收单。',
     auditRejectHint: '驳回原因会原样展示在申请人的小程序上，请写清楚需要补充什么。',
     auditNoStation: '还没有可用的业务站点，请先在「站点档案」里创建（分拣站不能作为员工归属站点）。',

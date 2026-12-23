@@ -253,6 +253,7 @@ export default {
     auditRemark: 'Rejection reason',
     auditRemarkPlaceholder: 'e.g. Phone number is invalid, please verify with your station and apply again',
     auditStationPlaceholder: 'Select at least one station',
+    auditAllStations: 'Select all stations',
     auditApproveHint: 'Once approved the staff member can sign in and receive recycling orders. A station is required: the picker only lists staff bound to a station.',
     auditRejectHint: 'The reason is shown verbatim in the applicant\'s Mini Program, so state exactly what needs fixing.',
     auditNoStation: 'No business station available yet. Create one in Station Profiles first (sorting stations cannot be a staff station).',

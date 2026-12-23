@@ -23,6 +23,11 @@ type StaffUser struct {
 	RoleId   int64  `gorm:"column:role_id"`
 	RoleKey  string `gorm:"column:role_key"`
 	Status   string `gorm:"column:status"`
+	// WxOpenid / WxUnionid 只在「首次微信登录、尚未建号」的待补资料令牌里非空。
+	// 账号推迟到提交姓名+手机号后才创建，避免后台出现空档案；待补资料期间
+	// 靠这两个 claim 认人（token 已签名，不能伪造）。
+	WxOpenid  string `gorm:"-"`
+	WxUnionid string `gorm:"-"`
 }
 
 func (StaffUser) TableName() string { return "sys_user" }
@@ -55,24 +60,78 @@ type StaffLogin struct {
 func StaffPayloadFunc(data interface{}) jwt.MapClaims {
 	if v, ok := data.(map[string]interface{}); ok {
 		u, _ := v["user"].(StaffUser)
-		return jwt.MapClaims{
+		claims := jwt.MapClaims{
 			jwt.IdentityKey: int64(u.UserId),
 			jwt.NiceKey:     u.Username,
 			"staffId":       int64(u.UserId),
 			"rolekey":       u.RoleKey,
 		}
+		if u.WxOpenid != "" {
+			claims["wxopenid"] = u.WxOpenid
+		}
+		if u.WxUnionid != "" {
+			claims["wxunionid"] = u.WxUnionid
+		}
+		return claims
 	}
 	return jwt.MapClaims{}
 }
 
 // StaffIdentityHandler 从 claim 还原回收人员上下文。
+//
+// 待补资料令牌（staffId=0 + wxopenid）在账号建出来后要自动升级成正式身份：
+// 小程序在首次登录拿到的是这个令牌，补完资料、审核通过后仍会继续用它，
+// 不会重新登录换 token。这里按 wxopenid 回查 sys_user，查到就把 claims 里的
+// staffId / identity / rolekey 原地改成真实账号的值，下游 getStaffId、
+// RequireApproved、幂等中间件读到的都自动是真实身份。
 func StaffIdentityHandler(c *gin.Context) interface{} {
 	claims := jwt.ExtractClaims(c)
+	if staffClaimInt64(claims["staffId"]) == 0 {
+		if openid, _ := claims["wxopenid"].(string); openid != "" {
+			if db, err := pkg.GetOrm(c); err == nil && db != nil {
+				var row struct {
+					UserId   int64  `gorm:"column:user_id"`
+					Username string `gorm:"column:username"`
+					RoleKey  string `gorm:"column:role_key"`
+				}
+				err := db.Table("sys_user u").
+					Select("u.user_id, u.username, r.role_key").
+					Joins("JOIN sys_role r ON r.role_id = u.role_id AND r.deleted_at = 0").
+					Where("u.wx_openid = ? AND u.deleted_at = 0", openid).
+					Take(&row).Error
+				if err == nil && row.UserId != 0 {
+					claims["staffId"] = row.UserId
+					claims[jwt.IdentityKey] = row.UserId
+					if row.Username != "" {
+						claims[jwt.NiceKey] = row.Username
+					}
+					if row.RoleKey != "" {
+						claims["rolekey"] = row.RoleKey
+					}
+					c.Set(jwt.JwtPayloadKey, claims)
+				}
+			}
+		}
+	}
 	return map[string]interface{}{
 		"staffId":  claims["staffId"],
 		"username": claims["nice"],
 		"rolekey":  claims["rolekey"],
 	}
+}
+
+// staffClaimInt64 claim 里的数字经 JSON 解析通常是 float64，同进程构造时
+// 也可能是 int64/int；统一转成 int64。
+func staffClaimInt64(v interface{}) int64 {
+	switch x := v.(type) {
+	case float64:
+		return int64(x)
+	case int64:
+		return x
+	case int:
+		return int64(x)
+	}
+	return 0
 }
 
 // StaffAuthenticator 校验 sys_user（status='2'）+ join sys_role（小程序角色白名单）

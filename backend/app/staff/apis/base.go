@@ -47,6 +47,27 @@ func getStaffId(c *gin.Context) int64 {
 	return 0
 }
 
+// getPendingOpenid 取待补资料令牌里的微信 openid。
+//
+// 只有 staffId=0（账号尚未创建）的令牌才算待补资料；账号建出来后
+// StaffIdentityHandler 已把 staffId 解析成真实值，此时返回空串，走正常流程。
+func getPendingOpenid(c *gin.Context) string {
+	if getStaffId(c) != 0 {
+		return ""
+	}
+	v, _ := jwt.ExtractClaims(c)["wxopenid"].(string)
+	return v
+}
+
+// getPendingUnionid 待补资料令牌里的 unionid，可为空。
+func getPendingUnionid(c *gin.Context) string {
+	if getStaffId(c) != 0 {
+		return ""
+	}
+	v, _ := jwt.ExtractClaims(c)["wxunionid"].(string)
+	return v
+}
+
 // staffRoleKey 取当前登录人的角色 key。
 //
 // 新 token 直接带 rolekey；改造前签发的老 token 没有这个 claim，回查一次数据库兜底。
@@ -82,10 +103,11 @@ func getStaffOperator(c *gin.Context) dto.OperatorInfo {
 	return op
 }
 
-// isManagerRole 小程序「管理视图」的角色集合：只看数、不打卡。
+// isManagerRole 小程序「管理视图」的角色集合。
 //
-// 站长是双身份——他在小程序里既能进管理台，也能切到工作台打卡，
-// 所以这个判断只用来决定「能不能进管理台」，不用来限制写接口。
+// 管理角色与回收员共用同一账号，可在管理台与工作台之间切换视图，
+// 所以这个判断只用来决定「能不能进管理台」，不用来限制现场写接口
+// （现场接口由 RequireFieldWorker 按视图切换口径放行管理角色）。
 func isManagerRole(roleKey string) bool {
 	switch roleKey {
 	case "station_chief", "station_admin", "admin":
@@ -95,9 +117,10 @@ func isManagerRole(roleKey string) bool {
 }
 
 // isFieldWorker 能执行打卡/结算等现场回收的角色。
+// 与 middleware.RequireFieldWorker 的白名单保持一致（含管理角色视图切换）。
 func isFieldWorker(roleKey string) bool {
 	switch roleKey {
-	case "recycler", "station_chief":
+	case "recycler", "station_chief", "station_admin", "admin":
 		return true
 	}
 	return false

@@ -1,7 +1,6 @@
 package service
 
 import (
-	"context"
 	"crypto/rand"
 	"encoding/hex"
 	"encoding/json"
@@ -16,15 +15,12 @@ import (
 	"unicode/utf8"
 
 	mysqlClient "github.com/go-sql-driver/mysql"
-	"github.com/google/uuid"
-	"github.com/redis/go-redis/v9"
 	"gorm.io/gorm"
 
 	"github.com/go-admin-team/go-admin-core/v2/logger"
 
 	adminModels "go-admin/app/admin/models"
 	adminService "go-admin/app/admin/service"
-	"go-admin/common/middleware"
 	"go-admin/config"
 )
 
@@ -35,32 +31,17 @@ const (
 	CodeWxRegisterRule  = "WX_REGISTER_RULE"
 	CodeWxDisabled      = "WX_ACCOUNT_DISABLED"
 	CodeWxDeleted       = "WX_ACCOUNT_DELETED"
-	// CodeWxManaged 该微信已绑定管理账号（站长/站点管理员/系统管理员）。
-	//
-	// 管理账号必须用账号密码登录小程序：微信一键登录在「查不到 openid」时会
-	// 当场建一个待审核的回收员号，管理员误点一次就会多出一个影子账号，
-	// 还会白占一个员工编号（编号永不回收）。所以这里直接拒绝，并提示改用密码登录。
-	CodeWxManaged = "WX_ACCOUNT_MANAGED"
 )
 
 // 审核状态常量与 staff_service.go 共用（同包），这里不重复定义。
-
-const (
-	// wxRegisterTTL 一次性注册凭证有效期。够用户填个昵称，又不会让
-	// 「登录了但没注册」的会话长期挂在 Redis 里。
-	wxRegisterTTL = 10 * time.Minute
-	// wxRegisterKey 注册凭证在 Redis 中的 key 片段，完整 key 还要带环境前缀。
-	wxRegisterKey = "wxreg:"
-)
 
 // WeChatService 小程序微信登录与自助注册。
 //
 // 两个设计约束值得说明：
 //  1. AppSecret 只在服务端使用。小程序端只提交 wx.login 拿到的 code，
 //     openid 由本服务换取后落库，前端始终拿不到可用于伪造身份的凭据。
-//  2. wx.login 的 code 是一次性的：未注册时不能要求前端「再登录一次」去注册，
-//     否则第二次 code2session 会拿到 40163（code been used）。所以这里把 openid
-//     暂存进 Redis，下发一个短期的 registerToken，注册时凭它取回 openid。
+//  2. 首次登录（还没有账号）不建号：只签发带 wxopenid 的待补资料令牌，账号在
+//     首次提交姓名+手机号（/app/staff/profile）时才创建，避免后台出现空档案。
 type WeChatService struct {
 	db *gorm.DB
 }
@@ -73,26 +54,33 @@ type WxSession struct {
 	UnionId string
 }
 
-// WxLoginResult 登录/注册结果。NeedProfile 是旧版两步注册流程的遗留字段：
-// 现在首次登录直接建号，它恒为 false，保留只是为了不破坏已发布的旧客户端。
+// WxLoginResult 登录/注册结果。
+//
+// NeedProfile=true 表示这个微信还没有账号、还在「待补资料」阶段：
+// 首次微信登录不建号，等首次提交姓名+手机号（/app/staff/profile）时才创建，
+// 避免后台出现姓名、手机号都为空的档案。此时 PendingOpenid/PendingUnionid
+// 携带微信身份，供后续签发待补资料令牌与建号使用。
 //
 // RoleKey / RoleName / StationNames 是小程序分流依据：回收员进工作台，
 // 站长与管理员进管理台。StationNames 只有站长（station_chief）有值，
 // 因为他的数据范围是自己直绑的几个站点。
 type WxLoginResult struct {
-	NeedProfile   bool
-	RegisterToken string
-	UserId        int
-	Username      string
-	NickName      string
-	WxNickName    string
-	Phone         string
-	StaffNo       string
-	AuditStatus   int
-	AuditRemark   string
-	RoleKey       string
-	RoleName      string
-	StationNames  []string
+	NeedProfile    bool
+	PendingOpenid  string
+	PendingUnionid string
+	UserId         int
+	Username       string
+	NickName       string
+	WxNickName     string
+	Phone          string
+	StaffNo        string
+	AuditStatus    int
+	AuditRemark    string
+	RoleKey        string
+	RoleName       string
+	StationNames   []string
+	// WxBound 当前账号是否已绑定微信（小程序个人中心展示绑定入口用）。
+	WxBound bool
 }
 
 type wxSessionResp struct {
@@ -103,7 +91,7 @@ type wxSessionResp struct {
 }
 
 // Login 微信登录。已注册直接返回账号信息（由 api 层签发 JWT），
-// 未注册返回一次性注册凭证。
+// 未注册返回待补资料身份（NeedProfile + PendingOpenid），由 /profile 建号。
 func (s *WeChatService) Login(code string) (*WxLoginResult, error) {
 	code = strings.TrimSpace(code)
 	if code == "" {
@@ -121,15 +109,14 @@ func (s *WeChatService) Login(code string) (*WxLoginResult, error) {
 		if user.Status != "2" {
 			return nil, bizErr(CodeWxDisabled, "账号已停用，请联系管理员")
 		}
-		// 管理账号不允许走微信登录：小程序只有回收员这套工作台与服务端写接口绑定，
-		// 管理员登录后也没有可做的事；更重要的是不能让他误触发「建号」分支。
-		// 这里只判角色，不改任何数据。
 		ri, rerr := s.roleOf(user.UserId)
 		if rerr != nil {
 			return nil, rerr
 		}
-		if ri.RoleKey != RecyclerRoleKey {
-			return nil, bizErr(CodeWxManaged, "该微信绑定的是管理账号，请使用账号或手机号登录")
+		// 管理角色与回收员共用小程序账号体系（可在管理台/工作台之间切换视图），
+		// 所以绑定微信后的管理账号也可以走微信登录；其他角色不允许登录小程序。
+		if !isMiniProgramRole(ri.RoleKey) {
+			return nil, bizErr(CodeWxAuthFailed, "当前账号角色不能登录小程序，请联系管理员")
 		}
 		// unionid 只在满足条件（如绑定开放平台）时返回，能补就补，失败不影响登录。
 		if sess.UnionId != "" && user.WxUnionid == "" {
@@ -147,171 +134,133 @@ func (s *WeChatService) Login(code string) (*WxLoginResult, error) {
 			AuditRemark: user.AuditRemark,
 			RoleKey:     ri.RoleKey,
 			RoleName:    ri.RoleName,
+			WxBound:     strings.TrimSpace(user.WxOpenid) != "",
 		}, nil
 	}
 	if !errors.Is(err, gorm.ErrRecordNotFound) {
 		return nil, err
 	}
 
-	// 这个微信还没有活跃账号：直接建号，注册即进入「待审核」。
+	// 这个微信还没有活跃账号：先不建号，返回「待补资料」。
 	//
-	// 曾经注册过、后来被管理员删除的微信，这里同样走建新号，不拦。原来的做法
-	// 是发现软删记录就报「请联系管理员恢复」，但后台没有恢复入口，等于把这个
-	// 微信永久拉黑 —— 而一个从没注册过的微信反而能自由注册，逻辑上说不过去。
-	// 现在唯一索引是 (wx_openid, deleted_at)，软删行不再占用 openid；新号仍是
-	// 「待审核」，管理员重新审核才放行，所以删除动作依然有效。老账号的历史回收
-	// 记录继续挂在老 user_id 上，不会被新号顶替。
+	// 首次登录时姓名、手机号都还没有，若此时就插 sys_user，后台会多出一条
+	// 两项必填都为「未填写」的空档案（申请人在补资料页退出就永远留在那）。
+	// 账号推迟到 /app/staff/profile 首次提交姓名+手机号时由 RegisterPending
+	// 创建；这里只带回微信身份，由 api 层签发一个待补资料令牌。
 	//
-	// 不再走「先下发 registerToken、再让用户填昵称和手机号」那两步：微信一键
-	// 登录的全部意义就是不用填东西，多一个表单等于把门槛放回原点。姓名留空，
-	// 靠系统分配的员工编号（YG007）指认——小程序审核页会把编号显示给本人，
-	// 管理员在后台按编号审核。
-	created, err := s.createPendingAccount(sess)
-	if err != nil {
-		return nil, err
-	}
-	// 新建账号固定是回收员，这里回查一次只是为了拿到角色中文名给前端展示；
-	// 查不到也不影响登录，RoleKey 按回收员兜底。
-	ri, _ := s.roleOf(created.UserId)
-	if ri.RoleKey == "" {
-		ri.RoleKey = RecyclerRoleKey
-	}
+	// 曾经注册过、后来被管理员删除的微信，同样走这条待补资料路径：
+	// 唯一索引是 (wx_openid, deleted_at)，软删行不再占用 openid，新号仍是
+	// 「待审核」，管理员重新审核才放行。老账号的历史回收记录继续挂在老
+	// user_id 上，不会被新号顶替。
 	return &WxLoginResult{
-		UserId:      created.UserId,
-		Username:    created.Username,
-		NickName:    created.NickName,
-		WxNickName:  created.WxNickName,
-		Phone:       created.Phone,
-		StaffNo:     created.StaffNo,
-		AuditStatus: AuditPending,
-		RoleKey:     ri.RoleKey,
-		RoleName:    ri.RoleName,
+		NeedProfile:    true,
+		PendingOpenid:  sess.OpenId,
+		PendingUnionid: sess.UnionId,
 	}, nil
 }
 
-// createPendingAccount 为首次登录的微信建一个待审核的回收员账号。
+// PendingMe 待补资料阶段的 /me 兜底。
 //
-// 三件事必须在同一个事务里：建号、分配员工编号、把 audit_status 显式写成 0。
-// 最后一步不能省——模型上该字段带 default:1，GORM 会把「有 SQL 默认值」的
-// 零值字段整个从 INSERT 列表里剔除（callbacks/create.go 对 HasDefaultValue 的
-// 判断，Select 也强制不进去），不补这一刀新账号落库就是「已通过」。
-func (s *WeChatService) createPendingAccount(sess *WxSession) (*adminModels.SysUser, error) {
-	user := adminModels.SysUser{
-		Username: "wx_" + sess.OpenId,
-		// 微信用户没有密码。这里落一个随机串满足非空约束：它不可猜，
-		// 也就无法用账号密码方式登录（除非管理员在后台给他设一个）。
-		Password:  randomPassword(),
-		NickName:  "",
-		Phone:     "",
-		WxOpenid:  sess.OpenId,
-		WxUnionid: sess.UnionId,
-		// 微信自助注册只可能是公司员工，不可能注册出系统用户。
-		UserType:    adminModels.UserTypeCompany,
-		Status:      "2",
-		AuditStatus: AuditPending,
+// 还没有账号时返回一份空资料（审核状态固定为待审核），让小程序补资料页
+// 能正常渲染、留在本页填写姓名+手机号；账号已经建出来（并发布过资料）时
+// 直接走正常 Me 返回真实资料（此时正常链路的 StaffIdentityHandler 已经能
+// 按 wxopenid 解析出用户，这里是并发/边界情况下的兜底）。
+func (s *WeChatService) PendingMe(openid string) (*WxLoginResult, error) {
+	openid = strings.TrimSpace(openid)
+	if openid == "" {
+		return nil, bizErr(CodeWxRegisterRule, "微信身份已失效，请重新登录")
 	}
-	if err := s.db.Transaction(func(tx *gorm.DB) error {
-		// 先锁角色行再建号：事务的第一条锁定读必须是这把锁。它之前的
-		// SELECT role_id 只是把 role_key 解析成主键，不参与任何有效性判断；
-		// 真正的判断都在加锁之后，用的也是锁拿到的行，不是那次查询的结果。
-		roleId, rerr := s.lockRecyclerRole(tx)
-		if rerr != nil {
-			return rerr
-		}
-		user.RoleId = roleId
-		if err := createWithStaffNo(tx, &user); err != nil {
-			return err
-		}
-		return tx.Model(&adminModels.SysUser{}).
-			Where("user_id = ?", user.UserId).
-			Update("audit_status", AuditPending).Error
-	}); err != nil {
-		// 并发点击或重放：同一 openid 被抢先建号会撞唯一索引。回查一次，
-		// 查到就按已注册返回，别让用户对着「注册失败」发呆。
-		var again adminModels.SysUser
-		if e2 := s.db.Where("wx_openid = ? AND deleted_at = 0", sess.OpenId).First(&again).Error; e2 == nil {
-			return &again, nil
-		}
+	var user adminModels.SysUser
+	err := s.db.Select("user_id").
+		Where("wx_openid = ? AND deleted_at = 0", openid).First(&user).Error
+	if err == nil && user.UserId != 0 {
+		return s.Me(int64(user.UserId))
+	}
+	if err != nil && !errors.Is(err, gorm.ErrRecordNotFound) {
 		return nil, err
 	}
-	user.AuditStatus = AuditPending
-	return &user, nil
+	return &WxLoginResult{
+		NeedProfile:   true,
+		PendingOpenid: openid,
+		AuditStatus:   AuditPending,
+		RoleKey:       RecyclerRoleKey,
+		RoleName:      "回收员",
+	}, nil
 }
 
-// Register 微信自助注册（旧版两步流程，保留兼容）。
+// RegisterPending 在待补资料阶段首次提交资料时创建待审核的回收员账号。
 //
-// 当前小程序端已经不走这里了：wx-login 发现未注册会直接建号，用户不需要
-// 填任何资料。这个接口留着是因为已发布过的旧版小程序可能还在调用它，
-// 删掉会让那批客户端报「接口不存在」。新逻辑改动时两边要保持一致。
-func (s *WeChatService) Register(registerToken, nickName, phone string) (*WxLoginResult, error) {
-	nickName = strings.TrimSpace(nickName)
-	if nickName == "" {
-		return nil, bizErr(CodeWxRegisterRule, "请填写微信昵称")
+// 姓名、手机号都是必填：后台没有这两项就无法审核/联系/认人，所以缺任意一项
+// 直接报错、不建号。姓名在首次提交后归后台维护，手机号校验格式与唯一性，
+// 规则与 UpdateProfile 共用同一套归一化/占用判断。
+func (s *WeChatService) RegisterPending(openid, unionid string, in UpdateProfileInput) (*WxLoginResult, error) {
+	openid = strings.TrimSpace(openid)
+	if openid == "" {
+		return nil, bizErr(CodeWxRegisterRule, "微信身份已失效，请重新登录")
 	}
-	if utf8.RuneCountInString(nickName) > 32 {
-		return nil, bizErr(CodeWxRegisterRule, "昵称不能超过 32 个字")
+	if in.RealName == nil {
+		return nil, bizErr(CodeWxRegisterRule, "请填写姓名")
 	}
-
-	// 手机号选填。填了就必须是合法且未被占用的号：它是三种登录标识之一，
-	// 允许重复会让「手机号登录」查出两个账号，登录结果取决于查询顺序。
-	phone, err := normalizeWxPhone(phone)
+	name, err := normalizeRealName(*in.RealName)
 	if err != nil {
 		return nil, err
 	}
-	if phone != "" {
-		var occupied int64
-		if err := s.db.Model(&adminModels.SysUser{}).
-			Where("phone = ? AND deleted_at = 0", phone).Count(&occupied).Error; err != nil {
+	if name == "" {
+		return nil, bizErr(CodeWxRegisterRule, "请填写姓名")
+	}
+	if in.Phone == nil {
+		return nil, bizErr(CodeWxRegisterRule, "请填写手机号")
+	}
+	phone, err := normalizePhone(*in.Phone)
+	if err != nil {
+		return nil, err
+	}
+	if phone == "" {
+		return nil, bizErr(CodeWxRegisterRule, "请填写手机号")
+	}
+	owner, err := phoneOwner(s.db, phone, 0)
+	if err != nil {
+		return nil, err
+	}
+	if owner != nil {
+		return nil, bizErr(CodeWxRegisterRule, phoneInUseMessage(owner))
+	}
+	wxNickName := ""
+	if in.WxNickName != nil {
+		wxNickName, err = normalizeWxNickName(*in.WxNickName)
+		if err != nil {
 			return nil, err
 		}
-		if occupied > 0 {
-			return nil, bizErr(CodeWxRegisterRule, "该手机号已被其他账号使用，请更换或留空")
-		}
 	}
 
-	openid, err := s.takeRegisterToken(registerToken)
-	if err != nil {
-		return nil, err
-	}
-
-	// 幂等：同一 openid 可能被并发的两次点击抢先注册，第二次直接当成功返回，
-	// 而不是让用户看到「账号已存在」却不知道该怎么继续。
+	// 幂等：同一 openid 已有活跃账号（并发/重复提交）时直接返回该账号。
 	var existing adminModels.SysUser
 	if err := s.db.Where("wx_openid = ? AND deleted_at = 0", openid).First(&existing).Error; err == nil {
-		return &WxLoginResult{
-			UserId:      existing.UserId,
-			Username:    existing.Username,
-			NickName:    existing.NickName,
-			StaffNo:     existing.StaffNo,
-			AuditStatus: existing.AuditStatus,
-			AuditRemark: existing.AuditRemark,
-		}, nil
+		return s.Me(int64(existing.UserId))
 	} else if !errors.Is(err, gorm.ErrRecordNotFound) {
 		return nil, err
 	}
 
 	user := adminModels.SysUser{
 		Username: "wx_" + openid,
-		// 微信用户没有密码。这里落一个随机串，满足非空约束；它不可能被猜到，
-		// 也就无法用账号密码方式登录（除非管理员在后台给他设一个密码）。
-		Password: randomPassword(),
-		NickName: nickName,
-		Phone:    phone,
+		// 微信用户没有密码。这里落一个随机串满足非空约束：它不可猜，
+		// 也就无法用账号密码方式登录（除非管理员在后台给他设一个）。
+		Password:   randomPassword(),
+		NickName:   name,
+		Phone:      phone,
+		WxNickName: wxNickName,
+		WxOpenid:   openid,
+		WxUnionid:  unionid,
 		// 微信自助注册只可能是公司员工，不可能注册出系统用户。
 		UserType:    adminModels.UserTypeCompany,
 		Status:      "2",
 		AuditStatus: AuditPending,
-		WxOpenid:    openid,
 	}
-	// 不能只靠 Create 落 audit_status=0：模型上该字段带 default:1，
-	// GORM 会把「有 SQL 默认值的字段」整个从 INSERT 列表里剔除
-	// （callbacks/create.go 里对 HasDefaultValue 的判断，Select 也强制不进去），
-	// 结果新账号拿到默认值 1，注册即通过审核。这里插完再显式改回待审核，
-	// 两笔写在同一事务里，不存在「已通过」的中间态被读到。
+	// 三件事必须在同一个事务里：建号、分配员工编号、把 audit_status 显式写成 0。
+	// 最后一步不能省——模型上该字段带 default:1，GORM 会把「有 SQL 默认值」的
+	// 零值字段整个从 INSERT 列表里剔除（callbacks/create.go 对 HasDefaultValue 的
+	// 判断，Select 也强制不进去），不补这一刀新账号落库就是「已通过」。
 	if err := s.db.Transaction(func(tx *gorm.DB) error {
-		// 先锁角色行再建号：事务的第一条锁定读必须是这把锁。它之前的
-		// SELECT role_id 只是把 role_key 解析成主键，不参与任何有效性判断；
-		// 真正的判断都在加锁之后，用的也是锁拿到的行，不是那次查询的结果。
 		roleId, rerr := s.lockRecyclerRole(tx)
 		if rerr != nil {
 			return rerr
@@ -324,22 +273,91 @@ func (s *WeChatService) Register(registerToken, nickName, phone string) (*WxLogi
 			Where("user_id = ?", user.UserId).
 			Update("audit_status", AuditPending).Error
 	}); err != nil {
-		// 并发下撞唯一索引：回查一次，能查到就按成功处理。
+		// 并发下同一 openid 被抢先建号：回查一次，查到就按成功返回。
 		var again adminModels.SysUser
 		if e2 := s.db.Where("wx_openid = ? AND deleted_at = 0", openid).First(&again).Error; e2 == nil {
-			return &WxLoginResult{UserId: again.UserId, Username: again.Username,
-				NickName: again.NickName, StaffNo: again.StaffNo, AuditStatus: again.AuditStatus}, nil
+			return s.Me(int64(again.UserId))
+		}
+		// 并发下两个账号抢同一个手机号：唯一索引以 1062 拒绝，翻译成人话。
+		var mysqlErr *mysqlClient.MySQLError
+		if errors.As(err, &mysqlErr) && mysqlErr.Number == 1062 {
+			return nil, bizErr(CodeWxRegisterRule, "该手机号已被其他账号使用，请更换")
 		}
 		return nil, err
 	}
+	return s.Me(int64(user.UserId))
+}
 
-	return &WxLoginResult{
-		UserId:      user.UserId,
-		Username:    user.Username,
-		NickName:    user.NickName,
-		StaffNo:     user.StaffNo,
-		AuditStatus: AuditPending,
-	}, nil
+// BindWechat 当前登录账号自助绑定微信。
+//
+// 管理账号与后台创建的员工账号先用账号密码登录小程序，再把当前微信绑到本
+// 账号；绑定后即可用微信一键登录本账号（管理账号不再需要担心误点微信登录
+// 建出回收员影子号）。openid 只能由 wx.login 的 code 换取，服务端不接受
+// 客户端直传 openid。
+func (s *WeChatService) BindWechat(userId int64, code string) (*WxLoginResult, error) {
+	code = strings.TrimSpace(code)
+	if code == "" {
+		return nil, bizErr(CodeWxAuthFailed, "缺少微信登录凭证 code")
+	}
+	sess, err := s.code2Session(code)
+	if err != nil {
+		return nil, err
+	}
+	var user adminModels.SysUser
+	if err := s.db.Select("user_id, wx_openid, wx_unionid").
+		Where("user_id = ? AND deleted_at = 0", userId).First(&user).Error; err != nil {
+		if errors.Is(err, gorm.ErrRecordNotFound) {
+			return nil, bizErr(CodeWxDeleted, "账号不存在或已被删除")
+		}
+		return nil, err
+	}
+	cur := strings.TrimSpace(user.WxOpenid)
+	if cur == sess.OpenId {
+		return s.Me(userId)
+	}
+	if cur != "" {
+		return nil, bizErr(CodeWxBindRule, "当前账号已绑定其他微信，请先在后台解绑后再换绑")
+	}
+
+	// 同一个微信是否已经绑在别的活跃账号上。
+	var owner adminModels.SysUser
+	err = s.db.Select("user_id, staff_no, audit_status").
+		Where("wx_openid = ? AND deleted_at = 0", sess.OpenId).First(&owner).Error
+	switch {
+	case err == nil && owner.UserId != user.UserId:
+		if owner.AuditStatus == AuditPending {
+			return nil, bizErr(CodeWxBindRule,
+				"该微信已注册过待审核账号（编号 "+strings.TrimSpace(owner.StaffNo)+"），请先删除该待审核账号后再绑定")
+		}
+		return nil, bizErr(CodeWxBindRule, "该微信已绑定其他账号，请先在原账号解绑后再试")
+	case err != nil && !errors.Is(err, gorm.ErrRecordNotFound):
+		return nil, err
+	}
+
+	updates := map[string]interface{}{"wx_openid": sess.OpenId}
+	if sess.UnionId != "" {
+		updates["wx_unionid"] = sess.UnionId
+	}
+	if err := s.db.Model(&adminModels.SysUser{}).
+		Where("user_id = ? AND deleted_at = 0", userId).
+		Updates(updates).Error; err != nil {
+		var mysqlErr *mysqlClient.MySQLError
+		if errors.As(err, &mysqlErr) && mysqlErr.Number == 1062 {
+			return nil, bizErr(CodeWxBindRule, "该微信已被其他账号绑定，请刷新后重试")
+		}
+		return nil, err
+	}
+	return s.Me(userId)
+}
+
+// isMiniProgramRole 允许登录小程序的角色：回收员与三类管理角色（同账号视图切换）。
+// 与 StaffAuthenticator 的登录白名单保持一致。
+func isMiniProgramRole(roleKey string) bool {
+	switch roleKey {
+	case "recycler", "station_chief", "station_admin", "admin":
+		return true
+	}
+	return false
 }
 
 // Me 查询自身资料与审核状态。待审核账号唯一能调的业务接口。
@@ -349,7 +367,7 @@ func (s *WeChatService) Register(registerToken, nickName, phone string) (*WxLogi
 // 无法确认该通过哪一个。
 func (s *WeChatService) Me(userId int64) (*WxLoginResult, error) {
 	var user adminModels.SysUser
-	err := s.db.Select("user_id, username, nick_name, wx_nick_name, phone, staff_no, status, audit_status, audit_remark").
+	err := s.db.Select("user_id, username, nick_name, wx_nick_name, phone, staff_no, status, audit_status, audit_remark, wx_openid").
 		Where("user_id = ? AND deleted_at = 0", userId).First(&user).Error
 	if err != nil {
 		if errors.Is(err, gorm.ErrRecordNotFound) {
@@ -376,6 +394,7 @@ func (s *WeChatService) Me(userId int64) (*WxLoginResult, error) {
 		AuditRemark: user.AuditRemark,
 		RoleKey:     ri.RoleKey,
 		RoleName:    ri.RoleName,
+		WxBound:     strings.TrimSpace(user.WxOpenid) != "",
 	}
 	// 只有站长的数据范围与具体站点绑定；站点管理员与系统管理员是全部站点，
 	// 不必把几十个站点名塞进 /me。
@@ -648,46 +667,6 @@ func (s *WeChatService) lockRecyclerRole(tx *gorm.DB) (int, error) {
 	return role.RoleId, nil
 }
 
-func (s *WeChatService) redisKey(token string) string {
-	return middleware.StaffKeyPrefix() + wxRegisterKey + token
-}
-
-func (s *WeChatService) newRegisterToken(openid string) (string, error) {
-	token := uuid.NewString()
-	ctx, cancel := context.WithTimeout(context.Background(), 3*time.Second)
-	defer cancel()
-	if err := middleware.GetStaffRedis().
-		Set(ctx, s.redisKey(token), openid, wxRegisterTTL).Err(); err != nil {
-		return "", bizErr(CodeWxAuthFailed, "注册服务暂不可用（缓存不可写），请稍后重试")
-	}
-	return token, nil
-}
-
-// takeRegisterToken 取出并消费注册凭证。取一次就删，避免同一个凭证被重复注册。
-func (s *WeChatService) takeRegisterToken(token string) (string, error) {
-	token = strings.TrimSpace(token)
-	if token == "" {
-		return "", bizErr(CodeWxRegisterRule, "注册凭证缺失，请重新点击微信登录")
-	}
-	ctx, cancel := context.WithTimeout(context.Background(), 3*time.Second)
-	defer cancel()
-
-	rdb := middleware.GetStaffRedis()
-	key := s.redisKey(token)
-	openid, err := rdb.Get(ctx, key).Result()
-	if err != nil {
-		if errors.Is(err, redis.Nil) {
-			return "", bizErr(CodeWxRegisterRule, "注册凭证已过期，请重新点击微信登录")
-		}
-		return "", bizErr(CodeWxAuthFailed, "注册服务暂不可用，请稍后重试")
-	}
-	if openid == "" {
-		return "", bizErr(CodeWxRegisterRule, "注册凭证无效，请重新点击微信登录")
-	}
-	rdb.Del(ctx, key)
-	return openid, nil
-}
-
 // randomPassword 生成随机密码占位。微信账号不提供密码登录，
 // 但 sys_user.password 非空约束与 bcrypt 钩子都要求有个值。
 func randomPassword() string {
@@ -698,22 +677,4 @@ func randomPassword() string {
 		return fmt.Sprintf("wx-%d", time.Now().UnixNano())
 	}
 	return hex.EncodeToString(b)
-}
-
-// normalizeWxPhone 规范化注册时填的手机号。空值合法（微信标识已足够登录），
-// 非空则必须是 11 位大陆手机号——它同时是登录标识，不能混进座机或带空格的写法。
-func normalizeWxPhone(p string) (string, error) {
-	p = strings.TrimSpace(p)
-	if p == "" {
-		return "", nil
-	}
-	if len(p) != 11 || p[0] != '1' || p[1] < '3' || p[1] > '9' {
-		return "", bizErr(CodeWxRegisterRule, "手机号格式不正确，应为 11 位大陆手机号")
-	}
-	for i := 0; i < len(p); i++ {
-		if p[i] < '0' || p[i] > '9' {
-			return "", bizErr(CodeWxRegisterRule, "手机号只能包含数字")
-		}
-	}
-	return p, nil
 }

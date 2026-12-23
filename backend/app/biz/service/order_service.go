@@ -125,6 +125,72 @@ func (s *OrderService) ListByStaff(staffId int64, req dto.OrderListReq) ([]model
 	return list, total, err
 }
 
+// ListPendingForManager 管理角色在工作台看到的「待装车回收单」：
+// 数据范围内全部 status=10 的单，供其认领后参与现场回收。
+//
+// 范围口径复用后台回收单列表的 applyOrderScope（站长按直绑站点，站点管理员
+// / 系统管理员全量），与 /manage/orders 保持一致；只有管理角色能走到这里，
+// 其他角色会命中 1 = 0。
+func (s *OrderService) ListPendingForManager(op dto.OperatorInfo, req dto.OrderListReq) ([]models.BizOrder, int64, error) {
+	q := s.db.Model(&models.BizOrder{}).
+		Where("status = ? AND deleted_at = 0", models.OrderStatusPending)
+	q = applyOrderScope(q, op)
+	if req.Source != nil {
+		q = q.Where("source = ?", *req.Source)
+	}
+	var total int64
+	if err := q.Count(&total).Error; err != nil {
+		return nil, 0, err
+	}
+	page, size := req.Page, req.PageSize
+	if page <= 0 {
+		page = 1
+	}
+	if size <= 0 {
+		size = 20
+	}
+	if size > 100 {
+		size = 100
+	}
+	var list []models.BizOrder
+	err := q.Order("created_at DESC").Offset((page - 1) * size).Limit(size).Find(&list).Error
+	return list, total, err
+}
+
+// Claim 认领待装车回收单：把单据改到当前操作人名下。
+//
+// 仅允许管理角色（视图切换后在数据范围内看到全量待装车单）认领：
+//   - 单据必须存在且在当前操作人的站点范围内（applyOrderScope）；
+//   - 状态必须是待装车（10），已收运中/已完成/已取消的单不允许抢单；
+//   - 已在自己名下时直接成功（幂等），重复点击或重试不会报错。
+func (s *OrderService) Claim(orderId, staffId int64, op dto.OperatorInfo) error {
+	var order models.BizOrder
+	q := s.db.Model(&models.BizOrder{}).Where("id = ? AND deleted_at = 0", orderId)
+	q = applyOrderScope(q, op)
+	if err := q.First(&order).Error; err != nil {
+		if errors.Is(err, gorm.ErrRecordNotFound) {
+			return ErrNotFound
+		}
+		return err
+	}
+	if order.Status != models.OrderStatusPending {
+		return bizErr(CodeOrderStatusInvalid, "只有待装车的回收单可以认领")
+	}
+	if order.StaffId == staffId {
+		return nil
+	}
+	res := s.db.Model(&models.BizOrder{}).
+		Where("id = ? AND status = ? AND deleted_at = 0", orderId, models.OrderStatusPending).
+		Update("staff_id", staffId)
+	if res.Error != nil {
+		return res.Error
+	}
+	if res.RowsAffected == 0 {
+		return bizErr(CodeOrderStatusInvalid, "回收单状态已变化，请刷新后重试")
+	}
+	return nil
+}
+
 // GetDetail 回收单详情（含装车点位+货物清单+回场记录）
 func (s *OrderService) GetDetail(staffId, orderId int64) (*models.BizOrder, []models.BizOrderLoadRecord, *models.BizOrderSettleRecord, error) {
 	var order models.BizOrder

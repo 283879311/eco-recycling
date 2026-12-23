@@ -10,32 +10,26 @@ type WxLoginReq struct {
 	Code string `json:"code" binding:"required" comment:"wx.login 获取的临时凭证"`
 }
 
-// WxRegisterReq 微信自助注册请求体。
-// registerToken 由 wx-login 在「该微信还没有账号」时下发，10 分钟有效、只能用一次。
-type WxRegisterReq struct {
-	RegisterToken string `json:"registerToken" binding:"required" comment:"一次性注册凭证"`
-	NickName      string `json:"nickName" binding:"required" comment:"微信昵称"`
-	// Phone 手机号选填：微信 / 内部账号 / 手机号三种登录标识有一个就能登录，
-	// 所以在注册这一步不阻塞流程，缺的由管理员在后台补录。
-	Phone string `json:"phone" comment:"手机号（选填，11 位）"`
+// WxBindWechatReq 当前登录账号自助绑定微信的请求体。
+type WxBindWechatReq struct {
+	Code string `json:"code" binding:"required" comment:"wx.login 获取的临时凭证"`
 }
 
 // WxLoginResp 登录与注册共用的响应体。
 //
-// NeedProfile 是旧版两步注册流程的遗留字段，现在首次登录直接建号并返回
-// AuditStatus=0（待审核），它恒为 false，保留只为兼容旧客户端。
+// NeedProfile=true 表示首次微信登录、尚未建号，需要先补姓名+手机号；
+// 此时只返回待补资料令牌（token）与 needProfile，账号在首次提交资料后创建。
 type WxLoginResp struct {
-	NeedProfile   bool   `json:"needProfile"`
-	RegisterToken string `json:"registerToken,omitempty"`
-	Token         string `json:"token,omitempty"`
-	Expire        string `json:"expire,omitempty"`
-	UserId        int    `json:"userId,omitempty"`
-	NickName      string `json:"nickName,omitempty"`
-	WxNickName    string `json:"wxNickName,omitempty"`
-	Phone         string `json:"phone,omitempty"`
-	StaffNo       string `json:"staffNo,omitempty"`
-	AuditStatus   int    `json:"auditStatus"`
-	AuditRemark   string `json:"auditRemark,omitempty"`
+	NeedProfile bool   `json:"needProfile"`
+	Token       string `json:"token,omitempty"`
+	Expire      string `json:"expire,omitempty"`
+	UserId      int    `json:"userId,omitempty"`
+	NickName    string `json:"nickName,omitempty"`
+	WxNickName  string `json:"wxNickName,omitempty"`
+	Phone       string `json:"phone,omitempty"`
+	StaffNo     string `json:"staffNo,omitempty"`
+	AuditStatus int    `json:"auditStatus"`
+	AuditRemark string `json:"auditRemark,omitempty"`
 	// RoleKey 决定登录后进哪套首页：recycler 进工作台，
 	// station_chief / station_admin / admin 进管理台。
 	RoleKey  string `json:"roleKey,omitempty"`
@@ -61,6 +55,8 @@ type WxMeResp struct {
 	RoleName string `json:"roleName,omitempty"`
 	// StationNames 站长直绑站点名。为空表示「全部站点」或不适用（回收员）。
 	StationNames []string `json:"stationNames,omitempty"`
+	// WxBound 当前账号是否已绑定微信（个人中心展示自助绑定入口用）。
+	WxBound bool `json:"wxBound"`
 }
 
 // WxProfileReq 回收人员自助补资料。

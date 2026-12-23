@@ -539,6 +539,13 @@ func (e *BizStaff) Audit(id int, req *dto.BizStaffAudit, op AuditOperator, p *ac
 			}).Error
 	}
 
+	// 姓名与手机号是员工档案的必填项：缺任意一项都不允许审核通过。
+	// 小程序端首次登录已强制先补资料才会建号，这里是服务端兜底，防旧数据、
+	// 手工 SQL 或并发产生空档案被放行。
+	if strings.TrimSpace(user.NickName) == "" || strings.TrimSpace(user.Phone) == "" {
+		return bizErr(StaffRuleCode, "申请人尚未填写姓名和手机号，不能通过审核")
+	}
+
 	stationIds := uniqueIds(req.StationIds)
 	if !needStation {
 		// 通过时清空归属：这类角色的范围是全站，留着几条绑定会误导后来的维护者。

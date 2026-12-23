@@ -1,0 +1,125 @@
+<view class="page">
+  <!--
+    首次登录必填态（?first=1）：姓名 + 手机号必填，用户昵称选填。
+    微信不会把昵称交给小程序，只能请回收人员点一下 type="nickname" 的输入框、
+    在键盘上方选「使用微信昵称」，所以昵称这一项只能由页面承载、且不强制。
+  -->
+  <view wx:if="{{first}}" class="first-tip first-tip--required">
+    <view class="first-tip__head">
+      <text class="first-tip__title">完善资料后继续</text>
+      <text class="first-tip__badge">必填</text>
+    </view>
+    <text class="first-tip__body">姓名和手机号必填：管理员按姓名审核并核对身份，手机号用于联系你，也是登录标识之一。</text>
+    <text class="first-tip__body first-tip__body--strong">姓名为空时，后台只能看到你的员工编号。</text>
+  </view>
+
+  <view class="card">
+    <view class="row-between">
+      <text class="card-title">{{first ? '完善资料' : '个人中心'}}</text>
+      <text class="tag {{auditTagClass}}">{{auditText}}</text>
+    </view>
+
+    <!--
+      后台看到的名字未必等于姓名：姓名优先，姓名空才用昵称。
+      直接把结果摊给回收人员看，省得他填完还来问「后台怎么还是编号」。
+    -->
+    <view class="name-preview">
+      <text class="name-preview__label">后台显示的名字</text>
+      <text class="name-preview__value">{{displayName}}</text>
+    </view>
+
+    <view class="kv">
+      <text class="k">员工编号</text>
+      <text class="v">{{staffNo || '—'}}</text>
+    </view>
+    <text class="hint" wx:if="{{auditStatus === 2 && auditRemark}}">驳回原因：{{auditRemark}}</text>
+  </view>
+
+  <view class="card">
+    <view class="field-head">
+      <text class="card-title">姓名</text>
+      <text wx:if="{{nameLocked}}" class="lock-tag">已登记</text>
+      <text wx:else class="req-tag">必填</text>
+    </view>
+    <input
+      class="field"
+      value="{{realName}}"
+      disabled="{{nameLocked}}"
+      focus="{{autoFocusName}}"
+      maxlength="32"
+      placeholder="请输入真实姓名"
+      bindinput="onRealNameInput"
+    />
+    <text class="hint">{{nameLocked ? '姓名已登记，如需修改请联系管理员。' : '审核以姓名为准，请填真实姓名；保存后不可自行修改。'}}</text>
+  </view>
+
+  <view class="card">
+    <view class="field-head">
+      <text class="card-title">手机号</text>
+      <text class="req-tag">必填</text>
+    </view>
+    <input
+      class="field"
+      type="number"
+      value="{{phone}}"
+      maxlength="11"
+      placeholder="11 位手机号"
+      bindinput="onPhoneInput"
+    />
+    <text class="hint">用于联系你，也是登录标识之一；必须与其他账号不重复。</text>
+  </view>
+
+  <view class="card">
+    <view class="field-head">
+      <text class="card-title">用户昵称</text>
+      <text class="opt-tag">选填</text>
+      <text wx:if="{{nickUnsaved}}" class="draft-tag">未保存</text>
+    </view>
+    <!--
+      昵称要显示在框里：服务端存过的直接用，上次填了没保存的用本机草稿顶上。
+      微信只在键盘上方给「使用微信昵称」建议项，这一层动不了，所以框里能保证的是
+      「你的微信昵称」这一格永远有值可见，说明只作补充、不承担展示。
+    -->
+    <input
+      class="field nick-field"
+      type="nickname"
+      value="{{wxNickName}}"
+      placeholder="点击填入微信昵称"
+      placeholder-class="nick-placeholder"
+      maxlength="32"
+      bindinput="onNickInput"
+      bindblur="onNickBlur"
+    />
+    <text class="hint">{{wxNickName ? '框里是当前的用户昵称，改完点保存生效。' : '点输入框，键盘上方会出「使用微信昵称」，点一下即填入；也可以直接打字。'}}</text>
+  </view>
+
+  <!-- 账号微信绑定：管理账号/后台建号先账号密码登录，再在这里自助绑定微信 -->
+  <view class="card" wx:if="{{!first}}">
+    <view class="field-head">
+      <text class="card-title">微信绑定</text>
+      <text wx:if="{{wxBound}}" class="lock-tag">已绑定</text>
+    </view>
+    <text class="hint">{{wxBound ? '当前账号已绑定微信，可直接用微信一键登录。' : '绑定后可用当前微信一键登录本账号；管理账号建议先绑定，避免误点微信登录生成待审核回收员账号。'}}</text>
+    <button
+      wx:if="{{!wxBound}}"
+      class="ghost-btn bind-wx-btn"
+      loading="{{bindingWx}}"
+      bindtap="bindWechat"
+    >绑定当前微信</button>
+  </view>
+
+  <view class="btn-row">
+    <button
+      class="primary-btn flex1"
+      loading="{{saving}}"
+      disabled="{{saving || !dirty || (!nameLocked && !realName) || !phone}}"
+      bindtap="save"
+    >{{first ? '保存并继续' : '保存'}}</button>
+  </view>
+
+  <view class="footer-row">
+    <button wx:if="{{!first}}" class="text-btn" bindtap="goHome">返回首页</button>
+    <button class="text-btn" bindtap="goPrivacy">隐私说明</button>
+    <button class="text-btn" bindtap="doLogout">退出登录</button>
+  </view>
+</view>

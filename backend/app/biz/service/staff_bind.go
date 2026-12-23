@@ -73,8 +73,8 @@ type StaffBindResult struct {
 //
 // 前提：
 //  1. 操作者必须在自己的数据范围内（站长只能给自己站点的人出码）；
-//  2. 目标必须是员工角色（is_staff=1）。系统管理员不给绑——小程序端
-//     wx-login 明确拒绝非回收员账号，绑上也登不进去，只会造成误解；
+//  2. 目标必须是员工角色（is_staff=1）——后台出码入口面向员工；
+//     管理账号（含系统管理员）可在小程序「个人中心」自助绑定当前微信；
 //  3. 目标当前未绑定。已绑定要先解绑，避免「悄悄换掉别人的微信」。
 func (e *BizStaff) CreateBindQR(id int, op AuditOperator, p *actions.DataPermission) (*StaffBindQR, error) {
 	user, _, err := e.bindableStaff(id, op, p)
@@ -302,7 +302,7 @@ func (e *BizStaff) bindableStaff(id int, op AuditOperator, p *actions.DataPermis
 	}
 	if role.IsStaff != 1 {
 		return nil, nil, bizErr(CodeWxBindRule,
-			"只有员工角色可以绑定微信；系统管理员请使用账号密码登录")
+			"只有员工角色可以通过后台绑定码绑定微信；管理账号请在小程序个人中心自助绑定微信")
 	}
 	if user.Status != "2" {
 		return nil, nil, bizErr(CodeWxBindRule, "该员工已停用，请先启用再绑定微信")

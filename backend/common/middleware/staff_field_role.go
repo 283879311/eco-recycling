@@ -7,11 +7,12 @@ import (
 	"github.com/go-admin-team/go-admin-core/v2/sdk"
 )
 
-// RequireFieldWorker 拦住「只看数、不干活」的管理角色调用现场回收接口。
+// RequireFieldWorker 拦住不能执行现场回收的角色调用现场回收接口。
 //
-// 小程序端已经把站点管理员/系统管理员分流到管理台，但接口是可以直接调的：
-// 他们拿自己的 token 打卡、回场结算没有任何业务意义，还会把这些单挂到自己
-// 的 staff_id 上，污染台账与排行。站长不拦——他是双身份，本来就能顶班干活。
+// 小程序里管理角色（站长 / 站点管理员 / 系统管理员）与回收员共用同一账号，
+// 可在管理台与工作台之间切换视图，所以管理角色按「视图切换」语义放行现场
+// 回收接口（上传、装车打卡、回场结算）——订单会挂到该管理账号的 staff_id 上。
+// 其他非现场角色（例如自定义角色）仍拒绝。
 //
 // rolekey 为空时放行：那是改造前签发的老 token，持有一律是回收员。
 // 为了让升级瞬间在线的回收员不被打断，宁可放这一批过去，等 token 自然过期。
@@ -32,7 +33,7 @@ func RequireFieldWorker() gin.HandlerFunc {
 		}
 
 		switch roleKey {
-		case "recycler", "station_chief", "":
+		case "recycler", "station_chief", "station_admin", "admin", "":
 			c.Next()
 			return
 		}

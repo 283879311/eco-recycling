@@ -85,6 +85,11 @@
         -->
         <template v-if="approve">
           <el-form-item :label="$t('biz.staff.station')" required>
+            <div v-if="businessStations.length" class="audit__station-all">
+              <el-checkbox v-model="allStations">
+                {{ $t('biz.staff.auditAllStations') }}
+              </el-checkbox>
+            </div>
             <el-select
               v-model="stationIds"
               multiple
@@ -165,6 +170,28 @@ const stationOptions = ref<CommunityOption[]>([])
  * 分拣站（type=2）是回场结算的终点，不做员工归属，选中它会让回收单的分派口径变乱。
  */
 const businessStations = computed(() => stationOptions.value.filter((item) => item.type !== 2))
+
+/**
+ * 「选择全部站点」勾选态：由当前多选值推导，不另存状态。
+ * 勾选 = 选满所有业务站点；取消 = 清空；手动在下方增减站点后勾选态自动跟随，
+ * 不会出现「勾了全选但实际只选了部分站点」的错位。
+ */
+const allStations = computed({
+  get: () => {
+    if (!businessStations.value.length) return false
+    const selected = new Set(stationIds.value)
+    return businessStations.value.every(
+      (item) => typeof item.id === 'number' && selected.has(item.id)
+    )
+  },
+  set: (checked: boolean) => {
+    stationIds.value = checked
+      ? businessStations.value
+        .map((item) => item.id)
+        .filter((id): id is number => typeof id === 'number')
+      : []
+  }
+})
 
 /** 微信注册账号的 username 形如 wx_<openid>，原样展示对管理员等于一串乱码 */
 const isWxAccount = computed(() => (row.value.username || '').startsWith('wx_'))
@@ -286,6 +313,10 @@ defineExpose({ open })
 }
 .audit__stations {
   width: 100%;
+}
+.audit__station-all {
+  margin-bottom: 6px;
+  line-height: 1.4;
 }
 .audit__hint {
   margin: -6px 0 14px;

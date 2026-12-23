@@ -34,7 +34,6 @@ func registerStaffRoutes(r *gin.Engine, mw *jwt.GinJWTMiddleware, prefix string)
 
 		wx := apis.WeChatApi{}
 		app.POST("/wx-login", wx.Login)
-		app.POST("/wx-register", wx.Register)
 	}
 
 	// 只校验 JWT、不校验审核状态：待审核 / 已驳回的回收员要能看到自己卡在哪一步。
@@ -44,6 +43,9 @@ func registerStaffRoutes(r *gin.Engine, mw *jwt.GinJWTMiddleware, prefix string)
 		// 昵称保存也放在只验 JWT 的组：待审核的回收人员先把自己叫啥填上，
 		// 管理员在审核列表里才认得出人，不必等审核通过。
 		onlyJWT.POST("/profile", apis.WeChatApi{}.UpdateProfile)
+		// 当前登录账号自助绑定微信：管理账号/后台建号先用账号密码登录，再绑微信，
+		// 之后即可用微信一键登录本账号（避免误建回收员影子号）。
+		onlyJWT.POST("/me/wechat", apis.WeChatApi{}.BindWechat)
 	}
 
 	// 业务接口：staff JWT + 审核放行。审核未通过时这里直接返回 403，
@@ -53,6 +55,8 @@ func registerStaffRoutes(r *gin.Engine, mw *jwt.GinJWTMiddleware, prefix string)
 		order := apis.OrderApi{}
 		g.GET("/orders", order.List)
 		g.GET("/orders/:id", order.Detail)
+		// 认领待装车回收单：管理角色切到工作台后把全量待装车单认领到自己名下。
+		g.POST("/orders/:id/claim", order.Claim)
 
 		// 管理视图（站长 / 站点管理员 / 系统管理员）：只读看数 + 单据下钻。
 		// 与上面的 /orders 分开是因为范围口径不同——这里按站点圈，不按 staffId。

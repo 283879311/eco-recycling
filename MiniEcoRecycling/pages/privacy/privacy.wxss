@@ -1,0 +1,6 @@
+/* 隐私说明：纯静态文本页，沿用 app.wxss 的 .page/.card/.hint */
+.privacy-page .card { padding: 28rpx 24rpx; }
+.privacy-page .item { margin-bottom: 24rpx; }
+.privacy-page .item:last-child { margin-bottom: 0; }
+.privacy-page .item-title { display: block; font-size: 28rpx; font-weight: 600; color: #0f766e; margin-bottom: 6rpx; }
+.privacy-page .hint + .hint { margin-top: 10rpx; }
