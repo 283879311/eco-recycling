@@ -6,7 +6,6 @@
         <text class="m-name">{{displayName}}</text>
         <text class="m-role">{{roleText}}</text>
       </view>
-      <text class="m-logout" bindtap="doLogout">退出</text>
     </view>
 
     <view class="m-scope">

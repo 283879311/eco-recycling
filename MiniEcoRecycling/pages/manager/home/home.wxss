@@ -28,11 +28,6 @@
   display: block;
   margin-top: 8rpx;
 }
-.m-logout {
-  font-size: 26rpx;
-  color: #a7f3d0;
-  padding: 4rpx 0;
-}
 .m-scope {
   display: flex;
   align-items: baseline;
