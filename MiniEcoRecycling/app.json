@@ -6,6 +6,7 @@
     "pages/manager/orders/orders",
     "pages/manager/trace/trace",
     "pages/load/load",
+    "pages/vehicle/add/add",
     "pages/pick-location/pick-location",
     "pages/settle/settle",
     "pages/history/history",

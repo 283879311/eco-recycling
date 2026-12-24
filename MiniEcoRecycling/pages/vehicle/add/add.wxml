@@ -1,0 +1,71 @@
+<view class="page">
+  <view class="card">
+    <view class="field-head">
+      <text class="card-title">车牌号</text>
+      <text class="req-tag">必填</text>
+    </view>
+    <input
+      class="field"
+      value="{{plateNo}}"
+      maxlength="32"
+      placeholder="请输入车牌号，如 沪A12345"
+      bindinput="onPlateInput"
+    />
+  </view>
+
+  <view class="card">
+    <view class="field-head">
+      <text class="card-title">车辆自重（kg）</text>
+      <text class="req-tag">必填</text>
+    </view>
+    <input
+      class="field"
+      type="digit"
+      value="{{tareWeight}}"
+      maxlength="12"
+      placeholder="请输入数字，如 3500"
+      bindinput="onTareInput"
+    />
+    <text class="hint">用于回场结算时计算货物净重（总毛重 − 车辆自重）。</text>
+  </view>
+
+  <view class="card">
+    <view class="row-between">
+      <text class="card-title">车辆照片（最多 {{maxCount}} 张）</text>
+      <text class="hint">{{photos.length}}/{{maxCount}}</text>
+    </view>
+    <view class="photo-grid">
+      <view class="photo-item" wx:for="{{photos}}" wx:key="*this">
+        <image src="{{item}}" mode="aspectFill" data-url="{{item}}" bindtap="previewPhoto" />
+        <view class="photo-del" data-index="{{index}}" catchtap="removePhoto">删除</view>
+      </view>
+      <view wx:if="{{photos.length < maxCount}}" class="photo-add" bindtap="choosePhotos">
+        {{uploading ? '上传中…' : '+ 添加照片'}}
+      </view>
+    </view>
+    <text class="hint">单张自动压缩到 500KB 以内，最多 2 张。</text>
+  </view>
+
+  <view class="card">
+    <view class="field-head">
+      <text class="card-title">备注</text>
+      <text class="opt-tag">选填</text>
+    </view>
+    <input
+      class="field"
+      value="{{remark}}"
+      maxlength="255"
+      placeholder="如车辆颜色、型号等"
+      bindinput="onRemarkInput"
+    />
+  </view>
+
+  <view class="btn-row">
+    <button
+      class="primary-btn flex1"
+      loading="{{submitting}}"
+      disabled="{{submitting || uploading}}"
+      bindtap="submit"
+    >保存车辆</button>
+  </view>
+</view>

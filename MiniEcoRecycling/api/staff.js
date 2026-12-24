@@ -257,6 +257,25 @@ function stations(params) {
   });
 }
 
+/** 启用中的车辆列表（选车用）；返回 [{id, plateNo, tareWeight, photos}] */
+function listVehicles() {
+  return request({
+    url: PREFIX + '/vehicles',
+    method: 'GET',
+    absolute: true,
+  });
+}
+
+/** 新增车辆（所有审核通过的账号均可新增，车牌唯一）；照片走 vehicle-upload.js 专用上传 */
+function addVehicle(data) {
+  return request({
+    url: PREFIX + '/vehicles',
+    method: 'POST',
+    absolute: true,
+    data: data || {},
+  });
+}
+
 /**
  * 附近地址（小区 / 写字楼 / 停车场等 POI），供「位置不对？选择附近地址」用。
  *
@@ -333,6 +352,8 @@ module.exports = {
   nearbyStations,
   nearbyPlaces,
   stations,
+  listVehicles,
+  addVehicle,
   checkRecords,
   load,
   settle,

@@ -113,7 +113,12 @@ Page({
           return Object.assign({}, o, {
             statusText: STATUS_TEXT[o.status] || '未知',
             statusClass: STATUS_CLASS[o.status] || '',
-            weightText: o.totalWeight == null ? '—' : fmtKg(o.totalWeight),
+            weightText: o.grossWeight != null
+              ? '毛 ' + fmtKg(o.grossWeight) + ' / 净 ' + fmtKg(o.netWeight != null ? o.netWeight : o.totalWeight)
+              : (o.totalWeight == null ? '—' : fmtKg(o.totalWeight)),
+            plateText: o.plateNoSnapshot
+              ? o.plateNoSnapshot + (o.tareWeightSnapshot != null ? '（自重 ' + o.tareWeightSnapshot + ' kg）' : '')
+              : '',
             timeText: fmtTime(o.createdAt),
             addressText: o.planAddress || o.loadAddress || '',
             thumbs: images.slice(0, 3),

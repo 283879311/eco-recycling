@@ -1,8 +1,11 @@
 /**
- * 回场结算：回到分拣站后补录总重 + 回场照片，回收单置为已完成
+ * 回场结算：回到分拣站后补录整车总毛重 + 回场照片，回收单置为已完成
  * ------------------------------------------------------------------
  * 一单多现场后，结算承担「收口」职责：把本趟所有现场的货物汇总核对一遍，
- * 填整车总重，选择回场分拣站（选填）。
+ * 填整车总毛重，选择回场分拣站（选填）。
+ *
+ * 重量口径：货物净重 = 总毛重 − 车辆自重（后端按订单车辆实时回查并校验车辆有效且启用），
+ * 净重必须大于 0；total_weight 同步存净重，供看板/统计汇总。
  *
  * 分拣站不强制：回收人员没回到分拣站就不做结算，回收单保持「收运中」，
  * 由后台补录完成结单（后台回场结算必须选分拣站）。
@@ -23,6 +26,10 @@ function formatDistance(meters) {
   return (v / 1000).toFixed(1) + ' 公里';
 }
 
+function round3(n) {
+  return Math.round(Number(n) * 1000) / 1000;
+}
+
 Page({
   data: {
     orderId: '',
@@ -38,7 +45,12 @@ Page({
     stationError: '',
     selectedStationId: '',
     selectedStationName: '',
-    totalWeight: '',
+    // 车辆与重量：毛重后端算净重
+    plateNo: '',
+    tareWeight: null,
+    vehicleText: '',
+    grossWeight: '',
+    netWeightText: '—',
     remark: '',
     submitting: false,
     submitFailed: false,
@@ -57,7 +69,7 @@ Page({
     this.locate();
   },
 
-  /** 拉回收单汇总：本趟收了几个现场、货物合计，供回收人员核对后再结算 */
+  /** 拉回收单汇总：本趟收了几个现场、货物合计、车辆车牌与自重，供回收人员核对后再结算 */
   loadOrder(id) {
     staff.getOrder(id).then((detail) => {
       const order = (detail && detail.order) || {};
@@ -66,14 +78,39 @@ Page({
         (acc, r) => acc.concat((r.goodsList || []).map((g) => g.goodsName)),
         []
       );
+      const plateNo = order.plateNoSnapshot || '';
+      const tareWeight = order.tareWeightSnapshot != null ? Number(order.tareWeightSnapshot) : null;
+      const vehicleText = plateNo
+        ? plateNo + (tareWeight != null ? ' · 自重 ' + tareWeight + ' kg' : '')
+        : '';
       this.setData({
         orderNo: order.orderNo || '',
         siteCount: loads.length,
         goodsSummary: goods.join('、'),
-      });
+        plateNo,
+        tareWeight,
+        vehicleText,
+      }, () => this.recalcNet());
     }, () => {
       // 拉取失败不阻断结算，后端会再校验
     });
+  },
+
+  /** 实时计算货物净重：总毛重 - 车辆自重（展示用，以后端为准） */
+  recalcNet() {
+    const grossRaw = String(this.data.grossWeight || '').trim();
+    const tare = this.data.tareWeight;
+    if (!grossRaw || tare == null) {
+      this.setData({ netWeightText: '—' });
+      return;
+    }
+    const gross = Number(grossRaw);
+    if (!isFinite(gross)) {
+      this.setData({ netWeightText: '—' });
+      return;
+    }
+    const net = round3(gross - Number(tare));
+    this.setData({ netWeightText: String(net) });
   },
 
   /** 回场分拣站列表：按类型查全量，不受 5km 半径限制 */
@@ -159,7 +196,10 @@ Page({
     });
   },
 
-  onWeightInput(e) { this.setData({ totalWeight: e.detail.value }); },
+  onWeightInput(e) {
+    this.setData({ grossWeight: e.detail.value });
+    this.recalcNet();
+  },
   onRemarkInput(e) { this.setData({ remark: e.detail.value }); },
 
   submit() {
@@ -168,9 +208,17 @@ Page({
       wx.showToast({ icon: 'none', title: '未指定回收单' });
       return;
     }
-    const weight = String(this.data.totalWeight || '').trim();
+    const weight = String(this.data.grossWeight || '').trim();
     if (!weight || isNaN(Number(weight)) || Number(weight) <= 0) {
-      wx.showToast({ icon: 'none', title: '总重必须大于 0' });
+      wx.showToast({ icon: 'none', title: '总毛重必须大于 0' });
+      return;
+    }
+    if (this.data.tareWeight == null) {
+      wx.showToast({ icon: 'none', title: '本单尚未选择车辆，请先在装车记录中选择车辆' });
+      return;
+    }
+    if (round3(Number(weight) - Number(this.data.tareWeight)) <= 0) {
+      wx.showToast({ icon: 'none', title: '总毛重必须大于车辆自重' });
       return;
     }
     if (!this.data.photos.length) {
@@ -186,7 +234,7 @@ Page({
     locP.then((loc) => {
       const payload = {
         photos: this.data.photos,
-        totalWeight: weight,
+        grossWeight: weight,
         clientTime: new Date().toISOString(),
         remark: this.data.remark || undefined,
       };

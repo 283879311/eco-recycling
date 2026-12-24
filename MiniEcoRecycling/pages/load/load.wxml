@@ -27,6 +27,31 @@
     <text class="hint" wx:else>拍照记录：提交后自动生成「回收员自建单」，并作为该单第 1 个收运现场。</text>
   </view>
 
+  <!-- 车辆：强制选车；已有车辆快照的订单锁定显示 -->
+  <view class="card">
+    <view class="row-between">
+      <text class="section-title">使用车辆（必选）</text>
+      <text class="text-btn" wx:if="{{!vehicleLocked}}" bindtap="goAddVehicle">+ 新增车辆</text>
+    </view>
+    <block wx:if="{{vehicleLocked}}">
+      <view class="kv"><text class="k">本单车辆</text><text class="v">{{vehicleText}}</text></view>
+      <text class="hint">后台录单或本趟装车已选定车辆，不能中途更换。</text>
+    </block>
+    <block wx:else>
+      <picker
+        wx:if="{{vehicleLabels.length}}"
+        mode="selector"
+        range="{{vehicleLabels}}"
+        value="{{vehicleIndex >= 0 ? vehicleIndex : 0}}"
+        bindchange="onVehicleChange"
+      >
+        <view class="picker full {{selectedVehicleId ? '' : 'picker-empty'}}">{{selectedVehicleId ? selectedVehicleText : '点击选择车辆'}}</view>
+      </picker>
+      <text class="hint" wx:if="{{!vehicleLabels.length}}">还没有可用车辆，请先点右上角「+ 新增车辆」。</text>
+      <text class="hint" wx:elif="{{!selectedVehicleId}}">请选择本次装车使用的车辆，未选择无法提交。</text>
+    </block>
+  </view>
+
   <!-- 记录方式：对齐钉钉考勤口径，有站点走站点记录，没站点走外勤 -->
   <view class="card mode-card {{checkMode === 'station' ? 'mode-station' : 'mode-field'}}">
     <text class="section-title">本次记录方式</text>

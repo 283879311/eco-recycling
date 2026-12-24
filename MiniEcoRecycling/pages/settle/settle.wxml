@@ -5,7 +5,8 @@
     <view class="kv"><text class="k">回收单号</text><text class="v">{{orderNo || '加载中…'}}</text></view>
     <view class="kv"><text class="k">收运现场</text><text class="v">{{siteCount}} 处</text></view>
     <view class="kv" wx:if="{{goodsSummary}}"><text class="k">货物合计</text><text class="v ellipsis">{{goodsSummary}}</text></view>
-    <text class="hint">核对无误后填写整车总重并提交；提交后回收单置为「已完成」。</text>
+    <view class="kv" wx:if="{{vehicleText}}"><text class="k">使用车辆</text><text class="v">{{vehicleText}}</text></view>
+    <text class="hint">核对无误后填写整车总毛重并提交；提交后回收单置为「已完成」。</text>
     <text class="hint">若本次不结算，回收单会保持「收运中」，由后台补录完成结单。</text>
   </view>
 
@@ -30,9 +31,12 @@
   </view>
 
   <view class="card">
-    <text class="section-title">整车总重</text>
-    <input class="field weight-input" type="digit" placeholder="例如 123.456" value="{{totalWeight}}" bindinput="onWeightInput" />
-    <text class="hint">必填，单位 kg，精度 3 位小数；一趟只允许一次回场记录。</text>
+    <text class="section-title">重量信息</text>
+    <view class="kv"><text class="k">车辆</text><text class="v">{{vehicleText || '未选择车辆（请先在装车记录中选择）'}}</text></view>
+    <view class="kv"><text class="k">车辆自重</text><text class="v">{{tareWeight != null ? tareWeight + ' kg' : '—'}}</text></view>
+    <input class="field weight-input" type="digit" placeholder="总毛重，例如 123.456" value="{{grossWeight}}" bindinput="onWeightInput" />
+    <view class="kv"><text class="k">货物净重</text><text class="v strong">{{netWeightText}} kg</text></view>
+    <text class="hint">货物净重 = 总毛重 − 车辆自重，必须大于 0；一趟只允许一次回场记录。</text>
   </view>
 
   <view class="card">

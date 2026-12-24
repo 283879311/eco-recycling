@@ -49,6 +49,8 @@
       <text class="o-meta-item">{{item.pointCount}} 个点位</text>
       <text class="o-dot">·</text>
       <text class="o-meta-item">{{item.weightText}}</text>
+      <text class="o-dot" wx:if="{{item.plateText}}">·</text>
+      <text class="o-meta-item" wx:if="{{item.plateText}}">{{item.plateText}}</text>
       <text class="o-dot">·</text>
       <text class="o-meta-item">{{item.timeText}}</text>
     </view>

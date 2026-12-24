@@ -56,6 +56,11 @@ function shapePoint(r) {
 
 /** 单条回场 → 展示用对象 */
 function shapeSettle(r) {
+  const net = r.netWeight != null ? r.netWeight : r.totalWeight;
+  const grossText = r.grossWeight != null ? r.grossWeight + ' kg' : '—';
+  const plateTareText = r.plateNo
+    ? r.plateNo + (r.tareWeight != null ? '（自重 ' + r.tareWeight + ' kg）' : '')
+    : '—';
   return {
     key: 'settle-' + r.id,
     id: r.id,
@@ -63,6 +68,9 @@ function shapeSettle(r) {
     timeText: timeOf(r.serverTime),
     stationName: r.stationName || '',
     totalWeight: r.totalWeight,
+    grossWeightText: grossText,
+    plateTareText,
+    netWeightText: net == null ? '—' : net + ' kg',
     address: r.address || '回场',
     photos: parseImageList(r.photos),
     remark: r.remark || '',

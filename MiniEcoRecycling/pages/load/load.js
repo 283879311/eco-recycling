@@ -82,11 +82,20 @@ Page({
     submitting: false,
     submitFailed: false,
     idempotencyKey: '',
+    // 车辆（强制选车）：vehicles 为启用列表；已有车辆快照的订单锁定显示，不可更换
+    vehicles: [],
+    vehicleLabels: [],
+    vehicleIndex: -1,
+    selectedVehicleId: 0,
+    selectedVehicleText: '',
+    vehicleLocked: false,
+    vehicleText: '',
   },
 
   onLoad(options) {
     this.setData({ orderId: options.orderId || '' });
     this.loadCategories();
+    this.loadVehicles();
     // 回收单进度统一放在 onShow 里拉（首次进入 onShow 紧随 onLoad），避免重复请求
     // 进页面先自动定位一次，回收人员多数情况下已经到了现场，省一次点击。
     // silent：自动定位失败只在页面上写原因，不主动弹窗打扰（用户没主动要定位）
@@ -98,6 +107,63 @@ Page({
     if (this.data.orderId && !this.data.submitting) {
       this.loadOrder(this.data.orderId);
     }
+  },
+
+  /** 拉取启用中的车辆列表；preserveId 用于新增车辆后自动选中 */
+  loadVehicles(preserveId) {
+    staff.listVehicles().then((list) => {
+      const vehicles = (list || [])
+        .map((v) => ({
+          id: Number(v.id),
+          plateNo: v.plateNo || '',
+          tareWeight: v.tareWeight != null ? Number(v.tareWeight) : 0,
+        }))
+        .filter((v) => v.id > 0);
+      const labels = vehicles.map((v) => (v.plateNo || '') + ' · 自重 ' + v.tareWeight + ' kg');
+      const wantId = preserveId || this.data.selectedVehicleId;
+      const hit = wantId ? vehicles.findIndex((v) => v.id === Number(wantId)) : -1;
+      if (hit >= 0) {
+        this.setData({
+          vehicles,
+          vehicleLabels: labels,
+          vehicleIndex: hit,
+          selectedVehicleId: vehicles[hit].id,
+          selectedVehicleText: labels[hit],
+        });
+      } else {
+        this.setData({
+          vehicles,
+          vehicleLabels: labels,
+          vehicleIndex: -1,
+          selectedVehicleId: 0,
+          selectedVehicleText: '',
+        });
+      }
+    }, () => {
+      // 车辆列表拉取失败不阻断页面渲染，提交时后端还会强校验
+    });
+  },
+
+  onVehicleChange(e) {
+    const idx = Number(e.detail.value);
+    const v = this.data.vehicles[idx];
+    if (!v) return;
+    this.setData({
+      vehicleIndex: idx,
+      selectedVehicleId: v.id,
+      selectedVehicleText: this.data.vehicleLabels[idx],
+    });
+  },
+
+  goAddVehicle() {
+    wx.navigateTo({
+      url: '/pages/vehicle/add/add',
+      events: {
+        vehicleAdded: (item) => {
+          this.loadVehicles(item && item.id);
+        },
+      },
+    });
   },
 
   /** 拉回收单：拿到单号与本趟已收现场，用于展示进度与「第 N 点位」 */
@@ -122,6 +188,19 @@ Page({
         siteCount: loads.length,
         nextSeq: loads.length + 1,
       });
+      // 订单已有车辆快照（后台录单/上一趟已选定）：锁定展示，本趟延续使用
+      if (order.vehicleId) {
+        const plate = order.plateNoSnapshot || '';
+        const tare = order.tareWeightSnapshot != null ? order.tareWeightSnapshot : '';
+        const text = plate + (tare !== '' ? ' · 自重 ' + tare + ' kg' : '');
+        this.setData({
+          vehicleLocked: true,
+          selectedVehicleId: Number(order.vehicleId),
+          vehicleText: text || ('车辆 #' + order.vehicleId),
+          vehicleIndex: -1,
+          selectedVehicleText: '',
+        });
+      }
     }, () => {
       // 单据拉取失败不阻断记录：提交时后端还会校验归属与状态
     });
@@ -500,6 +579,10 @@ Page({
 
   submit() {
     if (this.data.submitting || this._preparing) return Promise.resolve(null);
+    if (!this.data.selectedVehicleId) {
+      wx.showToast({ icon: 'none', title: '请先选择车辆' });
+      return Promise.resolve(null);
+    }
     const goods = this.collectGoods();
     if (!goods.length || goods.some((g) => !g.goodsName)) {
       wx.showToast({ icon: 'none', title: '请为每项货物选择分类' });
@@ -564,6 +647,7 @@ Page({
     const payload = {
       photos: this.data.photos,
       goodsList: goods,
+      vehicleId: Number(this.data.selectedVehicleId),
       clientTime: new Date().toISOString(),
       remark: this.data.remark || undefined,
     };

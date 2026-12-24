@@ -20,7 +20,9 @@
     <view class="kv" wx:if="{{detail.regionText}}"><text class="k">收运区域</text><text class="v">{{detail.regionText}}</text></view>
     <view class="kv" wx:if="{{detail.planAddress}}"><text class="k">计划地址</text><text class="v">{{detail.planAddress}}</text></view>
     <view class="kv"><text class="k">收运点位</text><text class="v">{{detail.pointCount}} 处</text></view>
-    <view class="kv"><text class="k">总重量</text><text class="v strong">{{detail.weightText}}</text></view>
+    <view class="kv"><text class="k">总毛重</text><text class="v strong">{{detail.grossWeightText}}</text></view>
+    <view class="kv"><text class="k">车牌号（自重）</text><text class="v">{{detail.plateTareText}}</text></view>
+    <view class="kv"><text class="k">货物净重</text><text class="v strong">{{detail.netWeightText}}</text></view>
     <view class="kv" wx:if="{{detail.appointText}}"><text class="k">预约时间</text><text class="v">{{detail.appointText}}</text></view>
     <view class="kv" wx:if="{{detail.photoTotal}}"><text class="k">现场照片</text><text class="v">{{detail.photoTotal}} 张</text></view>
     <view class="kv" wx:if="{{detail.remark}}"><text class="k">备注</text><text class="v">{{detail.remark}}</text></view>
@@ -90,7 +92,9 @@
       <text class="tag {{detail.settle.sourceText === '后台补录' ? 'tag-admin' : 'tag-active'}}">{{detail.settle.sourceText}}</text>
     </view>
     <view class="kv"><text class="k">分拣站</text><text class="v">{{detail.settle.stationName || '未记录'}}</text></view>
-    <view class="kv"><text class="k">回场总重</text><text class="v strong">{{detail.settle.weightText}}</text></view>
+    <view class="kv"><text class="k">总毛重</text><text class="v strong">{{detail.settle.grossWeightText}}</text></view>
+    <view class="kv"><text class="k">车牌号（自重）</text><text class="v">{{detail.settle.plateTareText}}</text></view>
+    <view class="kv"><text class="k">货物净重</text><text class="v strong">{{detail.settle.weightText}}</text></view>
     <text class="hint p-remark" wx:if="{{detail.settle.remark}}">{{detail.settle.remark}}</text>
 
     <view class="photo-grid" wx:if="{{detail.settle.photos.length}}">

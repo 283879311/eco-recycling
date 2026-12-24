@@ -72,7 +72,9 @@
             <text class="tag {{o.settle.sourceClass}}">{{o.settle.sourceText}}</text>
           </view>
           <view class="kv"><text class="k">回场站点</text><text class="v">{{o.settle.stationName || '未记录'}}</text></view>
-          <view class="kv"><text class="k">总重</text><text class="v strong">{{o.settle.totalWeight}} kg</text></view>
+          <view class="kv"><text class="k">总毛重</text><text class="v">{{o.settle.grossWeightText}}</text></view>
+          <view class="kv"><text class="k">车牌号</text><text class="v">{{o.settle.plateTareText}}</text></view>
+          <view class="kv"><text class="k">货物净重</text><text class="v strong">{{o.settle.netWeightText}}</text></view>
           <text class="hint p-remark" wx:if="{{o.settle.remark}}">备注：{{o.settle.remark}}</text>
           <view class="photo-grid" wx:if="{{o.settle.photos.length}}">
             <view

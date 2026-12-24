@@ -144,9 +144,14 @@ Page({
     if (d.settle) {
       const photos = parseImageList(d.settle.photos);
       photoTotal += photos.length;
+      const sNet = d.settle.netWeight != null ? d.settle.netWeight : d.settle.totalWeight;
       settle = {
         stationName: d.settle.stationName || '',
-        weightText: fmtKg(d.settle.totalWeight),
+        weightText: sNet == null ? '—' : fmtKg(sNet),
+        grossWeightText: d.settle.grossWeight != null ? fmtKg(d.settle.grossWeight) : '—',
+        plateTareText: d.settle.plateNo
+          ? d.settle.plateNo + (d.settle.tareWeight != null ? '（自重 ' + d.settle.tareWeight + ' kg）' : '')
+          : '—',
         timeText: fmtTime(d.settle.serverTime || d.settle.createdAt),
         sourceText: d.settle.dataSource === 1 ? '后台补录' : '回收人员打卡',
         photos,
@@ -154,8 +159,13 @@ Page({
       };
     }
 
-    // 总重优先取结算重量（实际回场重量），没有结算时用录单总重
-    const weight = d.settle && d.settle.totalWeight != null ? d.settle.totalWeight : order.totalWeight;
+    // 总毛重 → 车牌号（自重量） → 货物净重；无拆分字段时回退原 total_weight
+    const gross = order.grossWeight != null ? order.grossWeight : null;
+    const tare = order.tareWeightSnapshot != null ? order.tareWeightSnapshot : null;
+    const plate = order.plateNoSnapshot || '';
+    const net = order.netWeight != null
+      ? order.netWeight
+      : (d.settle && d.settle.netWeight != null ? d.settle.netWeight : (d.settle && d.settle.totalWeight != null ? d.settle.totalWeight : order.totalWeight));
 
     return {
       orderNo: order.orderNo || '',
@@ -169,7 +179,10 @@ Page({
       regionText: order.regionName || '',
       planAddress: order.planAddress || '',
       remark: order.remark || '',
-      weightText: weight == null ? '—' : fmtKg(weight),
+      grossWeightText: gross == null ? '—' : fmtKg(gross),
+      plateTareText: plate ? plate + (tare != null ? '（自重 ' + tare + ' kg）' : '') : '—',
+      netWeightText: net == null ? '—' : fmtKg(net),
+      weightText: net == null ? '—' : fmtKg(net),
       pointCount: points.length,
       photoTotal,
       hasMap: coords.length > 0,
