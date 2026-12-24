@@ -14,7 +14,9 @@ type GoodsItem struct {
 
 // LoadReq 装车打卡请求（3.5）
 type LoadReq struct {
-	OrderId    *int64      `json:"orderId"`
+	OrderId *int64 `json:"orderId"`
+	// VehicleId 本次装车使用的车辆（新单必选；已有车辆的快照单可不传，传了必须与订单一致）
+	VehicleId  *int64      `json:"vehicleId"`
 	Photos     []string    `json:"photos"`
 	Lng        *float64    `json:"lng"`
 	Lat        *float64    `json:"lat"`
@@ -39,7 +41,7 @@ type SettleReq struct {
 	Address     *string         `json:"address"`
 	District    *string         `json:"district"`
 	Adcode      *string         `json:"adcode"`
-	TotalWeight decimal.Decimal `json:"totalWeight"`
+	GrossWeight decimal.Decimal `json:"grossWeight"` // 总毛重；净重由后端按车辆自重计算
 	ClientTime  *time.Time      `json:"clientTime"`
 	Remark      *string         `json:"remark"`
 	// StationId 回场分拣站（选填）。

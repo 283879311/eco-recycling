@@ -52,6 +52,7 @@ func InitBizRouter() {
 	{
 		api := apis.AdminStatApi{}
 		stat.GET("/summary", api.Summary)
+		stat.GET("/dashboard", api.Dashboard)
 	}
 
 	// 站点设置 · 小区：单表 CRUD，按 AGENTS.md 用通用 Action，无 apis/service 样板。
@@ -115,6 +116,22 @@ func InitBizRouter() {
 		staff.GET("/:id/wx-bind-status", staffApi.WxBindStatus)
 		staff.DELETE("", staffApi.RemoveBatch)
 		staff.DELETE("/:id", staffApi.Remove)
+	}
+
+	// 车辆档案：只增不改（不提供 PUT :id 编辑），仅查看/启停/删除未被引用的车辆 + 车辆照片上传。
+	vehicleApi := apis.AdminVehicleApi{}
+	vehicle := r.Group("/api/v1/biz-vehicle").
+		Use(auth.MiddlewareFunc()).
+		Use(middleware.AuthCheckRole()).
+		Use(actions.PermissionAction())
+	{
+		vehicle.GET("", vehicleApi.List)
+		// 静态路径放在 /:id 之前
+		vehicle.GET("/options", vehicleApi.Options)
+		vehicle.POST("", vehicleApi.Insert)
+		vehicle.POST("/upload", vehicleApi.Upload)
+		vehicle.PUT("/:id/status", vehicleApi.UpdateStatus)
+		vehicle.DELETE("/:id", vehicleApi.Delete)
 	}
 
 	// 货物分类设置 · 分类树：层级由父节点推导、删除要看子节点、列表要按父归组，

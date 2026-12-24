@@ -28,6 +28,13 @@ type BizOrderSettleRecord struct {
 	// 回收人员端打卡不传该字段（走定位 + 地址），因此允许为空；站点名同样由后端回查写入。
 	StationId   *int64  `json:"stationId" gorm:"column:station_id"`
 	StationName *string `json:"stationName" gorm:"column:station_name;type:varchar(128)"`
+	// 车辆与重量拆分：结算时从订单快照落到结算记录，历史记录为空。
+	// total_weight 同样写净重（看板/统计按 s.total_weight 汇总）。
+	VehicleId   *int64              `json:"vehicleId" gorm:"column:vehicle_id;comment:车辆ID"`
+	PlateNo     *string             `json:"plateNo" gorm:"column:plate_no;type:varchar(32);comment:车牌号快照"`
+	TareWeight  decimal.NullDecimal `json:"tareWeight" gorm:"column:tare_weight;type:decimal(12,3);comment:车辆自重(kg)"`
+	GrossWeight decimal.NullDecimal `json:"grossWeight" gorm:"column:gross_weight;type:decimal(12,3);comment:总毛重(kg)"`
+	NetWeight   decimal.NullDecimal `json:"netWeight" gorm:"column:net_weight;type:decimal(12,3);comment:货物净重(kg)"`
 
 	models.ControlBy
 	models.ModelTime

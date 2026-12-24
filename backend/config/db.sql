@@ -335,12 +335,17 @@ CREATE TABLE IF NOT EXISTS biz_order (
   staff_id      bigint       NOT NULL COMMENT '回收人员用户ID（sys_user.user_id）',
   status        tinyint      NOT NULL DEFAULT 10 COMMENT '状态：10待装车 20回收中 30已回场 90已取消',
   source        tinyint      NOT NULL COMMENT '来源：1物业 2街道 3公司计划 4回收员自建',
+  vehicle_id    bigint                DEFAULT NULL COMMENT '车辆ID biz_vehicle.id',
+  plate_no_snapshot varchar(32)       DEFAULT NULL COMMENT '车牌号快照',
+  tare_weight_snapshot decimal(12,3)  DEFAULT NULL COMMENT '车辆自重快照(kg)',
+  gross_weight  decimal(12,3)         DEFAULT NULL COMMENT '总毛重(kg)',
+  net_weight    decimal(12,3)         DEFAULT NULL COMMENT '货物净重(kg)',
   plan_address  varchar(512)          DEFAULT NULL COMMENT '计划小区地址（可选）',
   plan_lng      decimal(10,7)         DEFAULT NULL COMMENT '计划点经度 GCJ-02（可选）',
   plan_lat      decimal(10,7)         DEFAULT NULL COMMENT '计划点纬度 GCJ-02（可选）',
   appoint_time  datetime(3)           DEFAULT NULL COMMENT '计划回收时间（可选）',
   goods_desc    varchar(1000)         DEFAULT NULL COMMENT '货物描述（录入/自动拼接）',
-  total_weight  decimal(10,2)         DEFAULT NULL COMMENT '总重量kg 选填',
+  total_weight  decimal(12,3)         DEFAULT NULL COMMENT '货物净重kg（=gross_weight-tare_weight_snapshot；历史单原值）',
   remark        varchar(500)          DEFAULT NULL COMMENT '备注',
   images        varchar(2000)         DEFAULT NULL COMMENT '现场图片URL JSON数组',
   create_by     bigint                DEFAULT NULL,
@@ -356,9 +361,28 @@ CREATE TABLE IF NOT EXISTS biz_order (
   PRIMARY KEY (id),
   UNIQUE KEY uk_order_no (order_no),
   KEY idx_staff_status (staff_id, status, deleted_at),
+  KEY idx_biz_order_vehicle (vehicle_id),
   KEY idx_created (created_at),
   KEY idx_region (county_id, town_id)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COMMENT='回收单（趟）';
+
+-- 车辆档案（全公司共享，只增不改）
+CREATE TABLE IF NOT EXISTS biz_vehicle (
+  id            bigint       NOT NULL AUTO_INCREMENT,
+  plate_no      varchar(32)  NOT NULL COMMENT '车牌号',
+  tare_weight   decimal(12,3) NOT NULL COMMENT '车辆自重(kg)',
+  photos        json                  DEFAULT NULL COMMENT '车辆照片(最多2张)',
+  status        tinyint      NOT NULL DEFAULT 1 COMMENT '1启用 0停用',
+  remark        varchar(255) NOT NULL DEFAULT '' COMMENT '备注',
+  create_by     bigint                DEFAULT NULL,
+  update_by     bigint                DEFAULT NULL,
+  created_at    datetime(3)           DEFAULT CURRENT_TIMESTAMP(3),
+  updated_at    datetime(3)           DEFAULT CURRENT_TIMESTAMP(3) ON UPDATE CURRENT_TIMESTAMP(3),
+  deleted_at    bigint       NOT NULL DEFAULT 0,
+  PRIMARY KEY (id),
+  UNIQUE KEY uk_biz_vehicle_plate_no (plate_no, deleted_at),
+  KEY idx_biz_vehicle_deleted_at (deleted_at)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COMMENT='车辆档案';
 
 -- 装车打卡记录（每小区一条）
 CREATE TABLE IF NOT EXISTS biz_order_load_record (
@@ -393,6 +417,9 @@ CREATE TABLE IF NOT EXISTS biz_order_load_record (
 CREATE TABLE IF NOT EXISTS biz_order_settle_record (
   id           bigint        NOT NULL AUTO_INCREMENT,
   order_id     bigint        NOT NULL COMMENT 'biz_order.id，唯一',
+  vehicle_id   bigint                 DEFAULT NULL COMMENT '车辆ID biz_vehicle.id',
+  plate_no     varchar(32)            DEFAULT NULL COMMENT '车牌号快照',
+  tare_weight  decimal(12,3)          DEFAULT NULL COMMENT '车辆自重(kg)',
   photos       json                   DEFAULT NULL COMMENT '照片URL数组 JSON',
   lng          decimal(10,7)          DEFAULT NULL,
   lat          decimal(10,7)          DEFAULT NULL,
@@ -400,7 +427,9 @@ CREATE TABLE IF NOT EXISTS biz_order_settle_record (
   address      varchar(512)           DEFAULT NULL,
   district     varchar(128)           DEFAULT NULL,
   adcode       varchar(16)            DEFAULT NULL,
-  total_weight decimal(12,3) NOT NULL COMMENT '整车总重（公斤），3位小数；接口层用字符串传输',
+  total_weight decimal(12,3) NOT NULL COMMENT '货物净重（公斤），3位小数；接口层用字符串传输',
+  gross_weight decimal(12,3)          DEFAULT NULL COMMENT '总毛重(kg)',
+  net_weight   decimal(12,3)          DEFAULT NULL COMMENT '货物净重(kg)',
   client_time  datetime(3)            DEFAULT NULL,
   server_time  datetime(3)   NOT NULL DEFAULT CURRENT_TIMESTAMP(3),
   data_source  tinyint       NOT NULL DEFAULT 2 COMMENT '1后台补录 2回收人员打卡',

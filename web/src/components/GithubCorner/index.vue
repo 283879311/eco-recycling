@@ -1,5 +1,5 @@
 <template>
-  <a href="https://github.com/wenjianzhang/go-admin" target="_blank" class="github-corner" aria-label="View source on Github">
+  <a href="https://github.com/283879311/eco-recycling" target="_blank" class="github-corner" aria-label="View source on Github">
     <svg
       width="80"
       height="80"

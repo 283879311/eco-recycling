@@ -339,3 +339,25 @@ func parseOrderIds(raw string) []int64 {
 	}
 	return out
 }
+
+// Dashboard 后台首页真实业务看板
+// @Summary 首页业务看板
+// @Tags 大件垃圾清运-统计
+// @Success 200 {object} response.Response
+// @Router /api/v1/biz-stat/dashboard [get]
+// @Security Bearer
+func (e AdminStatApi) Dashboard(c *gin.Context) {
+	s := service.AdminService{}
+	err := e.MakeContext(c).MakeOrm().MakeService(&s.Service).Errors
+	if err != nil {
+		e.Logger.Error(err)
+		e.Error(500, err, err.Error())
+		return
+	}
+	resp, err := s.DashboardOverview(operatorFrom(c))
+	if err != nil {
+		writeError(&e.Api, err)
+		return
+	}
+	e.OK(resp, "查询成功")
+}

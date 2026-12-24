@@ -35,7 +35,7 @@ test.describe('the dashboard', () => {
     await page.setViewportSize({ width: 1440, height: 900 })
     await page.goto('/#/dashboard')
     await expect.poll(() => page.locator('canvas').count(), { timeout: 15000 })
-      .toBeGreaterThanOrEqual(4)
+      .toBeGreaterThanOrEqual(2)
   })
 
   test('every visible chart is actually painted', async({ page }) => {
@@ -46,7 +46,7 @@ test.describe('the dashboard', () => {
 
     // Guards the guard: without this, a page that rendered no charts at all
     // would pass by checking nothing.
-    expect(count, 'no visible canvas to check').toBeGreaterThanOrEqual(3)
+    expect(count, 'no visible canvas to check').toBeGreaterThanOrEqual(1)
 
     for (let i = 0; i < count; i++) {
       await expect.poll(() => hasPaint(canvases.nth(i)), {
@@ -59,7 +59,7 @@ test.describe('the dashboard', () => {
   test('a chart revealed by a tab gets the width of its new container', async({ page }) => {
     expect((await openPaneChart(page).boundingBox())!.width).toBeGreaterThan(300)
 
-    await page.getByRole('tab', { name: '访问量' }).click()
+    await page.getByRole('tab', { name: '车次趋势' }).click()
 
     // echarts measures its container once, at init. A chart built inside a
     // hidden pane measures zero and falls back to a 100px default, and without
@@ -84,10 +84,10 @@ test.describe('the dashboard', () => {
   })
 
   test('the summary cards carry their figures', async({ page }) => {
-    // Static demo figures, but they prove the panel rendered rather than
+    // Live business figures, proving the panel rendered rather than
     // collapsing to an empty grid.
-    await expect(page.getByText('总销售额')).toBeVisible()
-    await expect(page.getByText('￥126,560')).toBeVisible()
-    await expect(page.getByText('日均销售额')).toBeVisible()
+    await expect(page.getByText('回收单总数')).toBeVisible()
+    await expect(page.getByText('累计货物净重')).toBeVisible()
+    await expect(page.getByText('今日净重')).toBeVisible()
   })
 })

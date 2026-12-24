@@ -1,38 +1,37 @@
+/**
+ * Business dashboard labels. Values come from GET /api/v1/biz-stat/dashboard:
+ * recycling orders and weighbridge settlements only (no sales, visits or payments).
+ */
 export default {
-  metricHelp: 'Metric description',
-  sales: {
-    title: 'Total Sales',
-    weekOnWeek: 'Weekly Change',
-    dayOnDay: 'Daily Change',
-    dailyAverage: 'Daily Average Sales'
+  metricHelp: 'Computed live from recycling orders and yard settlement records',
+  orders: {
+    title: 'Total Recycling Orders',
+    today: 'Today',
+    week: 'Last 7 days'
   },
-  visits: {
-    title: 'Visits',
-    daily: 'Daily Visits'
+  netWeight: {
+    title: 'Total Net Weight',
+    today: 'Today'
   },
-  payments: {
-    title: 'Payments',
-    conversion: 'Conversion Rate'
+  grossWeight: {
+    title: 'Total Gross Weight',
+    settled: 'Settled Trips',
+    avgNet: 'Avg. Net Weight'
   },
-  campaign: {
-    title: 'Campaign Performance',
-    // English collapses the 同比 / 环比 distinction the Chinese draws here: both
-    // pairs on this page compare a week and a day, and spelling out
-    // year-on-year against period-on-period would say more than the demo
-    // figures behind them mean.
-    weekComparison: 'Weekly Change',
-    dayOverDay: 'Daily Change'
+  active: {
+    title: 'Active Orders',
+    pendingAudit: 'Staff Pending Review'
   },
   tabs: {
-    sales: 'Sales'
+    netWeight: 'Net Weight Trend',
+    trips: 'Trip Trend'
   },
   charts: {
-    salesRanking: 'Sales Ranking',
-    salesTrend: 'Sales Trend',
-    storeRanking: 'Store Sales Ranking',
-    month: 'Month {n}',
-    store: 'Egret Island Store {n}'
+    netWeightTrend: 'Net Weight in Last 12 Months (kg)',
+    tripsTrend: 'Trips in Last 12 Months',
+    staffRanking: 'Top Staff by Net Weight'
   },
+  emptyHint: 'No recycling data yet. Metrics and charts update once a trip is settled.',
   panel: {
     newUsers: 'New Users',
     messages: 'Messages',

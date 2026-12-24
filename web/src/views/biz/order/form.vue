@@ -28,6 +28,26 @@
           />
         </el-select>
       </el-form-item>
+      <el-form-item :label="$t('biz.order.vehicle')" prop="vehicleId">
+        <div class="vehicle-pick">
+          <el-select
+            v-model="form.model.vehicleId"
+            filterable
+            :placeholder="$t('biz.order.ruleVehicle')"
+            class="vehicle-pick__select"
+          >
+            <el-option
+              v-for="item in vehicleList"
+              :key="item.id"
+              :label="vehicleLabel(item)"
+              :value="item.id as number"
+            />
+          </el-select>
+          <el-button link type="primary" :icon="Plus" @click="vehicleDialogRef?.open()">
+            {{ $t('biz.order.vehicleAdd') }}
+          </el-button>
+        </div>
+      </el-form-item>
       <el-form-item :label="$t('biz.order.source')" prop="source">
         <el-select v-model="form.model.source" :placeholder="$t('biz.order.ruleSource')">
           <el-option :label="$t('biz.order.source1')" :value="1" />
@@ -156,12 +176,16 @@
               v-model="settleWeight"
               :min="0"
               :max="999999"
-              :precision="2"
+              :precision="3"
               :controls="false"
               class="settle-block__weight"
-              :placeholder="$t('biz.order.settleWeightPlaceholder')"
+              :placeholder="$t('biz.order.settleGrossWeightPlaceholder')"
             />
             <span class="settle-block__unit">kg</span>
+          </div>
+          <div class="settle-block__tip">
+            {{ selectedVehiclePlate ? $t('biz.order.settleVehicleHint', { plate: selectedVehiclePlate, tare: selectedVehicleTare }) : $t('biz.order.ruleVehicle') }}
+            · {{ $t('biz.order.settleNetWeight') }} {{ settleNetWeight == null ? '-' : settleNetWeight + ' kg' }}
           </div>
           <el-upload
             v-model:file-list="settleFiles"
@@ -199,6 +223,7 @@
       </el-button>
     </template>
   </el-dialog>
+  <VehicleCreateDialog ref="vehicleDialogRef" @created="onVehicleCreated" />
 </template>
 
 <script setup lang="ts">
@@ -209,6 +234,9 @@ import type { FormRules } from 'element-plus'
 
 import { useForm } from '@/composables'
 import { addBizOrder, getBizOrder, listStaffOptions, updateBizOrder, uploadOrderImage } from '@/api/bizOrder'
+import VehicleCreateDialog from '@/components/biz/VehicleCreateDialog.vue'
+import { vehicleOptions as fetchVehicleOptions } from '@/api/bizVehicle'
+import type { VehicleOption } from '@/api/bizVehicle'
 import { msgError } from '@/utils/message'
 import type { UploadFile, UploadRequestOptions } from 'element-plus'
 import { listGoodsCategoryTree } from '@/api/bizCategory'
@@ -226,6 +254,38 @@ defineOptions({ name: 'BizOrderForm' })
 const emit = defineEmits<{ success: [] }>()
 const { t } = useI18n()
 const staffOptions = ref<StaffOption[]>([])
+const vehicleList = ref<VehicleOption[]>([])
+const vehicleDialogRef = ref<InstanceType<typeof VehicleCreateDialog>>()
+
+/** 「车牌号（自重 kg）」：选车时一眼看到自重，便于核对净重计算基准 */
+function vehicleLabel(item: VehicleOption) {
+  const tare = item.tareWeight != null ? Number(item.tareWeight) : 0
+  return (item.plateNo || '') + '（' + tare + ' kg）'
+}
+
+/** 拉取启用中的车辆；编辑回填时若原车辆已停用，保留一条快照选项以便显示 */
+const loadVehicles = async(keep?: { id?: number; plateNo?: string; tareWeight?: number | string | null }) => {
+  try {
+    const res = await fetchVehicleOptions()
+    vehicleList.value = res.data || []
+  } catch {
+    vehicleList.value = []
+  }
+  if (keep?.id && !vehicleList.value.some((item) => item.id === keep.id)) {
+    vehicleList.value.push({
+      id: keep.id,
+      plateNo: `${keep.plateNo || ''} (${t('biz.order.vehicleDisabled')})`,
+      tareWeight: keep.tareWeight ?? 0
+    })
+  }
+}
+
+const onVehicleCreated = async(item: { id?: number }) => {
+  await loadVehicles()
+  if (item?.id) {
+    form.model.vehicleId = item.id
+  }
+}
 
 /**
  * 员工下拉里的人员名：姓名 → 微信昵称 → 员工编号，与后台各列表口径一致。
@@ -257,9 +317,26 @@ const siteRows = ref<SiteRow[]>([])
 /** 回收人员打卡上报的现场：只读展示，不参与提交 */
 const staffSites = ref<BizOrderLoadRecord[]>([])
 const settleStationId = ref<number>()
+/** 回场结算录入的总毛重（净重 = 毛重 - 车辆自重，仅展示，后端会按库中车辆重算） */
 const settleWeight = ref<number>()
 const settleFiles = ref<UploadFile[]>([])
 const hasSettle = ref(false)
+
+/** 当前选中的车辆（结算区展示车牌与自重，并实时计算净重） */
+const selectedVehicle = computed(() =>
+  vehicleList.value.find((item) => item.id === form.model.vehicleId)
+)
+const selectedVehiclePlate = computed(() => selectedVehicle.value?.plateNo || '')
+const selectedVehicleTare = computed(() => {
+  const raw = selectedVehicle.value?.tareWeight
+  return raw == null ? 0 : Number(raw)
+})
+const settleNetWeight = computed<number | null>(() => {
+  if (settleWeight.value == null || !selectedVehicle.value) return null
+  const n = Number(settleWeight.value) - selectedVehicleTare.value
+  if (!Number.isFinite(n)) return null
+  return Math.round(n * 1000) / 1000
+})
 /** 每次编辑打开时暂存 Trace 响应，回填现场区用 */
 let editTrace: BizTraceResp = {}
 
@@ -301,6 +378,7 @@ const currentDateTime = (): string => {
 
 const rules = computed<FormRules>(() => ({
   staffId: [{ required: true, message: t('biz.order.ruleStaff'), trigger: 'change' }],
+  vehicleId: [{ required: true, message: t('biz.order.ruleVehicle'), trigger: 'change' }],
   source: [{ required: true, message: t('biz.order.ruleSource'), trigger: 'change' }]
 }))
 
@@ -320,7 +398,7 @@ const buildSettle = (): OrderSettleInput | undefined => {
   return {
     stationId: settleStationId.value,
     images: settleFiles.value.map((f) => f.url).filter((u): u is string => !!u),
-    totalWeight: Number(settleWeight.value || 0)
+    grossWeight: Number(settleWeight.value || 0)
   }
 }
 
@@ -331,6 +409,7 @@ const primaryAddress = (): string | undefined =>
 const form = useForm<BizOrderForm, number>({
   defaultModel: () => ({
     staffId: undefined,
+    vehicleId: undefined,
     source: undefined,
     status: 10,
     appointTime: currentDateTime(),
@@ -372,6 +451,7 @@ const form = useForm<BizOrderForm, number>({
 const toForm = (o: Record<string, unknown>): BizOrderForm => ({
   id: typeof o.id === 'number' ? o.id : undefined,
   staffId: typeof o.staffId === 'number' ? o.staffId : undefined,
+  vehicleId: typeof o.vehicleId === 'number' ? o.vehicleId : undefined,
   source: typeof o.source === 'number' ? o.source : undefined,
   status: typeof o.status === 'number' ? o.status : 10,
   planAddress: typeof o.planAddress === 'string' ? o.planAddress : undefined,
@@ -421,6 +501,14 @@ const openEdit = async(row: BizOrderItem) => {
   if (!categoryTree.value.length) await loadCategories()
   hydrating = true
   await form.openEdit(row.id)
+  const snapOrder = (editTrace.order || {}) as Record<string, unknown>
+  await loadVehicles({
+    id: typeof snapOrder.vehicleId === 'number' ? snapOrder.vehicleId : undefined,
+    plateNo: typeof snapOrder.plateNoSnapshot === 'string' ? snapOrder.plateNoSnapshot : undefined,
+    tareWeight: typeof snapOrder.tareWeightSnapshot === 'number'
+      ? snapOrder.tareWeightSnapshot
+      : (typeof snapOrder.tareWeightSnapshot === 'string' ? Number(snapOrder.tareWeightSnapshot) : undefined)
+  })
   if (!staffOptions.value.length) await loadStaffs(undefined, true)
   const loads = editTrace.loads || []
   staffSites.value = loads.filter((item) => item.dataSource !== 1)
@@ -444,7 +532,9 @@ const openEdit = async(row: BizOrderItem) => {
   const settle = editTrace.settle
   hasSettle.value = !!settle
   settleStationId.value = settle?.stationId
-  settleWeight.value = settle?.totalWeight ? Number(settle.totalWeight) : undefined
+  settleWeight.value = settle?.grossWeight != null
+    ? Number(settle.grossWeight)
+    : (settle?.totalWeight ? Number(settle.totalWeight) : undefined)
   settleFiles.value = (settle?.photos || []).map((url) => ({
     name: url.split('/').pop() || 'photo',
     url
@@ -593,8 +683,12 @@ const loadCategories = async() => {
   }
 }
 
-/** 提交前做表单 rules 之外的业务校验：现场必须选站点；回场要填全 */
+/** 提交前做表单 rules 之外的业务校验：强制选车；现场必须选站点；回场要填全 */
 const submit = async() => {
+  if (!form.model.vehicleId) {
+    msgError(t('biz.order.ruleVehicle'))
+    return
+  }
   if (siteRows.value.some((row) => !row.stationId)) {
     msgError(t('biz.order.siteStationRequired'))
     return
@@ -605,7 +699,11 @@ const submit = async() => {
       return
     }
     if (!settleWeight.value || settleWeight.value <= 0) {
-      msgError(t('biz.order.settleWeightRequired'))
+      msgError(t('biz.order.settleGrossWeightRequired'))
+      return
+    }
+    if (settleNetWeight.value == null || settleNetWeight.value <= 0) {
+      msgError(t('biz.order.settleNetWeightRequired'))
       return
     }
   }
@@ -637,6 +735,7 @@ defineExpose({
     void loadCommunities()
     void loadCategories()
     void loadStaffs()
+    void loadVehicles()
     form.openCreate()
   }
 })
@@ -645,6 +744,16 @@ defineExpose({
 <style scoped>
 .site-item :deep(.el-form-item__content) {
   display: block;
+}
+.vehicle-pick {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+}
+.vehicle-pick__select {
+  flex: 1;
+  min-width: 0;
 }
 .site-block {
   width: 100%;

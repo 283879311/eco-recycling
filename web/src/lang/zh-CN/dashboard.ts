@@ -1,46 +1,37 @@
 /**
- * The admin dashboard: four metric cards, two chart tabs and the panel group.
- *
- * The figures on this page are demo data generated in the component, so the
- * only translatable parts are the labels around them -- including the chart
- * axis and the ranked store names, which are built from a count and therefore
- * use named interpolation rather than concatenation.
- *
- * Every Chinese value is byte-for-byte what the interface renders today (PRD R5).
+ * 后台首页业务看板文案。所有数值由 /api/v1/biz-stat/dashboard 实时统计，
+ * 口径为回收单与回场结算记录，不含金额、积分、访问量等非业务指标。
  */
 export default {
-  metricHelp: '指标说明',
-  sales: {
-    title: '总销售额',
-    weekOnWeek: '周同比',
-    dayOnDay: '日同比',
-    dailyAverage: '日均销售额'
+  metricHelp: '指标实时统计自回收单与回场结算记录',
+  orders: {
+    title: '回收单总数',
+    today: '今日新增',
+    week: '近 7 日新增'
   },
-  visits: {
-    title: '访问量',
-    daily: '日访问量'
+  netWeight: {
+    title: '累计货物净重',
+    today: '今日净重'
   },
-  payments: {
-    title: '支付笔数',
-    conversion: '转化率'
+  grossWeight: {
+    title: '累计总毛重',
+    settled: '已结算车次',
+    avgNet: '平均净重'
   },
-  campaign: {
-    title: '运营活动效果',
-    // 同周比 and 日环比, not the 周同比 / 日同比 of the sales card. The wording
-    // differs in the source and is copied as it stands; see PRD R5.
-    weekComparison: '同周比',
-    dayOverDay: '日环比'
+  active: {
+    title: '在办回收单',
+    pendingAudit: '待审核回收员'
   },
   tabs: {
-    sales: '销售额'
+    netWeight: '净重趋势',
+    trips: '车次趋势'
   },
   charts: {
-    salesRanking: '销售额排行',
-    salesTrend: '销售额趋势',
-    storeRanking: '门店销售排行榜',
-    month: '{n}月',
-    store: '白鹭岛 {n} 号店'
+    netWeightTrend: '近 12 个月净重趋势 (kg)',
+    tripsTrend: '近 12 个月车次趋势',
+    staffRanking: '回收员净重排行'
   },
+  emptyHint: '暂无回收数据，产生回场结算后指标与图表将自动更新。',
   panel: {
     newUsers: '新用户',
     messages: '消息',

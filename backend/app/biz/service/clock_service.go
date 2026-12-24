@@ -50,6 +50,36 @@ func (s *ClockService) Load(staffId int64, req *dto.LoadReq) (*dto.LoadResp, err
 	return s.LoadWithSource(staffId, req, models.DataSourceStaff)
 }
 
+// ensureOrderVehicle 为回收单选定/确认车辆。
+//
+//   - 订单还没有车辆快照（自建新单或历史在途单）：必须从本次请求里选一辆启用中的车，
+//     并把车牌/自重快照写回订单（车牌/自重以后端回查为准，不采信客户端）；
+//   - 订单已有车辆快照：请求可以不传车辆；传了必须与订单一致，防止同一趟中途换车。
+func ensureOrderVehicle(tx *gorm.DB, order *models.BizOrder, vehicleId *int64) error {
+	if order.VehicleId != nil {
+		if vehicleId != nil && *vehicleId > 0 && int64(*vehicleId) != *order.VehicleId {
+			return bizErr(CodeVehicleRule, "当前回收单已选择车辆，不能更换")
+		}
+		return nil
+	}
+	vehicle, err := resolveEnabledVehicle(tx, vehicleId)
+	if err != nil {
+		return err
+	}
+	vid := int64(vehicle.Id)
+	plate := vehicle.PlateNo
+	tare := vehicle.TareWeight.InexactFloat64()
+	if err := tx.Model(&models.BizOrder{}).Where("id = ?", order.Id).Updates(map[string]interface{}{
+		"vehicle_id": vid, "plate_no_snapshot": plate, "tare_weight_snapshot": tare,
+	}).Error; err != nil {
+		return err
+	}
+	order.VehicleId = &vid
+	order.PlateNoSnapshot = &plate
+	order.TareWeightSnapshot = &tare
+	return nil
+}
+
 // LoadWithSource 与 Load 共用同一状态机，仅数据来源不同（后台补录传 DataSourceAdmin）。
 func (s *ClockService) LoadWithSource(staffId int64, req *dto.LoadReq, dataSource int) (*dto.LoadResp, error) {
 	// 前置校验：货物清单至少一项、每项品名非空
@@ -81,28 +111,42 @@ func (s *ClockService) LoadWithSource(staffId int64, req *dto.LoadReq, dataSourc
 			if order.Status != models.OrderStatusPending && order.Status != models.OrderStatusActive {
 				return bizErr(CodeActiveTripExists, "回收单状态不允许装车打卡")
 			}
+			if err := ensureOrderVehicle(tx, &order, req.VehicleId); err != nil {
+				return err
+			}
 		} else {
 			// 无 orderId：行锁查当前回收中趟次（同一回收人员并发打卡在此串行化）
 			err = tx.Clauses(clause.Locking{Strength: "UPDATE"}).
 				Where("staff_id = ? AND status = ? AND deleted_at = 0", staffId, models.OrderStatusActive).
 				Order("created_at DESC").First(&order).Error
 			if errors.Is(err, gorm.ErrRecordNotFound) {
-				// 无回收中趟次 → 自动建回收人员自建单 source=4
+				// 无回收中趟次 → 自动建回收人员自建单 source=4；
+				// 装车必须选车：先校验启用中的车辆，再写订单与车辆快照。
+				vehicle, verr := resolveEnabledVehicle(tx, req.VehicleId)
+				if verr != nil {
+					return verr
+				}
 				no, genErr := genOrderNo(tx)
 				if genErr != nil {
 					return genErr
 				}
 				goodsDesc := joinGoodsNames(req.GoodsList)
+				vid := int64(vehicle.Id)
+				plate := vehicle.PlateNo
+				tare := vehicle.TareWeight.InexactFloat64()
 				order = models.BizOrder{
-					OrderNo:     no,
-					StaffId:     staffId,
-					Status:      models.OrderStatusActive,
-					Source:      models.SourceSelfBuilt,
-					PlanAddress: req.Address,
-					PlanLng:     req.Lng,
-					PlanLat:     req.Lat,
-					GoodsDesc:   &goodsDesc,
-					Remark:      req.Remark,
+					OrderNo:            no,
+					StaffId:            staffId,
+					Status:             models.OrderStatusActive,
+					Source:             models.SourceSelfBuilt,
+					VehicleId:          &vid,
+					PlateNoSnapshot:    &plate,
+					TareWeightSnapshot: &tare,
+					PlanAddress:        req.Address,
+					PlanLng:            req.Lng,
+					PlanLat:            req.Lat,
+					GoodsDesc:          &goodsDesc,
+					Remark:             req.Remark,
 				}
 				if err := tx.Create(&order).Error; err != nil {
 					// 唯一索引/并发兜底：建单失败则重查一次
@@ -112,9 +156,18 @@ func (s *ClockService) LoadWithSource(staffId int64, req *dto.LoadReq, dataSourc
 					if qErr != nil {
 						return err
 					}
+					// 并发建单被另一个请求抢先：校验既有趟次的车辆是否与本次请求一致
+					if ve := ensureOrderVehicle(tx, &order, req.VehicleId); ve != nil {
+						return ve
+					}
 				}
 			} else if err != nil {
 				return err
+			} else {
+				// 已有回收中趟次：校验/补齐车辆快照（历史在途单可在此补选）
+				if err := ensureOrderVehicle(tx, &order, req.VehicleId); err != nil {
+					return err
+				}
 			}
 		}
 
@@ -210,9 +263,13 @@ func (s *ClockService) Settle(staffId, orderId int64, req *dto.SettleReq) (*dto.
 
 // SettleWithSource 与 Settle 共用同一状态机，仅数据来源不同（后台补录传 DataSourceAdmin）。
 func (s *ClockService) SettleWithSource(staffId, orderId int64, req *dto.SettleReq, dataSource int) (*dto.SettleResp, error) {
-	// 前置重量校验
-	if req.TotalWeight.LessThanOrEqual(decimal.Zero) {
-		return nil, bizErr(CodeWeightInvalid, "整车总重必须大于 0")
+	// 前置重量校验：录入的是整车总毛重；净重需在事务内按车辆自重计算。
+	gross := req.GrossWeight.Round(3)
+	if gross.LessThanOrEqual(decimal.Zero) {
+		return nil, bizErr(CodeWeightInvalid, "整车总毛重必须大于 0")
+	}
+	if gross.GreaterThan(decimal.NewFromInt(999999)) {
+		return nil, bizErr(CodeWeightInvalid, "总毛重无效（0-999999 kg）")
 	}
 
 	var resp *dto.SettleResp
@@ -250,6 +307,19 @@ func (s *ClockService) SettleWithSource(staffId, orderId int64, req *dto.SettleR
 			return bizErr(CodeOrderStatusInvalid, "该回收单已结算")
 		}
 
+		// 结算前再次校验车辆：必须有效且启用（不采信客户端传来的车牌/自重）。
+		vehicle, verr := resolveEnabledVehicle(tx, order.VehicleId)
+		if verr != nil {
+			return verr
+		}
+		tare := vehicle.TareWeight
+		net := gross.Sub(tare)
+		if net.LessThanOrEqual(decimal.Zero) {
+			return bizErr(CodeWeightInvalid, "总毛重必须大于车辆自重")
+		}
+		vid := int64(vehicle.Id)
+		plate := vehicle.PlateNo
+
 		// 回场分拣站（选填）：传了就必须是启用中的 type=2 站点，站点名以库里为准。
 		// 回收人员未回到分拣站时可以不传，回收单照常结单，分拣站留空等后台补录。
 		var stationId *int64
@@ -282,23 +352,34 @@ func (s *ClockService) SettleWithSource(staffId, orderId int64, req *dto.SettleR
 			Address:     req.Address,
 			District:    req.District,
 			Adcode:      req.Adcode,
-			TotalWeight: req.TotalWeight,
+			TotalWeight: net,
 			ClientTime:  req.ClientTime,
 			ServerTime:  now(),
 			DataSource:  dataSource,
 			Remark:      req.Remark,
 			StationId:   stationId,
 			StationName: stationName,
+			VehicleId:   &vid,
+			PlateNo:     &plate,
+			TareWeight:  decimal.NewNullDecimal(tare),
+			GrossWeight: decimal.NewNullDecimal(gross),
+			NetWeight:   decimal.NewNullDecimal(net),
 		}
 		if err := tx.Create(&settle).Error; err != nil {
 			return err
 		}
-		// 主表同步：回收单列表与回收明细读的都是 biz_order.total_weight，
-		// 回收人员结算不写这里会导致后台总重量为空（与时间线口径打架）。
+		// 主表同步：total_weight 存净重（看板/统计按 total_weight 汇总），
+		// 同时落总毛重与净重，订单列表/回溯按四项口径展示。
+		tareFloat := tare.InexactFloat64()
 		if err := tx.Model(&models.BizOrder{}).Where("id = ?", orderId).
 			Updates(map[string]interface{}{
-				"status":       models.OrderStatusSettled,
-				"total_weight": req.TotalWeight,
+				"status":               models.OrderStatusSettled,
+				"total_weight":         net,
+				"gross_weight":         gross.InexactFloat64(),
+				"net_weight":           net.InexactFloat64(),
+				"vehicle_id":           vid,
+				"plate_no_snapshot":    plate,
+				"tare_weight_snapshot": tareFloat,
 			}).Error; err != nil {
 			return err
 		}

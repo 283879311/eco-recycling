@@ -2,98 +2,90 @@
   <div class="dashboard-editor-container">
     <el-row :gutter="12">
       <el-col :sm="24" :xs="24" :md="6" :xl="6" :lg="6" :style="{ marginBottom: '12px' }">
-        <chart-card :title="$t('dashboard.sales.title')" total="￥126,560" color="#0f766e">
-          <template #icon><i class="ri-money-dollar-circle-line" /></template>
+        <chart-card :title="$t('dashboard.orders.title')" :total="overview.orderTotal" :loading="loading" color="#0f766e">
+          <template #icon><i class="ri-file-list-3-line" /></template>
           <template #action>
             <el-tooltip class="item" effect="dark" :content="$t('dashboard.metricHelp')" placement="top-start">
               <i class="ri-error-warning-line" />
             </el-tooltip>
           </template>
-          <div>
-            <trend flag="top" style="margin-right: 16px;" rate="12">
-              <template #term><span>{{ $t('dashboard.sales.weekOnWeek') }}</span></template>
-            </trend>
-            <trend flag="bottom" rate="11">
-              <template #term><span>{{ $t('dashboard.sales.dayOnDay') }}</span></template>
-            </trend>
-          </div>
-          <template #footer>{{ $t('dashboard.sales.dailyAverage') }}<span>￥ 234.56</span></template>
-        </chart-card>
-      </el-col>
-
-      <el-col :sm="24" :xs="24" :md="6" :xl="6" :lg="6" :style="{ marginBottom: '12px' }">
-        <chart-card :title="$t('dashboard.visits.title')" :total="8846" color="#52c41a">
-          <template #icon><i class="ri-group-line" /></template>
-          <template #action>
-            <el-tooltip class="item" effect="dark" :content="$t('dashboard.metricHelp')" placement="top-start">
-              <i class="ri-error-warning-line" />
-            </el-tooltip>
-          </template>
-          <div>
-            <mini-area />
-          </div>
-          <template #footer>{{ $t('dashboard.visits.daily') }}<span>{{ '1234' }}</span></template>
-        </chart-card>
-      </el-col>
-
-      <el-col :sm="24" :xs="24" :md="6" :xl="6" :lg="6" :style="{ marginBottom: '12px' }">
-        <chart-card :title="$t('dashboard.payments.title')" :total="6560" color="#fa8c16">
-          <template #icon><i class="ri-bank-card-line" /></template>
-          <template #action>
-            <el-tooltip class="item" effect="dark" :content="$t('dashboard.metricHelp')" placement="top-start">
-              <i class="ri-error-warning-line" />
-            </el-tooltip>
-          </template>
-          <div>
-            <mini-bar />
-          </div>
-          <template #footer>{{ $t('dashboard.payments.conversion') }}<span>60%</span></template>
-        </chart-card>
-      </el-col>
-
-      <el-col :sm="24" :xs="24" :md="6" :xl="6" :lg="6" :style="{ marginBottom: '12px' }">
-        <chart-card :title="$t('dashboard.campaign.title')" total="78%" color="#722ed1">
-          <template #icon><i class="ri-bar-chart-box-line" /></template>
-          <template #action>
-            <el-tooltip class="item" effect="dark" :content="$t('dashboard.metricHelp')" placement="top-start">
-              <i class="ri-error-warning-line" />
-            </el-tooltip>
-          </template>
-          <div>
-            <mini-progress :target="80" :percentage="78" height="8px" />
-          </div>
           <template #footer>
-            <trend flag="top" style="margin-right: 8px;" rate="12">
-              <template #term><span>{{ $t('dashboard.campaign.weekComparison') }}</span></template>
-            </trend>
-            <trend flag="bottom" rate="80">
-              <template #term><span>{{ $t('dashboard.campaign.dayOverDay') }}</span></template>
-            </trend>
+            {{ $t('dashboard.orders.today') }} <span>{{ overview.todayOrders }}</span>
+            &nbsp;·&nbsp;
+            {{ $t('dashboard.orders.week') }} <span>{{ overview.weekOrders }}</span>
+          </template>
+        </chart-card>
+      </el-col>
+
+      <el-col :sm="24" :xs="24" :md="6" :xl="6" :lg="6" :style="{ marginBottom: '12px' }">
+        <chart-card :title="$t('dashboard.netWeight.title')" :total="formatKg(overview.netWeightTotal)" :loading="loading" color="#52c41a">
+          <template #icon><i class="ri-scales-3-line" /></template>
+          <template #action>
+            <el-tooltip class="item" effect="dark" :content="$t('dashboard.metricHelp')" placement="top-start">
+              <i class="ri-error-warning-line" />
+            </el-tooltip>
+          </template>
+          <template #footer>
+            {{ $t('dashboard.netWeight.today') }} <span>{{ formatKg(overview.todayNetWeight) }}</span>
+          </template>
+        </chart-card>
+      </el-col>
+
+      <el-col :sm="24" :xs="24" :md="6" :xl="6" :lg="6" :style="{ marginBottom: '12px' }">
+        <chart-card :title="$t('dashboard.grossWeight.title')" :total="formatKg(overview.grossWeightTotal)" :loading="loading" color="#fa8c16">
+          <template #icon><i class="ri-truck-line" /></template>
+          <template #action>
+            <el-tooltip class="item" effect="dark" :content="$t('dashboard.metricHelp')" placement="top-start">
+              <i class="ri-error-warning-line" />
+            </el-tooltip>
+          </template>
+          <template #footer>
+            {{ $t('dashboard.grossWeight.settled') }} <span>{{ overview.settledTrips }}</span>
+            &nbsp;·&nbsp;
+            {{ $t('dashboard.grossWeight.avgNet') }} <span>{{ formatKg(overview.avgNetWeight) }}</span>
+          </template>
+        </chart-card>
+      </el-col>
+
+      <el-col :sm="24" :xs="24" :md="6" :xl="6" :lg="6" :style="{ marginBottom: '12px' }">
+        <chart-card :title="$t('dashboard.active.title')" :total="overview.activeOrders" :loading="loading" color="#722ed1">
+          <template #icon><i class="ri-time-line" /></template>
+          <template #action>
+            <el-tooltip class="item" effect="dark" :content="$t('dashboard.metricHelp')" placement="top-start">
+              <i class="ri-error-warning-line" />
+            </el-tooltip>
+          </template>
+          <template #footer>
+            {{ $t('dashboard.active.pendingAudit') }} <span>{{ overview.pendingAuditStaff }}</span>
           </template>
         </chart-card>
       </el-col>
     </el-row>
 
+    <div v-if="!loading && overview.orderTotal === 0" class="empty-hint">
+      {{ $t('dashboard.emptyHint') }}
+    </div>
+
     <el-card :bordered="false" :body-style="{ padding: '0' }">
       <div class="salesCard">
         <el-tabs>
-          <el-tab-pane :label="$t('dashboard.tabs.sales')">
+          <el-tab-pane :label="$t('dashboard.tabs.netWeight')">
             <el-row>
               <el-col :xl="16" :lg="12" :md="12" :sm="24" :xs="24">
-                <bar :list="barData" :title="$t('dashboard.charts.salesRanking')" />
+                <bar :list="barData" :title="$t('dashboard.charts.netWeightTrend')" />
               </el-col>
               <el-col :xl="8" :lg="12" :md="12" :sm="24" :xs="24">
-                <rank-list :title="$t('dashboard.charts.storeRanking')" :list="rankList" />
+                <rank-list :title="$t('dashboard.charts.staffRanking')" :list="rankList" />
               </el-col>
             </el-row>
           </el-tab-pane>
-          <el-tab-pane :label="$t('dashboard.visits.title')">
+          <el-tab-pane :label="$t('dashboard.tabs.trips')">
             <el-row>
               <el-col :xl="16" :lg="12" :md="12" :sm="24" :xs="24">
-                <bar :list="barData2" :title="$t('dashboard.charts.salesTrend')" />
+                <bar :list="barTripsData" :title="$t('dashboard.charts.tripsTrend')" />
               </el-col>
               <el-col :xl="8" :lg="12" :md="12" :sm="24" :xs="24">
-                <rank-list :title="$t('dashboard.charts.storeRanking')" :list="rankList" />
+                <rank-list :title="$t('dashboard.charts.staffRanking')" :list="rankList" />
               </el-col>
             </el-row>
           </el-tab-pane>
@@ -105,44 +97,67 @@
 
 <script>
 import ChartCard from '@/components/ChartCard'
-import Trend from '@/components/Trend'
-import MiniArea from '@/components/MiniArea'
-import MiniBar from '@/components/MiniBar'
-import MiniProgress from '@/components/MiniProgress'
 import RankList from '@/components/RankList/index'
 import Bar from '@/components/Bar.vue'
+import { getBizDashboard } from '@/api/bizOrder'
 
-/**
- * The demo figures, drawn once at module scope.
- *
- * Only the labels are translated, so the values stay out of the computed
- * properties below: rebuilding them there would reroll every bar and reorder
- * the ranking each time the language changed.
- */
-const barValues = []
-const barValues2 = []
-for (let i = 0; i < 12; i += 1) {
-  barValues.push(Math.floor(Math.random() * 1000) + 200)
-  barValues2.push(Math.floor(Math.random() * 1000) + 200)
-}
-
-const rankTotals = []
-for (let i = 0; i < 7; i++) {
-  rankTotals.push(1234.56 - i * 100)
-}
+const emptyOverview = () => ({
+  orderTotal: 0,
+  todayOrders: 0,
+  weekOrders: 0,
+  netWeightTotal: 0,
+  todayNetWeight: 0,
+  grossWeightTotal: 0,
+  settledTrips: 0,
+  avgNetWeight: 0,
+  activeOrders: 0,
+  pendingAuditStaff: 0,
+  monthlyTrend: [],
+  ranking: []
+})
 
 export default {
   name: 'DashboardAdmin',
-  components: { ChartCard, Trend, MiniArea, MiniBar, MiniProgress, RankList, Bar },
+  components: { ChartCard, RankList, Bar },
+  data() {
+    return { loading: false, overview: emptyOverview() }
+  },
   computed: {
     barData() {
-      return barValues.map((y, i) => ({ x: this.$t('dashboard.charts.month', { n: i + 1 }), y }))
+      return this.overview.monthlyTrend.map(i => ({ x: i.month, y: Number(i.netWeight) || 0 }))
     },
-    barData2() {
-      return barValues2.map((y, i) => ({ x: this.$t('dashboard.charts.month', { n: i + 1 }), y }))
+    barTripsData() {
+      return this.overview.monthlyTrend.map(i => ({ x: i.month, y: Number(i.trips) || 0 }))
     },
     rankList() {
-      return rankTotals.map((total, i) => ({ name: this.$t('dashboard.charts.store', { n: i + 1 }), total }))
+      return this.overview.ranking.map(i => ({ name: i.name, total: this.formatKg(i.netWeight) }))
+    }
+  },
+  mounted() {
+    this.load()
+  },
+  methods: {
+    formatKg(value) {
+      const n = Number(value)
+      if (!Number.isFinite(n)) return '0 kg'
+      return n.toLocaleString(undefined, { maximumFractionDigits: 2 }) + ' kg'
+    },
+    async load() {
+      this.loading = true
+      try {
+        const res = await getBizDashboard()
+        const data = (res && res.data) || {}
+        this.overview = {
+          ...emptyOverview(),
+          ...data,
+          monthlyTrend: Array.isArray(data.monthlyTrend) ? data.monthlyTrend : [],
+          ranking: Array.isArray(data.ranking) ? data.ranking : []
+        }
+      } catch (e) {
+        this.overview = emptyOverview()
+      } finally {
+        this.loading = false
+      }
     }
   }
 }
@@ -151,11 +166,17 @@ export default {
 <style lang="scss" scoped>
 .dashboard-editor-container {
   padding: 12px;
-  // The page's own plane, so it has to be the page's own colour. This was
-  // #f0f2f5, which stayed light under the dark scheme and put every card on
-  // this page on a white sheet.
   background-color: var(--ga-bg-body);
   position: relative;
+}
+
+.empty-hint {
+  margin-bottom: 12px;
+  padding: 10px 16px;
+  border-radius: 8px;
+  background-color: var(--ga-bg-hover);
+  color: var(--ga-text-2);
+  font-size: 13px;
 }
 
 :deep(.el-tabs__item) {

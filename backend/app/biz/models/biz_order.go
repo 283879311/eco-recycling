@@ -46,7 +46,18 @@ type BizOrder struct {
 	GoodsDesc   *string    `json:"goodsDesc" gorm:"column:goods_desc;type:varchar(1000)"`
 	Remark      *string    `json:"remark" gorm:"column:remark;type:varchar(500)"`
 	Images      *string    `json:"images" gorm:"column:images;type:varchar(2000)"`
-	TotalWeight *float64   `json:"totalWeight" gorm:"column:total_weight;type:decimal(10,2)"`
+	// TotalWeight 货物净重（= gross_weight - tare_weight_snapshot），新单在结算时写入；
+	// 历史单保留原值。
+	TotalWeight *float64 `json:"totalWeight" gorm:"column:total_weight;type:decimal(12,3)"`
+
+	// 车辆与重量拆分：新单在录单/装车时必选车辆并写入快照；允许 NULL 以兼容历史数据。
+	// 结算时 gross_weight = 录入总毛重，net_weight = gross_weight - tare_weight_snapshot，
+	// 且必须 > 0；total_weight 同步为 net_weight。
+	VehicleId          *int64   `json:"vehicleId" gorm:"column:vehicle_id;index;comment:车辆ID"`
+	PlateNoSnapshot    *string  `json:"plateNoSnapshot" gorm:"column:plate_no_snapshot;type:varchar(32);comment:车牌号快照"`
+	TareWeightSnapshot *float64 `json:"tareWeightSnapshot" gorm:"column:tare_weight_snapshot;type:decimal(12,3);comment:车辆自重快照(kg)"`
+	GrossWeight        *float64 `json:"grossWeight" gorm:"column:gross_weight;type:decimal(12,3);comment:总毛重(kg)"`
+	NetWeight          *float64 `json:"netWeight" gorm:"column:net_weight;type:decimal(12,3);comment:货物净重(kg)"`
 
 	// 区域归属：录单/打卡时按现场站点自动推导，供后台按区县/乡镇筛单、按区域分派回收单。
 	// 存 biz_region.id 的字符串形式，与 biz_community.county_id/town_id 同口径。

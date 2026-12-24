@@ -36,8 +36,14 @@ export interface BizOrderItem {
    * 去重合并成 JSON 数组字符串。老单没有现场记录时后端回退 images。
    */
   loadImages?: string
-  /** 总重量 kg，选填 */
+  /** 总重量（新单为货物净重 netWeight 的同步值）kg，选填 */
   totalWeight?: number | null
+  /** 车辆与重量拆分：新单必有，历史单为空 */
+  vehicleId?: number | null
+  plateNoSnapshot?: string | null
+  tareWeightSnapshot?: number | null
+  grossWeight?: number | null
+  netWeight?: number | null
   /** 货物描述（货名顿号分隔） */
   goodsDesc?: string
   /** 备注 */
@@ -70,15 +76,15 @@ export interface OrderSiteInput {
   remark?: string
 }
 
-/** 回场结算：回到分拣站后补拍图片 + 整车总重，录完回收单即完成 */
+/** 回场结算：回到分拣站后补拍图片 + 整车总毛重，后端按车辆自重算净重 */
 export interface OrderSettleInput {
   /** 回场分拣站 ID（biz_community.type=2） */
   stationId?: number
   address?: string
   /** 回场图片，最多 6 张 */
   images: string[]
-  /** 整车总重 kg，必须大于 0 */
-  totalWeight: number
+  /** 整车总毛重 kg，必须大于 0 且大于车辆自重 */
+  grossWeight: number
   remark?: string
 }
 
@@ -89,6 +95,8 @@ export interface BizOrderForm {
   source?: number
   /** 录单初始状态：10 等待装车（默认）/ 30 已完成 / 90 已取消 */
   status?: number
+  /** 使用车辆（biz_vehicle.id）：录单/编辑必选 */
+  vehicleId?: number
   planAddress?: string
   /** 选小区后回填；不选则为空，由回收人员现场定位 */
   planLng?: number
@@ -133,7 +141,13 @@ export interface BizOrderSettleRecord {
   address?: string
   stationId?: number
   stationName?: string
+  /** 货物净重（total_weight 同步存净重） */
   totalWeight?: string
+  vehicleId?: number | null
+  plateNo?: string | null
+  tareWeight?: string | null
+  grossWeight?: string | null
+  netWeight?: string | null
   dataSource?: number
   remark?: string
 }
@@ -313,6 +327,30 @@ export function getBizOrderTrace(id: Id) {
 export function getBizStatSummary() {
   return request<ApiResponse<BizStatResp>>({
     url: '/api/v1/biz-stat/summary',
+    method: 'get'
+  })
+}
+
+/** 后台首页业务看板（对应 Go dto.DashboardOverviewResp） */
+export interface BizDashboardOverview {
+  orderTotal: number
+  todayOrders: number
+  weekOrders: number
+  netWeightTotal: number
+  todayNetWeight: number
+  grossWeightTotal: number
+  settledTrips: number
+  avgNetWeight: number
+  activeOrders: number
+  pendingAuditStaff: number
+  monthlyTrend: { month: string; netWeight: number; trips: number }[]
+  ranking: { name: string; netWeight: number; trips: number }[]
+}
+
+/** 首页业务看板：回收单量 / 净重 / 车次 / 回收员排行 */
+export function getBizDashboard() {
+  return request<ApiResponse<BizDashboardOverview>>({
+    url: '/api/v1/biz-stat/dashboard',
     method: 'get'
   })
 }

@@ -51,30 +51,40 @@ func fmtSeq(n int) string {
 	return string(buf)
 }
 
-// CreateByAdmin 后台录单（初始状态 10）
+// CreateByAdmin 后台录单（初始状态 10）。
+// vehicle 由调用方按 vehicleId 回查校验后传入；车牌/自重快照以库中车辆为准。
 func (s *OrderService) CreateByAdmin(staffId int64, source int, planAddress *string,
 	planLng, planLat *float64, appointTime *time.Time, goodsDesc, remark *string, images []string,
-	totalWeight *float64, status int, createBy int64) (*models.BizOrder, error) {
+	totalWeight *float64, vehicle *models.BizVehicle, status int, createBy int64) (*models.BizOrder, error) {
 	uid := createBy
 	if uid == 0 {
 		uid = 1
+	}
+	if vehicle == nil {
+		return nil, bizErr(CodeVehicleRule, "请选择车辆")
 	}
 	// 后台录单未填收运时间时，默认当前时间落库。
 	if appointTime == nil {
 		t := now()
 		appointTime = &t
 	}
+	vid := int64(vehicle.Id)
+	plate := vehicle.PlateNo
+	tare := vehicle.TareWeight.InexactFloat64()
 	o := &models.BizOrder{
-		StaffId:     staffId,
-		Status:      status,
-		Source:      source,
-		PlanAddress: planAddress,
-		PlanLng:     planLng,
-		PlanLat:     planLat,
-		AppointTime: appointTime,
-		GoodsDesc:   goodsDesc,
-		TotalWeight: totalWeight,
-		Remark:      remark,
+		StaffId:            staffId,
+		Status:             status,
+		Source:             source,
+		VehicleId:          &vid,
+		PlateNoSnapshot:    &plate,
+		TareWeightSnapshot: &tare,
+		PlanAddress:        planAddress,
+		PlanLng:            planLng,
+		PlanLat:            planLat,
+		AppointTime:        appointTime,
+		GoodsDesc:          goodsDesc,
+		TotalWeight:        totalWeight,
+		Remark:             remark,
 	}
 	if len(images) > 0 {
 		if raw, err := json.Marshal(images); err == nil {

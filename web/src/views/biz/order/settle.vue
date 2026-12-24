@@ -10,6 +10,12 @@
       <el-form-item :label="$t('biz.order.orderNo')">
         <span class="settle-order-no">{{ orderNo || '-' }}</span>
       </el-form-item>
+      <el-form-item :label="$t('biz.order.vehicle')">
+        <span>{{ plateNo || '-' }}</span>
+        <span v-if="tareWeight != null" class="settle-vehicle-meta">
+          {{ $t('biz.order.settleTareWeight') }} {{ tareWeight }} kg
+        </span>
+      </el-form-item>
       <el-form-item :label="$t('biz.order.settleSortingStation')" required>
         <el-select
           v-model="stationId"
@@ -29,17 +35,21 @@
           {{ $t('biz.order.settleNoStation') }}
         </div>
       </el-form-item>
-      <el-form-item :label="$t('biz.order.settleWeight')" required>
+      <el-form-item :label="$t('biz.order.settleGrossWeight')" required>
         <el-input-number
-          v-model="weight"
+          v-model="grossWeight"
           :min="0"
           :max="999999"
-          :precision="2"
+          :precision="3"
           :controls="false"
           class="settle-weight"
-          :placeholder="$t('biz.order.settleWeightPlaceholder')"
+          :placeholder="$t('biz.order.settleGrossWeightPlaceholder')"
         />
         <span class="settle-unit">kg</span>
+      </el-form-item>
+      <el-form-item :label="$t('biz.order.settleNetWeight')">
+        <span v-if="netWeight != null" class="settle-net">{{ netWeight }} kg</span>
+        <span v-else>-</span>
       </el-form-item>
       <el-form-item :label="$t('biz.order.settleImages')">
         <div>
@@ -95,8 +105,10 @@ const loading = ref(false)
 const submitting = ref(false)
 const orderId = ref<number>()
 const orderNo = ref('')
+const plateNo = ref('')
+const tareWeight = ref<number>()
 const stationId = ref<number>()
-const weight = ref<number>()
+const grossWeight = ref<number>()
 const remark = ref('')
 const files = ref<UploadFile[]>([])
 const hasSettle = ref(false)
@@ -107,11 +119,21 @@ const viewerVisible = ref(false)
 /** 回场只能回到分拣站（biz_community.type=2） */
 const sortingStations = computed(() => communityList.value.filter((item) => item.type === 2))
 
+/** 实时净重 = 总毛重 - 车辆自重（仅展示，后端结算时按库中车辆自重重算） */
+const netWeight = computed<number | null>(() => {
+  if (grossWeight.value == null || tareWeight.value == null) return null
+  const n = Number(grossWeight.value) - Number(tareWeight.value)
+  if (!Number.isFinite(n)) return null
+  return Math.round(n * 1000) / 1000
+})
+
 const reset = () => {
   orderId.value = undefined
   orderNo.value = ''
+  plateNo.value = ''
+  tareWeight.value = undefined
   stationId.value = undefined
-  weight.value = undefined
+  grossWeight.value = undefined
   remark.value = ''
   files.value = []
   hasSettle.value = false
@@ -130,11 +152,22 @@ const loadCommunities = async() => {
 const loadExisting = async(id: number) => {
   try {
     const res = await getBizOrderTrace(id)
+    const order = res.data?.order
+    if (order) {
+      plateNo.value = order.plateNoSnapshot || ''
+      tareWeight.value = order.tareWeightSnapshot != null ? Number(order.tareWeightSnapshot) : undefined
+    }
     const settle = res.data?.settle
     if (!settle) return
     hasSettle.value = true
     stationId.value = settle.stationId
-    weight.value = settle.totalWeight ? Number(settle.totalWeight) : undefined
+    if (settle.plateNo) plateNo.value = settle.plateNo
+    if (settle.tareWeight != null) tareWeight.value = Number(settle.tareWeight)
+    if (settle.grossWeight != null) {
+      grossWeight.value = Number(settle.grossWeight)
+    } else if (settle.totalWeight) {
+      grossWeight.value = Number(settle.totalWeight)
+    }
     remark.value = settle.remark || ''
     files.value = (settle.photos || []).map((url) => ({
       name: url.split('/').pop() || 'photo',
@@ -145,10 +178,17 @@ const loadExisting = async(id: number) => {
   }
 }
 
-const open = async(row: { id?: number, orderNo?: string }) => {
+const open = async(row: {
+  id?: number
+  orderNo?: string
+  plateNoSnapshot?: string | null
+  tareWeightSnapshot?: number | null
+}) => {
   reset()
   orderId.value = row.id
   orderNo.value = row.orderNo || ''
+  plateNo.value = row.plateNoSnapshot || ''
+  tareWeight.value = row.tareWeightSnapshot != null ? Number(row.tareWeightSnapshot) : undefined
   visible.value = true
   loading.value = true
   await loadCommunities()
@@ -233,8 +273,12 @@ const submit = async() => {
     msgError(t('biz.order.settleStationRequired'))
     return
   }
-  if (!weight.value || weight.value <= 0) {
-    msgError(t('biz.order.settleWeightRequired'))
+  if (!grossWeight.value || grossWeight.value <= 0) {
+    msgError(t('biz.order.settleGrossWeightRequired'))
+    return
+  }
+  if (netWeight.value == null || netWeight.value <= 0) {
+    msgError(t('biz.order.settleNetWeightRequired'))
     return
   }
   submitting.value = true
@@ -242,7 +286,7 @@ const submit = async() => {
     await settleBizOrder(orderId.value, {
       stationId: stationId.value,
       images: files.value.map((f) => f.url).filter((u): u is string => !!u),
-      totalWeight: Number(weight.value),
+      grossWeight: Number(grossWeight.value),
       remark: remark.value || undefined
     })
     ElMessage.success(t('biz.order.settleDone'))
@@ -267,6 +311,13 @@ defineExpose({ open })
 }
 .settle-weight {
   width: 150px;
+}
+.settle-vehicle-meta {
+  margin-left: 12px;
+  color: var(--el-text-color-secondary);
+}
+.settle-net {
+  font-weight: 600;
 }
 .settle-unit {
   margin-left: 8px;

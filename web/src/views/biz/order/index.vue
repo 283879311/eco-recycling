@@ -133,9 +133,23 @@
           <span v-else>-</span>
         </template>
       </el-table-column>
-      <el-table-column :label="$t('biz.order.totalWeight')" prop="totalWeight" min-width="100">
+      <el-table-column :label="$t('biz.order.grossWeight')" prop="grossWeight" min-width="110">
         <template #default="{ row }">
-          <span v-if="row.totalWeight != null">{{ row.totalWeight }} kg</span>
+          <span v-if="row.grossWeight != null">{{ row.grossWeight }} kg</span>
+          <span v-else>-</span>
+        </template>
+      </el-table-column>
+      <el-table-column :label="$t('biz.order.vehiclePlateTare')" min-width="170">
+        <template #default="{ row }">
+          <span v-if="row.plateNoSnapshot">
+            {{ row.plateNoSnapshot }}（{{ row.tareWeightSnapshot != null ? row.tareWeightSnapshot + ' kg' : '-' }}）
+          </span>
+          <span v-else>-</span>
+        </template>
+      </el-table-column>
+      <el-table-column :label="$t('biz.order.netWeight')" prop="netWeight" min-width="110">
+        <template #default="{ row }">
+          <span v-if="netWeightOf(row) != null">{{ netWeightOf(row) }} kg</span>
           <span v-else>-</span>
         </template>
       </el-table-column>
@@ -245,6 +259,12 @@ const orderImages = (row: BizOrderItem): string[] => {
   } catch {
     return []
   }
+}
+
+/** 货物净重：新单读 netWeight，老单回退 total_weight（历史单没有拆分列） */
+const netWeightOf = (row: BizOrderItem): number | string | null => {
+  if (row.netWeight != null) return row.netWeight
+  return row.totalWeight != null ? row.totalWeight : null
 }
 
 const router = useRouter()

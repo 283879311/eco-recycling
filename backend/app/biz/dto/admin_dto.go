@@ -46,12 +46,12 @@ type OrderSiteReq struct {
 	Remark    *string  `json:"remark"`
 }
 
-// OrderSettleReq 回场结算：回到分拣站后补拍图片并录入整车总重，录完回收单即完成。
+// OrderSettleReq 回场结算：回到分拣站后补拍图片并录入整车总毛重，后端按车辆自重计算净重。
 type OrderSettleReq struct {
 	StationId   int64    `json:"stationId"`
 	Address     *string  `json:"address"`
 	Images      []string `json:"images"`
-	TotalWeight *float64 `json:"totalWeight"`
+	GrossWeight *float64 `json:"grossWeight"`
 	Remark      *string  `json:"remark"`
 }
 
@@ -60,6 +60,7 @@ type UpdateOrderReq struct {
 	StaffId     int64      `json:"staffId"`
 	Source      int        `json:"source" binding:"required"`
 	Status      int        `json:"status"`
+	VehicleId   *int64     `json:"vehicleId"`
 	PlanAddress *string    `json:"planAddress"`
 	PlanLng     *float64   `json:"planLng"`
 	PlanLat     *float64   `json:"planLat"`
@@ -93,6 +94,7 @@ type CreateOrderReq struct {
 	StaffId     int64      `json:"staffId"`
 	Source      int        `json:"source" binding:"required"`
 	Status      *int       `json:"status"`
+	VehicleId   *int64     `json:"vehicleId"`
 	PlanAddress *string    `json:"planAddress"`
 	PlanLng     *float64   `json:"planLng"`
 	PlanLat     *float64   `json:"planLat"`
@@ -135,9 +137,15 @@ type AdminOrderItem struct {
 	PlanAddress *string    `json:"planAddress"`
 	AppointTime *time.Time `json:"appointTime"`
 	PointCount  int        `json:"pointCount"`
-	TotalWeight *float64   `json:"totalWeight"` // 录单总重量 kg，选填（空为 null）
-	CreatedAt   time.Time  `json:"createdAt"`
-	CreateBy    int        `json:"createBy"`
+	TotalWeight *float64   `json:"totalWeight"` // 货物净重（同步 net_weight；历史单保留原值）
+	// 车辆与重量拆分：新单必有，历史单为空。
+	VehicleId          *int64    `json:"vehicleId" gorm:"column:vehicle_id"`
+	PlateNoSnapshot    *string   `json:"plateNoSnapshot" gorm:"column:plate_no_snapshot"`
+	TareWeightSnapshot *float64  `json:"tareWeightSnapshot" gorm:"column:tare_weight_snapshot"`
+	GrossWeight        *float64  `json:"grossWeight" gorm:"column:gross_weight"`
+	NetWeight          *float64  `json:"netWeight" gorm:"column:net_weight"`
+	CreatedAt          time.Time `json:"createdAt"`
+	CreateBy           int       `json:"createBy"`
 	// 以下为展示冗余，均由 SQL 子查询计算：
 	StaffName string `json:"staffName" gorm:"column:staff_name"` // 回收人员：sys_user.nick_name（空则回退 username）
 	// StationNames 收货站点：有效站点名去重、顿号分隔。
@@ -229,4 +237,35 @@ type DistrictStat struct {
 type AuditLagItem struct {
 	Id     int64 `json:"id"`
 	LagMin int64 `json:"lagMin"`
+}
+
+// DashboardOverviewResp 后台首页真实业务看板。
+// 数值全部由回收单与结算记录现算，不含金额、积分、访问量、支付等非业务指标。
+type DashboardOverviewResp struct {
+	OrderTotal        int64                `json:"orderTotal"`
+	TodayOrders       int64                `json:"todayOrders"`
+	WeekOrders        int64                `json:"weekOrders"`
+	NetWeightTotal    decimal.Decimal      `json:"netWeightTotal"`
+	TodayNetWeight    decimal.Decimal      `json:"todayNetWeight"`
+	GrossWeightTotal  decimal.Decimal      `json:"grossWeightTotal"`
+	SettledTrips      int64                `json:"settledTrips"`
+	AvgNetWeight      decimal.Decimal      `json:"avgNetWeight"`
+	ActiveOrders      int64                `json:"activeOrders"`
+	PendingAuditStaff int64                `json:"pendingAuditStaff"`
+	MonthlyTrend      []DashboardTrendItem `json:"monthlyTrend"`
+	Ranking           []DashboardRankItem  `json:"ranking"`
+}
+
+// DashboardTrendItem 近 12 个月已结算净重趋势（无数据的月份补 0）
+type DashboardTrendItem struct {
+	Month     string          `json:"month"`
+	NetWeight decimal.Decimal `json:"netWeight"`
+	Trips     int64           `json:"trips"`
+}
+
+// DashboardRankItem 回收员净重排行（Top 7）
+type DashboardRankItem struct {
+	Name      string          `json:"name"`
+	NetWeight decimal.Decimal `json:"netWeight"`
+	Trips     int64           `json:"trips"`
 }

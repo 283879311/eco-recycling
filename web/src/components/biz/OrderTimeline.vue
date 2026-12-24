@@ -66,7 +66,7 @@
           </div>
 
           <div v-if="event.kind === 'settle'" class="event-row">
-            <span>{{ $t('biz.trace.totalWeight') }}：</span>{{ event.totalWeight || '-' }}
+            <span>{{ $t('biz.order.netWeight') }}：</span>{{ event.totalWeight || '-' }}
           </div>
           <div v-if="event.goodsList && event.goodsList.length" class="event-row">
             <span>{{ $t('biz.trace.goods') }}：</span>

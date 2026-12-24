@@ -32,8 +32,18 @@
         <el-descriptions-item :label="$t('biz.order.status')">{{ statusLabel(trace?.order?.status as number) }}</el-descriptions-item>
         <el-descriptions-item :label="$t('biz.order.planAddress')">{{ trace?.order?.planAddress || '-' }}</el-descriptions-item>
         <el-descriptions-item :label="$t('biz.order.source')">{{ sourceLabel(trace?.order?.source as number) }}</el-descriptions-item>
-        <el-descriptions-item :label="$t('biz.order.totalWeight')">
-          <span v-if="orderTotalWeight != null">{{ orderTotalWeight }} kg</span>
+        <el-descriptions-item :label="$t('biz.order.grossWeight')">
+          <span v-if="orderGrossWeight != null">{{ orderGrossWeight }} kg</span>
+          <span v-else>-</span>
+        </el-descriptions-item>
+        <el-descriptions-item :label="$t('biz.order.vehiclePlateTare')">
+          <span v-if="orderPlate">
+            {{ orderPlate }}（{{ orderTareWeight != null ? orderTareWeight + ' kg' : '-' }}）
+          </span>
+          <span v-else>-</span>
+        </el-descriptions-item>
+        <el-descriptions-item :label="$t('biz.order.netWeight')">
+          <span v-if="orderNetWeight != null">{{ orderNetWeight }} kg</span>
           <span v-else>-</span>
         </el-descriptions-item>
         <el-descriptions-item :label="$t('common.createdAt')">
@@ -90,14 +100,14 @@ const POLL_INTERVAL_MS = 30000
  */
 const SETTLED_PROBE_MS = 120000
 
-const loading = ref(false)      // 首次加载与手动整页刷新，会遮罩
-const refreshing = ref(false)   // 手动点刷新，只让按钮转圈
+const loading = ref(false) // 首次加载与手动整页刷新，会遮罩
+const refreshing = ref(false) // 手动点刷新，只让按钮转圈
 const trace = ref<BizTraceResp | null>(null)
 const lastUpdated = ref('')
 const newCount = ref(0)
 const hasUpdate = ref(false)
-const polling = ref(false)      // 未结算：自动刷新内容
-const probing = ref(false)      // 已结算：只探测不刷新
+const polling = ref(false) // 未结算：自动刷新内容
+const probing = ref(false) // 已结算：只探测不刷新
 
 const trackMapRef = ref<InstanceType<typeof OrderTrackMap> | null>(null)
 
@@ -107,12 +117,31 @@ let inflight = false
 
 const events = computed<BizTraceEvent[]>(() => trace.value?.timeline || [])
 
-// 录单总重量（kg）：空为未填写，按未设置展示，不补 0。
-const orderTotalWeight = computed<number | null>(() => {
-  const raw = trace.value?.order?.totalWeight
-  if (raw === null || raw === undefined) return null
+// 重量口径：总毛重 → 车牌号（自重量） → 货物净重。
+const toNullableNumber = (raw: unknown): number | null => {
+  if (raw === null || raw === undefined || raw === '') return null
   const num = Number(raw)
   return Number.isFinite(num) ? num : null
+}
+const orderGrossWeight = computed<number | null>(() => {
+  const order = trace.value?.order
+  const settle = trace.value?.settle
+  return toNullableNumber(order?.grossWeight ?? settle?.grossWeight)
+})
+const orderTareWeight = computed<number | null>(() => {
+  const order = trace.value?.order
+  const settle = trace.value?.settle
+  return toNullableNumber(order?.tareWeightSnapshot ?? settle?.tareWeight)
+})
+const orderPlate = computed<string>(() => {
+  const order = trace.value?.order
+  const settle = trace.value?.settle
+  return (order?.plateNoSnapshot || settle?.plateNo || '') as string
+})
+const orderNetWeight = computed<number | null>(() => {
+  const order = trace.value?.order
+  const settle = trace.value?.settle
+  return toNullableNumber(order?.netWeight ?? settle?.netWeight ?? order?.totalWeight)
 })
 
 const statusLabel = (status?: number) => status === 30

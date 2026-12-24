@@ -4,6 +4,7 @@ import (
 	"encoding/json"
 	"fmt"
 	"strings"
+	"time"
 
 	"errors"
 	"sort"
@@ -132,6 +133,8 @@ func (e *AdminService) ListOrders(req *dto.AdminOrderPageReq, op dto.OperatorInf
 	var count int64
 	q := e.Orm.Model(&models.BizOrder{}).
 		Select("biz_order.id, biz_order.order_no, biz_order.staff_id, biz_order.status, biz_order.source, " +
+			"biz_order.vehicle_id, biz_order.plate_no_snapshot, biz_order.tare_weight_snapshot, " +
+			"biz_order.gross_weight, biz_order.net_weight, " +
 			"biz_order.plan_address, biz_order.appoint_time, biz_order.created_at, biz_order.create_by, biz_order.images, biz_order.total_weight, " +
 			"(SELECT COUNT(*) FROM biz_order_load_record l WHERE l.order_id = biz_order.id AND l.deleted_at = 0) AS point_count, " +
 			"(SELECT " + personNameExpr("su") + " FROM sys_user su WHERE su.user_id = biz_order.staff_id AND su.deleted_at = 0 LIMIT 1) AS staff_name, " +
@@ -284,6 +287,11 @@ func (e *AdminService) CreateOrder(req *dto.CreateOrderReq, createBy int) (*mode
 	if req.Settle != nil && createStatus == models.OrderStatusCancelled {
 		return nil, bizErr("STATUS_INVALID", "已取消的回收单不能做回场结算")
 	}
+	// 强制选车：后台录单必须选一辆启用中的车辆，车牌/自重以库中车辆为准。
+	vehicle, err := resolveEnabledVehicle(e.Orm, req.VehicleId)
+	if err != nil {
+		return nil, err
+	}
 	// 现场与回场先在事务外校验补全（站点存在性、图片目录、重量范围），
 	// 校验通过再进事务，事务里只做写入。
 	sites, err := e.normalizeSites(req.Sites)
@@ -299,7 +307,7 @@ func (e *AdminService) CreateOrder(req *dto.CreateOrderReq, createBy int) (*mode
 		o, err := NewOrderService(tx).CreateByAdmin(
 			req.StaffId, req.Source, req.PlanAddress, req.PlanLng, req.PlanLat,
 			req.AppointTime, req.GoodsDesc, req.Remark, req.Images, req.TotalWeight,
-			createStatus, int64(createBy),
+			vehicle, createStatus, int64(createBy),
 		)
 		if err != nil {
 			return err
@@ -551,6 +559,7 @@ func orderSnapshot(o *models.BizOrder) string {
 		"planAddress": o.PlanAddress, "planLng": o.PlanLng, "planLat": o.PlanLat,
 		"appointTime": o.AppointTime, "goodsDesc": o.GoodsDesc, "remark": o.Remark,
 		"images": o.Images, "totalWeight": o.TotalWeight,
+		"vehicleId": o.VehicleId, "plateNoSnapshot": o.PlateNoSnapshot, "tareWeightSnapshot": o.TareWeightSnapshot,
 	})
 	return string(b)
 }
@@ -591,10 +600,20 @@ func (e *AdminService) UpdateOrder(id int64, req *dto.UpdateOrderReq, op dto.Ope
 	if err := validateOrderFields(e.Orm, req.StaffId, req.Source, req.Status, req.Images, req.TotalWeight); err != nil {
 		return err
 	}
+	// 强制选车：编辑同样必须选定启用中的车辆，并把车牌/自重快照同步到订单。
+	vehicle, err := resolveEnabledVehicle(e.Orm, req.VehicleId)
+	if err != nil {
+		return err
+	}
+	if old.VehicleId != nil && *old.VehicleId != int64(vehicle.Id) && old.Status == models.OrderStatusSettled {
+		return bizErr(CodeVehicleRule, "已结算的回收单不能更换车辆")
+	}
 	before := orderSnapshot(&old)
 	updates := map[string]interface{}{
 		"staff_id": req.StaffId, "source": req.Source, "status": req.Status,
-		"plan_address": req.PlanAddress, "plan_lng": req.PlanLng, "plan_lat": req.PlanLat,
+		"vehicle_id": vehicle.Id, "plate_no_snapshot": vehicle.PlateNo,
+		"tare_weight_snapshot": vehicle.TareWeight.InexactFloat64(),
+		"plan_address":         req.PlanAddress, "plan_lng": req.PlanLng, "plan_lat": req.PlanLat,
 		"goods_desc": req.GoodsDesc, "remark": req.Remark, "update_by": op.UserId,
 	}
 	// 现场图片改造后统一存 load_record，主表 images 只剩老单兼容语义：
@@ -696,8 +715,8 @@ func (e *AdminService) SettleOrder(id int64, req *dto.OrderSettleReq, op dto.Ope
 		e.Log.Errorf("settle order %d error: %s", id, err)
 		return err
 	}
-	param := fmt.Sprintf("{\"orderNo\":%q,\"stationId\":%d,\"stationName\":%q,\"totalWeight\":%.2f}",
-		order.OrderNo, req.StationId, stationName, *req.TotalWeight)
+	param := fmt.Sprintf("{\"orderNo\":%q,\"stationId\":%d,\"stationName\":%q,\"grossWeight\":%.3f}",
+		order.OrderNo, req.StationId, stationName, *req.GrossWeight)
 	e.writeOrderOperaLog(op, "回收单回场结算", "AdminService.SettleOrder", "PUT", param)
 	return nil
 }
@@ -760,17 +779,17 @@ func (e *AdminService) normalizeSites(sites []dto.OrderSiteReq) ([]resolvedSite,
 	return out, nil
 }
 
-// normalizeSettle 校验回场结算：必须是分拣站（biz_community.type=2），总重 > 0。
-// 返回分拣站名称，供落库与时间线展示。
+// normalizeSettle 校验回场结算：必须是分拣站（biz_community.type=2），总毛重 > 0。
+// 净重 = 毛重 - 车辆自重，在 upsertOrderSettle 事务内按车辆回查后计算。
 func (e *AdminService) normalizeSettle(req *dto.OrderSettleReq) (string, error) {
 	if req == nil {
 		return "", nil
 	}
-	if req.TotalWeight == nil || *req.TotalWeight <= 0 {
-		return "", bizErr("WEIGHT_INVALID", "回场总重量必须大于 0")
+	if req.GrossWeight == nil || *req.GrossWeight <= 0 {
+		return "", bizErr("WEIGHT_INVALID", "回场总毛重必须大于 0")
 	}
-	if *req.TotalWeight > 999999 {
-		return "", bizErr("WEIGHT_INVALID", "总重量无效（0-999999 kg）")
+	if *req.GrossWeight > 999999 {
+		return "", bizErr("WEIGHT_INVALID", "总毛重无效（0-999999 kg）")
 	}
 	if err := validateSiteImages(req.Images); err != nil {
 		return "", err
@@ -832,20 +851,48 @@ func replaceAdminSites(tx *gorm.DB, orderId int64, sites []resolvedSite, uid int
 }
 
 // upsertOrderSettle 写入/更新回场结算，并同步主表总重量与状态。
+//
+// 重量口径：gross_weight 为录入的总毛重；tare_weight 按订单车辆实时回查（车辆必须
+// 有效且启用，不采信客户端）；net_weight = gross - tare 且必须 > 0。
+// 结算记录与主表的 total_weight 都写净重（看板/统计按 s.total_weight 汇总）。
 // 同一单只保留一条活结算记录（uk_order_settle 是 order_id + deleted_at），
 // 因此走更新而不是软删重建，避免唯一键冲突。
 func upsertOrderSettle(tx *gorm.DB, orderId int64, req *dto.OrderSettleReq, stationName string, uid int) error {
-	weight := decimal.NewFromFloat(*req.TotalWeight)
+	var order models.BizOrder
+	if err := tx.Where("id = ? AND deleted_at = 0", orderId).First(&order).Error; err != nil {
+		return err
+	}
+	vehicle, err := resolveEnabledVehicle(tx, order.VehicleId)
+	if err != nil {
+		return err
+	}
+	gross := decimal.NewFromFloat(*req.GrossWeight).Round(3)
+	tare := vehicle.TareWeight
+	net := gross.Sub(tare)
+	if net.LessThanOrEqual(decimal.Zero) {
+		return bizErr("WEIGHT_INVALID", "总毛重必须大于车辆自重")
+	}
+	vid := int64(vehicle.Id)
+	plate := vehicle.PlateNo
+	tareNull := decimal.NewNullDecimal(tare)
+	grossNull := decimal.NewNullDecimal(gross)
+	netNull := decimal.NewNullDecimal(net)
+	grossFloat := gross.InexactFloat64()
+	netFloat := net.InexactFloat64()
+	tareFloat := tare.InexactFloat64()
+
 	stationId := req.StationId
 	var settle models.BizOrderSettleRecord
-	err := tx.Where("order_id = ? AND deleted_at = 0", orderId).First(&settle).Error
+	err = tx.Where("order_id = ? AND deleted_at = 0", orderId).First(&settle).Error
 	switch {
 	case errors.Is(err, gorm.ErrRecordNotFound):
 		rec := models.BizOrderSettleRecord{
 			OrderId: orderId, Photos: models.StringList(req.Images),
 			StationId: &stationId, StationName: &stationName,
-			Address: req.Address, TotalWeight: weight,
+			Address: req.Address, TotalWeight: net,
 			ServerTime: now(), DataSource: models.DataSourceAdmin, Remark: req.Remark,
+			VehicleId: &vid, PlateNo: &plate,
+			TareWeight: tareNull, GrossWeight: grossNull, NetWeight: netNull,
 		}
 		rec.SetCreateBy(uid)
 		if err := tx.Create(&rec).Error; err != nil {
@@ -859,7 +906,12 @@ func upsertOrderSettle(tx *gorm.DB, orderId int64, req *dto.OrderSettleReq, stat
 			"station_id":   stationId,
 			"station_name": stationName,
 			"address":      req.Address,
-			"total_weight": weight,
+			"total_weight": net,
+			"vehicle_id":   vid,
+			"plate_no":     plate,
+			"tare_weight":  tareNull,
+			"gross_weight": grossNull,
+			"net_weight":   netNull,
 			"remark":       req.Remark,
 			"update_by":    uid,
 		}
@@ -868,12 +920,17 @@ func upsertOrderSettle(tx *gorm.DB, orderId int64, req *dto.OrderSettleReq, stat
 			return err
 		}
 	}
-	// 主表同步：回收单列表与回溯读的都是 biz_order.total_weight，必须同一口径。
+	// 主表同步：total_weight 存净重，并保留毛重/净重与车辆快照。
 	return tx.Model(&models.BizOrder{}).Where("id = ?", orderId).
 		Updates(map[string]interface{}{
-			"total_weight": weight,
-			"status":       models.OrderStatusSettled,
-			"update_by":    uid,
+			"total_weight":         net,
+			"gross_weight":         grossFloat,
+			"net_weight":           netFloat,
+			"vehicle_id":           vid,
+			"plate_no_snapshot":    plate,
+			"tare_weight_snapshot": tareFloat,
+			"status":               models.OrderStatusSettled,
+			"update_by":            uid,
 		}).Error
 }
 
@@ -929,4 +986,114 @@ func (e *AdminService) HardDeleteOrders(ids []int64, op dto.OperatorInfo) error 
 	b, _ := json.Marshal(orderNos)
 	e.writeOrderOperaLog(op, "回收单删除", "AdminService.HardDeleteOrders", "DELETE", fmt.Sprintf("{\"orderNos\":%s}", string(b)))
 	return nil
+}
+
+// DashboardOverview 后台首页业务看板：4 指标卡 + 近 12 个月趋势 + 回收员净重排行。
+// 所有查询严格复用 applyOrderScope，保证与回收单列表的数据权限完全一致；
+// 新单净重取 s.net_weight，历史单回退到 s.total_weight（历史 total_weight 即毛重）。
+func (e *AdminService) DashboardOverview(op dto.OperatorInfo) (*dto.DashboardOverviewResp, error) {
+	resp := &dto.DashboardOverviewResp{
+		MonthlyTrend: make([]dto.DashboardTrendItem, 0, 12),
+		Ranking:      make([]dto.DashboardRankItem, 0),
+	}
+	base := func() *gorm.DB {
+		return applyOrderScope(e.Orm.Model(&models.BizOrder{}).Where("biz_order.deleted_at = 0"), op)
+	}
+	settleJoin := "JOIN biz_order_settle_record s ON s.order_id = biz_order.id AND s.deleted_at = 0"
+
+	// ① 回收单总数 / 今日新增 / 近 7 日新增
+	var counts struct {
+		OrderTotal  int64 `gorm:"column:order_total"`
+		TodayOrders int64 `gorm:"column:today_orders"`
+		WeekOrders  int64 `gorm:"column:week_orders"`
+	}
+	if err := base().Select(
+		"COUNT(*) AS order_total, " +
+			"COALESCE(SUM(CASE WHEN DATE(biz_order.created_at) = CURDATE() THEN 1 ELSE 0 END), 0) AS today_orders, " +
+			"COALESCE(SUM(CASE WHEN biz_order.created_at >= DATE_SUB(CURDATE(), INTERVAL 6 DAY) THEN 1 ELSE 0 END), 0) AS week_orders",
+	).Scan(&counts).Error; err != nil {
+		e.Log.Errorf("dashboard order counts error: %s", err)
+		return nil, err
+	}
+	resp.OrderTotal = counts.OrderTotal
+	resp.TodayOrders = counts.TodayOrders
+	resp.WeekOrders = counts.WeekOrders
+
+	// ② 净重 / 今日净重 / 总毛重 / 已结算车次
+	var weights struct {
+		NetTotal   decimal.Decimal `gorm:"column:net_total"`
+		TodayNet   decimal.Decimal `gorm:"column:today_net"`
+		GrossTotal decimal.Decimal `gorm:"column:gross_total"`
+		Settled    int64           `gorm:"column:settled"`
+	}
+	if err := base().Joins(settleJoin).Select(
+		"COALESCE(SUM(COALESCE(s.net_weight, s.total_weight)), 0) AS net_total, " +
+			"COALESCE(SUM(CASE WHEN DATE(biz_order.created_at) = CURDATE() THEN COALESCE(s.net_weight, s.total_weight) ELSE 0 END), 0) AS today_net, " +
+			"COALESCE(SUM(COALESCE(s.gross_weight, s.total_weight)), 0) AS gross_total, " +
+			"COUNT(s.id) AS settled",
+	).Scan(&weights).Error; err != nil {
+		e.Log.Errorf("dashboard weight summary error: %s", err)
+		return nil, err
+	}
+	resp.NetWeightTotal = weights.NetTotal
+	resp.TodayNetWeight = weights.TodayNet
+	resp.GrossWeightTotal = weights.GrossTotal
+	resp.SettledTrips = weights.Settled
+	if weights.Settled > 0 {
+		resp.AvgNetWeight = weights.NetTotal.Div(decimal.NewFromInt(weights.Settled)).Round(2)
+	}
+
+	// ③ 在办单数（待装车 + 回收中）
+	if err := base().Where("biz_order.status IN ?", []int{models.OrderStatusPending, models.OrderStatusActive}).Count(&resp.ActiveOrders).Error; err != nil {
+		e.Log.Errorf("dashboard active orders error: %s", err)
+		return nil, err
+	}
+
+	// ④ 待审核回收员数（微信自助注册、尚未审核）
+	if err := e.Orm.Table("sys_user").
+		Where("deleted_at = 0 AND audit_status = ?", AuditPending).
+		Count(&resp.PendingAuditStaff).Error; err != nil {
+		e.Log.Errorf("dashboard pending audit staff error: %s", err)
+		return nil, err
+	}
+
+	// ⑤ 近 12 个自然月的已结算净重趋势，缺失月份补 0
+	now := time.Now()
+	monthIndex := make(map[string]int, 12)
+	for i := 11; i >= 0; i-- {
+		ym := now.AddDate(0, -i, 0).Format("2006-01")
+		monthIndex[ym] = len(resp.MonthlyTrend)
+		resp.MonthlyTrend = append(resp.MonthlyTrend, dto.DashboardTrendItem{Month: ym, NetWeight: decimal.Zero})
+	}
+	var trendRows []dto.DashboardTrendItem
+	if err := base().Joins(settleJoin).
+		Where("biz_order.status = ?", models.OrderStatusSettled).
+		Select("DATE_FORMAT(biz_order.created_at, '%Y-%m') AS month, " +
+			"COALESCE(SUM(COALESCE(s.net_weight, s.total_weight)), 0) AS net_weight, COUNT(s.id) AS trips").
+		Group("DATE_FORMAT(biz_order.created_at, '%Y-%m')").
+		Scan(&trendRows).Error; err != nil {
+		e.Log.Errorf("dashboard monthly trend error: %s", err)
+		return nil, err
+	}
+	for _, row := range trendRows {
+		if idx, ok := monthIndex[row.Month]; ok {
+			resp.MonthlyTrend[idx] = row
+		}
+	}
+
+	// ⑥ 回收员净重排行 Top 7（按 staff_id 汇总，姓名取系统昵称/用户名）
+	var rankRows []dto.DashboardRankItem
+	if err := base().Joins(settleJoin).
+		Joins("LEFT JOIN sys_user u ON u.user_id = biz_order.staff_id AND u.deleted_at = 0").
+		Where("biz_order.status = ?", models.OrderStatusSettled).
+		Select("COALESCE(NULLIF(u.nick_name, ''), NULLIF(u.wx_nick_name, ''), NULLIF(u.username, ''), CONCAT('回收员 #', biz_order.staff_id)) AS name, " +
+			"COALESCE(SUM(COALESCE(s.net_weight, s.total_weight)), 0) AS net_weight, COUNT(s.id) AS trips").
+		Group("biz_order.staff_id, u.nick_name, u.wx_nick_name, u.username").
+		Order("net_weight DESC, trips DESC").Limit(7).
+		Scan(&rankRows).Error; err != nil {
+		e.Log.Errorf("dashboard staff ranking error: %s", err)
+		return nil, err
+	}
+	resp.Ranking = rankRows
+	return resp, nil
 }
