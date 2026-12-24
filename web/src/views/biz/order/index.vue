@@ -12,7 +12,7 @@
     >
       <template #default>{{ $t('biz.order.noStationHint') }}</template>
     </el-alert>
-    <ProTable ref="tableRef" :table="table" selection row-key="id" :search-expanded="true" :actions-width="260">
+    <ProTable ref="tableRef" :table="table" selection row-key="id" :search-expanded="true" :actions-width="90">
       <template #search>
         <!-- 地址五级占第一排（六列栅格：五个下拉 + 按钮列），回收单号与时间落第二排。 -->
         <el-form-item :label="$t('biz.order.province')">
@@ -158,20 +158,25 @@
       </el-table-column>
 
       <template #actions="{ row }">
-        <el-button v-permisaction="['admin:bizOrder:query']" link type="primary" @click="openTrace(row)">
-          {{ $t('biz.order.viewDetail') }}
-        </el-button>
-        <el-button v-permisaction="['admin:bizOrder:edit']" link type="primary" @click="formRef?.openEdit(row)">
-          {{ $t('common.edit') }}
-        </el-button>
-        <el-button v-permisaction="['admin:bizOrder:edit']" link type="primary" @click="settleRef?.open(row)">
-          {{ $t('biz.order.settleAction') }}
-        </el-button>
+        <!-- 操作列右固定，收成单枚「更多」图标下拉，避免宽列挤占数据列宽度 -->
         <el-dropdown trigger="click" @command="(cmd: string) => onRowCommand(cmd, row)">
-          <el-button link type="primary">{{ $t('common.actions') }}</el-button>
+          <el-button link type="primary" class="row-icon-action" :title="$t('biz.category.moreActions')">
+            <el-icon><MoreFilled /></el-icon>
+          </el-button>
           <template #dropdown>
             <el-dropdown-menu>
-              <el-dropdown-item v-permission="['admin']" command="delete" divided>{{ $t('common.delete') }}</el-dropdown-item>
+              <el-dropdown-item v-permisaction="['admin:bizOrder:query']" command="trace">
+                {{ $t('biz.order.viewDetail') }}
+              </el-dropdown-item>
+              <el-dropdown-item v-permisaction="['admin:bizOrder:edit']" command="edit">
+                {{ $t('common.edit') }}
+              </el-dropdown-item>
+              <el-dropdown-item v-permisaction="['admin:bizOrder:edit']" command="settle">
+                {{ $t('biz.order.settleAction') }}
+              </el-dropdown-item>
+              <el-dropdown-item v-permission="['admin']" command="delete" divided>
+                {{ $t('common.delete') }}
+              </el-dropdown-item>
             </el-dropdown-menu>
           </template>
         </el-dropdown>
@@ -309,7 +314,15 @@ const onFormSuccess = () => {
 }
 
 const onRowCommand = (cmd: string, row: BizOrderItem) => {
-  if (cmd === 'delete') void remove(row.id)
+  if (cmd === 'trace') {
+    openTrace(row)
+  } else if (cmd === 'edit') {
+    formRef.value?.openEdit(row)
+  } else if (cmd === 'settle') {
+    settleRef.value?.open(row)
+  } else if (cmd === 'delete') {
+    void remove(row.id)
+  }
 }
 
 // —— 省市区镇四级联动 + 站点下拉（数据源：biz-region/options 与 biz-community 列表） ——
@@ -422,5 +435,10 @@ const openTrace = (row: BizOrderItem) => {
 }
 .status-tag {
   cursor: pointer;
+}
+
+/* 操作列只剩一枚图标按钮，居中显示 */
+:deep(.pro-table__actions .cell) {
+  text-align: center;
 }
 </style>

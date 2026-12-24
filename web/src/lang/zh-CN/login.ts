@@ -39,7 +39,7 @@ export default {
   },
 
   username: '账号',
-  usernamePlaceholder: '请输入账号',
+  usernamePlaceholder: '请输入账号 / 员工编号',
   password: '密码',
   passwordPlaceholder: '请输入密码',
   captcha: '验证码',

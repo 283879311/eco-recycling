@@ -25,9 +25,10 @@ export default {
   },
 
   // The field is 账号 in Chinese but binds to `username`, and Username is what
-  // a browser password manager expects to see next to it.
+  // a browser password manager expects to see next to it. It also accepts
+  // staff numbers (YG001) without changing the field name.
   username: 'Username',
-  usernamePlaceholder: 'Enter username',
+  usernamePlaceholder: 'Username / staff no.',
   password: 'Password',
   passwordPlaceholder: 'Enter password',
   captcha: 'Captcha',
