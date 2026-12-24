@@ -7,8 +7,7 @@
         <text class="hero-meta">{{roleText}}{{me && me.staffNo ? ' · ' + me.staffNo : ''}}</text>
       </view>
       <view class="hero-actions">
-        <text class="hero-link" wx:if="{{isManager}}" bindtap="goManager">管理台</text>
-        <text class="hero-link" bindtap="doLogout">退出</text>
+        <button class="hero-btn hero-btn-primary" wx:if="{{isManager}}" bindtap="goManager">管理台</button>
       </view>
     </view>
     <text class="hero-title">今日回收</text>
@@ -45,18 +44,26 @@
     <text class="hint" wx:else>还没有收运现场，点下方按钮开始第一次记录。</text>
 
     <view class="btn-row">
-      <button class="primary-btn flex1" bindtap="goLoad">{{active.pointCount ? '继续添加收运现场' : '开始收运记录'}}</button>
-      <button class="ghost-btn flex1" bindtap="goSettle">回场结算</button>
+      <button class="act-btn act-primary flex1" hover-class="act-press" bindtap="goLoad">
+        <image class="act-icon" src="/assets/icons/camera-white.png" />
+        <text>{{active.pointCount ? '继续添加收运现场' : '开始收运记录'}}</text>
+      </button>
+      <button class="act-btn act-amber flex1" hover-class="act-press" bindtap="goSettle">
+        <image class="act-icon" src="/assets/icons/truck-white.png" />
+        <text>回场结算</text>
+      </button>
     </view>
     <text class="hint">回场结算后回收单完成；未做结算的回收单保持收运中，由后台补录结单。</text>
   </view>
 
   <view class="card empty-card" wx:else>
     <text class="card-title">暂无进行中趟次</text>
-    <text class="hint">可选取派给您的回收单开始，或直接拍照记录（自动生成回收员自建单）</text>
+    <text class="hint">可选取待装车回收单开始，或直接拍照记录（自动生成回收员自建单）</text>
     <view class="btn-row">
-      <button class="primary-btn flex1" bindtap="goLoad">拍照记录</button>
-      <button class="ghost-btn flex1" bindtap="goHistory">查看历史</button>
+      <button class="act-btn act-primary act-btn-lg act-btn-full" hover-class="act-press" bindtap="goLoad">
+        <image class="act-icon" src="/assets/icons/camera-white.png" />
+        <text>拍照记录</text>
+      </button>
     </view>
   </view>
 
@@ -70,9 +77,19 @@
     </view>
   </view>
 
+  <!-- 底部快捷入口：图标在上、文字在下，历史 / 个人中心 / 退出统一在此，顶部不再重复放退出 -->
   <view class="footer-row">
-    <button class="text-btn" bindtap="goHistory">记录历史</button>
-    <button class="text-btn" bindtap="goProfile">个人中心</button>
-    <button class="text-btn" bindtap="doLogout">退出登录</button>
+    <view class="nav-item" bindtap="goHistory">
+      <view class="nav-icon-box"><image class="nav-icon" src="/assets/icons/history-teal.png" /></view>
+      <text class="nav-label">记录历史</text>
+    </view>
+    <view class="nav-item" bindtap="goProfile">
+      <view class="nav-icon-box"><image class="nav-icon" src="/assets/icons/user-teal.png" /></view>
+      <text class="nav-label">个人中心</text>
+    </view>
+    <view class="nav-item nav-item-quiet" bindtap="doLogout">
+      <view class="nav-icon-box"><image class="nav-icon" src="/assets/icons/logout-gray.png" /></view>
+      <text class="nav-label">退出登录</text>
+    </view>
   </view>
 </view>

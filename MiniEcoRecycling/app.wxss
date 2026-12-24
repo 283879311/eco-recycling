@@ -67,6 +67,43 @@ button::after { border: none; }
 }
 .footer-row { display: flex; justify-content: space-between; padding: 12rpx 8rpx 40rpx; }
 
+/* ---- 语义化操作按钮：主次分层 + 轻量图标 + 统一圆角与按压反馈 ----
+   act-primary 主提交 / act-amber 回场收尾 / act-soft 次级 / act-neutral 低频与危险。
+   图标用 assets/icons/ 下的本地 PNG，避免 emoji 在 iOS/Android 上显示不一致。 */
+.act-btn {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 12rpx;
+  margin: 0;
+  padding: 0 28rpx;
+  min-height: 88rpx;
+  line-height: 1.2;
+  font-size: 30rpx;
+  font-weight: 500;
+  border-radius: 20rpx;
+  box-sizing: border-box;
+}
+.act-btn::after { border: none; }
+.act-icon { width: 36rpx; height: 36rpx; flex-shrink: 0; }
+.act-btn-sm { min-height: 68rpx; font-size: 26rpx; padding: 0 20rpx; border-radius: 16rpx; gap: 8rpx; }
+.act-btn-sm .act-icon { width: 30rpx; height: 30rpx; }
+.act-btn-lg { min-height: 96rpx; font-size: 32rpx; font-weight: 600; }
+.act-btn-full { width: 100%; }
+.act-primary {
+  background: linear-gradient(135deg, #0d9488 0%, #0f766e 100%);
+  color: #fff;
+  box-shadow: 0 8rpx 20rpx rgba(15, 118, 110, 0.22);
+}
+.act-amber {
+  background: linear-gradient(135deg, #e8891a 0%, #d46b08 100%);
+  color: #fff;
+  box-shadow: 0 8rpx 20rpx rgba(212, 107, 8, 0.18);
+}
+.act-soft { background: #e6f4f1; color: #0f766e; }
+.act-neutral { background: #f2f3f5; color: #5a616b; }
+.act-press { opacity: 0.82; }
+
 .kv { display: flex; align-items: center; padding: 10rpx 0; font-size: 26rpx; border-bottom: 2rpx solid #f2f3f5; }
 .kv:last-child { border-bottom: none; }
 .kv .k { color: #8a9099; width: 190rpx; flex-shrink: 0; }
@@ -109,20 +146,38 @@ button::after { border: none; }
   border: 2rpx dashed #c9cdd4; color: #8a9099; font-size: 52rpx; background: #fafafa;
 }
 
+/* 货物分类选择行：92rpx + 下拉箭头 + 未选/已选两态，长分类名省略但不挤扁箭头 */
 .goods-row { display: flex; align-items: center; gap: 12rpx; margin-bottom: 16rpx; }
 .goods-row .field { margin-bottom: 0; flex: 1; }
-.goods-row .picker {
-  min-width: 220rpx; min-height: 76rpx; line-height: 76rpx;
-  padding: 0 16rpx; background: #f6f8f7; border-radius: 12rpx; font-size: 26rpx;
-}
-/* 货物名称已改为纯下拉：picker 占满整行，长分类名（父 / 子）不换行、超长省略 */
 .goods-row .goods-picker { flex: 1; min-width: 0; }
-.goods-row .picker.full {
+.goods-row .picker {
   width: 100%; box-sizing: border-box;
+  min-height: 92rpx;
+  display: flex; align-items: center; justify-content: space-between; gap: 12rpx;
+  padding: 0 20rpx;
+  background: #f6f8f7;
+  border: 2rpx dashed #c9cdd4;
+  border-radius: 16rpx;
+  font-size: 30rpx;
+}
+.goods-row .picker-text {
+  flex: 1; min-width: 0;
   overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
 }
+.goods-row .picker-arrow { width: 28rpx; height: 28rpx; flex-shrink: 0; }
 .goods-row .picker-empty { color: #8a9099; }
-.goods-row .del { color: #f53f3f; padding: 0 8rpx; font-size: 26rpx; }
+.goods-row .picker-selected {
+  background: #e6f4f1;
+  border: 2rpx solid #0f766e;
+  color: #1f2329;
+  font-weight: 600;
+}
+.goods-row .del-btn {
+  width: 68rpx; height: 68rpx; flex-shrink: 0; margin: 0; padding: 0;
+  display: flex; align-items: center; justify-content: center;
+  background: #fff2f0; border-radius: 16rpx;
+}
+.goods-row .del-icon { width: 32rpx; height: 32rpx; }
 .danger-btn { background: #fff; color: #f53f3f; border: 2rpx solid #f53f3f; font-size: 26rpx; }
 
 .timeline-item { display: flex; gap: 20rpx; }

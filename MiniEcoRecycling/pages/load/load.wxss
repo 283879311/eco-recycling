@@ -65,3 +65,43 @@
   display: block;
   margin-bottom: 6rpx;
 }
+
+/* 按钮样式统一由 app.wxss 的 .act-btn 语义类提供 */
+
+/* ---- 半屏分类选择弹层 ---- */
+.cat-mask {
+  position: fixed; left: 0; top: 0; right: 0; bottom: 0;
+  background: rgba(0, 0, 0, 0.45);
+  z-index: 1000;
+  display: flex; align-items: flex-end;
+}
+.cat-sheet {
+  width: 100%;
+  max-height: 76vh;
+  background: #fff;
+  border-radius: 28rpx 28rpx 0 0;
+  display: flex; flex-direction: column;
+  padding: 24rpx 24rpx 40rpx;
+  box-sizing: border-box;
+}
+.cat-head { display: flex; align-items: center; justify-content: space-between; margin-bottom: 16rpx; }
+.cat-title { font-size: 34rpx; font-weight: 600; }
+.cat-close { font-size: 40rpx; color: #8a9099; padding: 0 12rpx; line-height: 1; }
+.cat-search { margin-bottom: 16rpx; }
+.cat-search-input {
+  width: 100%; box-sizing: border-box; min-height: 80rpx;
+  padding: 0 24rpx; background: #f6f8f7; border-radius: 16rpx; font-size: 28rpx;
+}
+.cat-list { flex: 1; min-height: 200rpx; }
+.cat-group { margin-bottom: 20rpx; }
+.cat-group-title { font-size: 26rpx; color: #8a9099; font-weight: 600; display: block; padding: 8rpx 4rpx; }
+.cat-option {
+  display: flex; align-items: center; justify-content: space-between;
+  min-height: 88rpx; padding: 0 24rpx; margin-bottom: 10rpx;
+  background: #f6f8f7; border: 2rpx solid transparent; border-radius: 16rpx;
+  font-size: 30rpx;
+}
+.cat-option-on { background: #e6f4f1; border-color: #0f766e; color: #0f766e; font-weight: 600; }
+.cat-option-text { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.cat-option-check { width: 32rpx; height: 32rpx; flex-shrink: 0; }
+.cat-empty { padding: 40rpx 0; text-align: center; }

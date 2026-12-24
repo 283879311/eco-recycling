@@ -18,6 +18,45 @@ const { messageOf, isReplay } = require('../../utils/errors.js');
 
 function emptyGoods() { return { goodsName: '', categoryIndex: -1, categoryId: null }; }
 
+/**
+ * 把扁平分类列表按 pid/lev 组装成「父级分组 + 可选项」：
+ * 父级自身也可选（与原来的下拉口径一致），子级显示「父 / 子」。
+ * 每项带 ci（categoryOptions 下标），点选时直接按 ci 回填，不再二次查找。
+ */
+function buildCategoryGroups(options) {
+  const byPid = {};
+  const parents = [];
+  options.forEach((o, ci) => {
+    const item = Object.assign({}, o, { ci });
+    if (Number(o.lev) > 1 && Number(o.pid) > 0) {
+      const key = String(Number(o.pid));
+      (byPid[key] = byPid[key] || []).push(item);
+    } else {
+      parents.push(item);
+    }
+  });
+  const toOption = (o) => ({
+    ci: o.ci,
+    value: o.value,
+    name: o.name,
+    label: o.label,
+    lev: Number(o.lev) || 1,
+    selected: false,
+  });
+  const groups = parents.map((p) => ({
+    id: String(p.value),
+    name: p.name,
+    items: [p].concat(byPid[String(p.value)] || []).map(toOption),
+  }));
+  // 父级不在启用列表里的孤立子项兜底一个分组，避免漏选
+  const known = {};
+  parents.forEach((p) => { known[String(p.value)] = true; });
+  const orphans = [];
+  Object.keys(byPid).forEach((pid) => { if (!known[pid]) orphans.push.apply(orphans, byPid[pid]); });
+  if (orphans.length) groups.push({ id: '__other__', name: '其他分类', items: orphans.map(toOption) });
+  return groups;
+}
+
 // 站点类型文案，与后台/官方文档口径一致：1流动回收站 2分拣站 3回收站
 const STATION_TYPE_TEXT = { 1: '流动回收站', 2: '分拣站', 3: '回收站' };
 
@@ -78,6 +117,11 @@ Page({
     goodsList: [emptyGoods()],
     categoryOptions: [],
     categoryLabels: [],
+    categoryGroups: [],
+    filteredGroups: [],
+    categoryPickerOpen: false,
+    categoryPickerRow: -1,
+    categoryKeyword: '',
     remark: '',
     submitting: false,
     submitFailed: false,
@@ -213,7 +257,7 @@ Page({
 
   /**
    * 货物分类：读后台「分类设置」维护的分类树，与运营看到的完全同一份数据。
-   * 下拉列出全部层级——一级显示自身名，二级显示「父 / 子」，回收人员能看出归属。
+   * 按 pid/lev 分组供半屏选择弹层使用；保留一级自身可选、二级显示「父 / 子」。
    */
   loadCategories() {
     staff.goodsCategories().then((list) => {
@@ -222,6 +266,8 @@ Page({
           label: c.path || c.dictLabel || '',
           name: c.name || c.dictLabel || '',
           value: Number(c.id || c.dictCode),
+          pid: Number(c.pid || 0),
+          lev: Number(c.lev || 1),
         }))
         .filter((o) => o.label && isFinite(o.value));
       if (!options.length) {
@@ -230,6 +276,7 @@ Page({
       this.setData({
         categoryOptions: options,
         categoryLabels: options.map((o) => o.label),
+        categoryGroups: buildCategoryGroups(options),
       });
     }, (err) => {
       wx.showToast({ icon: 'none', title: messageOf(err) });
@@ -536,19 +583,59 @@ Page({
     this.setData({ checkMode: 'field', checkModeText: '外勤记录 · 尚未定位' });
   },
 
+  /** 打开半屏分类弹层：记住当前编辑行，打开时清空上次搜索词 */
+  openCategoryPicker(e) {
+    const idx = Number(e.currentTarget.dataset.index);
+    this._categoryRow = idx;
+    this.setData({
+      categoryPickerRow: idx,
+      categoryPickerOpen: true,
+      categoryKeyword: '',
+    });
+    this.applyCategoryFilter('');
+  },
+
+  closeCategoryPicker() { this.setData({ categoryPickerOpen: false }); },
+
+  noop() {},
+
+  onCategorySearch(e) {
+    const kw = e.detail.value || '';
+    this.setData({ categoryKeyword: kw });
+    this.applyCategoryFilter(kw);
+  },
+
+  /** 按关键词过滤分组并对当前行已选分类打勾；选中态预计算，模板不做表达式比较 */
+  applyCategoryFilter(keyword) {
+    const kw = String(keyword || '').trim().toLowerCase();
+    const row = this.data.categoryPickerRow;
+    const cur = row >= 0 ? this.data.goodsList[row] : null;
+    const selectedId = cur && cur.categoryId != null ? Number(cur.categoryId) : null;
+    const groups = [];
+    (this.data.categoryGroups || []).forEach((g) => {
+      const items = (kw
+        ? g.items.filter((o) => o.label.toLowerCase().indexOf(kw) >= 0 || o.name.toLowerCase().indexOf(kw) >= 0)
+        : g.items
+      ).map((o) => Object.assign({}, o, { selected: selectedId != null && o.value === selectedId }));
+      if (items.length) groups.push(Object.assign({}, g, { items }));
+    });
+    this.setData({ filteredGroups: groups });
+  },
+
   /**
-   * 选分类即确定货物：没有手输环节，分类名就是货名，分类 id 一并带给后端。
+   * 选分类即确定货物：写入与原下拉完全相同的三个字段，后端提交口径不变。
    * goodsName 仍要写，因为后端把它落成货物名称、后台列表和回收单详情都按它展示。
    */
-  onCategoryChange(e) {
-    const idx = Number(e.currentTarget.dataset.index);
-    const ci = Number(e.detail.value);
+  onCategoryPick(e) {
+    const idx = Number(this.data.categoryPickerRow);
+    const ci = Number(e.currentTarget.dataset.ci);
     const opt = this.data.categoryOptions[ci];
-    if (!opt) return;
+    if (!opt || idx < 0) return;
     this.setData({
       ['goodsList[' + idx + '].categoryIndex']: ci,
       ['goodsList[' + idx + '].categoryId']: opt.value,
       ['goodsList[' + idx + '].goodsName']: opt.name,
+      categoryPickerOpen: false,
     });
   },
 

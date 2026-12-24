@@ -27,3 +27,5 @@
 .station-dist { font-size: 26rpx; color: #8a9099; margin-left: 16rpx; flex-shrink: 0; }
 .station-on .station-name { color: #0f766e; font-weight: 600; }
 .station-on .station-dist { color: #0f766e; }
+
+/* 按钮样式统一由 app.wxss 的 .act-btn 语义类提供 */

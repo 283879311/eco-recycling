@@ -9,7 +9,10 @@
       <view class="kv"><text class="k">回收单号</text><text class="v">{{orderNo || '加载中…'}}</text></view>
       <view class="kv"><text class="k">已收现场</text><text class="v">{{siteCount}} 处</text></view>
       <block wx:if="{{siteCount}}">
-        <view class="text-btn" bindtap="toggleSites">{{sitesExpanded ? '收起已收现场' : '展开已收现场'}}</view>
+        <button class="act-btn act-soft act-btn-sm" hover-class="act-press" bindtap="toggleSites">
+          <image class="act-icon" src="/assets/icons/list-teal.png" />
+          <text>{{sitesExpanded ? '收起已收现场' : '展开已收现场'}}</text>
+        </button>
         <block wx:if="{{sitesExpanded}}">
           <view class="site-item" wx:for="{{sites}}" wx:key="key">
             <view class="row-between">
@@ -31,7 +34,10 @@
   <view class="card">
     <view class="row-between">
       <text class="section-title">使用车辆（必选）</text>
-      <text class="text-btn" wx:if="{{!vehicleLocked}}" bindtap="goAddVehicle">+ 新增车辆</text>
+      <button class="act-btn act-soft act-btn-sm" wx:if="{{!vehicleLocked}}" hover-class="act-press" bindtap="goAddVehicle">
+        <image class="act-icon" src="/assets/icons/plus-teal.png" />
+        <text>新增车辆</text>
+      </button>
     </view>
     <block wx:if="{{vehicleLocked}}">
       <view class="kv"><text class="k">本单车辆</text><text class="v">{{vehicleText}}</text></view>
@@ -72,8 +78,14 @@
       <text class="pick-entry-arrow">›</text>
     </view>
 
-    <button class="ghost-btn" style="margin-top:16rpx" loading="{{locating}}" bindtap="locate">重新定位</button>
-    <button class="ghost-btn" style="margin-top:16rpx" wx:if="{{locateFail}}" bindtap="openLocationSetting">去开启定位权限</button>
+    <button class="act-btn act-soft act-btn-full" style="margin-top:16rpx" hover-class="act-press" loading="{{locating}}" bindtap="locate">
+      <image class="act-icon" src="/assets/icons/location-teal.png" />
+      <text>重新定位</text>
+    </button>
+    <button class="act-btn act-neutral act-btn-full" style="margin-top:16rpx" wx:if="{{locateFail}}" hover-class="act-press" bindtap="openLocationSetting">
+      <image class="act-icon" src="/assets/icons/alert-gray.png" />
+      <text>去开启定位权限</text>
+    </button>
     <text class="hint">逆地址解析失败不影响记录，坐标会照常提交；定位失败也可以提交，只是位置留空。</text>
   </view>
 
@@ -113,14 +125,20 @@
   <view class="card">
     <text class="section-title">货物分类（必选，可添加多行）</text>
     <view class="goods-row" wx:for="{{goodsList}}" wx:key="index">
-      <view class="goods-picker">
-        <picker mode="selector" range="{{categoryLabels}}" data-index="{{index}}" bindchange="onCategoryChange">
-          <view class="picker full {{item.categoryIndex >= 0 ? '' : 'picker-empty'}}">{{item.categoryIndex >= 0 ? categoryLabels[item.categoryIndex] : '请选择货物分类'}}</view>
-        </picker>
+      <view class="goods-picker" data-index="{{index}}" bindtap="openCategoryPicker">
+        <view class="picker {{item.categoryIndex >= 0 ? 'picker-selected' : 'picker-empty'}}">
+          <text class="picker-text">{{item.categoryIndex >= 0 ? categoryLabels[item.categoryIndex] : '请选择货物分类'}}</text>
+          <image class="picker-arrow" src="{{item.categoryIndex >= 0 ? '/assets/icons/chevron-teal.png' : '/assets/icons/chevron-gray.png'}}" />
+        </view>
       </view>
-      <text class="del" data-index="{{index}}" bindtap="removeGoods">删除</text>
+      <button class="del-btn" data-index="{{index}}" bindtap="removeGoods" hover-class="act-press">
+        <image class="del-icon" src="/assets/icons/trash-red.png" />
+      </button>
     </view>
-    <button class="text-btn" bindtap="addGoods">+ 添加一行货物</button>
+    <button class="act-btn act-soft act-btn-full" hover-class="act-press" bindtap="addGoods">
+      <image class="act-icon" src="/assets/icons/plus-teal.png" />
+      <text>添加一行货物</text>
+    </button>
     <text class="hint" wx:if="{{categoryLabels.length}}">分类来自后台「分类设置」，没有需要的分类请联系管理员新增。</text>
   </view>
 
@@ -129,6 +147,50 @@
     <textarea class="field" placeholder="现场情况说明" value="{{remark}}" bindinput="onRemarkInput" auto-height />
   </view>
 
-  <button class="primary-btn" loading="{{submitting}}" bindtap="submit">提交本次收运现场</button>
-  <button class="ghost-btn" wx:if="{{submitFailed}}" style="margin-top:16rpx" bindtap="submit">重试提交（沿用幂等键）</button>
+  <button class="act-btn act-primary act-btn-full act-btn-lg" hover-class="act-press" loading="{{submitting}}" bindtap="submit">
+    <image class="act-icon" src="/assets/icons/camera-white.png" />
+    <text>提交本次收运现场</text>
+  </button>
+  <button class="act-btn act-neutral act-btn-full" wx:if="{{submitFailed}}" style="margin-top:16rpx" hover-class="act-press" bindtap="submit">
+    <image class="act-icon" src="/assets/icons/refresh-gray.png" />
+    <text>重试提交（沿用幂等键）</text>
+  </button>
+
+  <!-- 半屏分类选择：按父级分组 + 搜索，替代原生滚轮；选中后回填当前货物行 -->
+  <view class="cat-mask" wx:if="{{categoryPickerOpen}}" bindtap="closeCategoryPicker" catchmove>
+    <view class="cat-sheet" catchtap="noop">
+      <view class="cat-head">
+        <text class="cat-title">选择货物分类</text>
+        <text class="cat-close" bindtap="closeCategoryPicker">✕</text>
+      </view>
+      <view class="cat-search">
+        <input
+          class="cat-search-input"
+          placeholder="搜索分类名称"
+          value="{{categoryKeyword}}"
+          bindinput="onCategorySearch"
+          confirm-type="search"
+        />
+      </view>
+      <scroll-view class="cat-list" scroll-y>
+        <view class="cat-group" wx:for="{{filteredGroups}}" wx:key="id" wx:for-item="g">
+          <text class="cat-group-title">{{g.name}}</text>
+          <view
+            class="cat-option {{opt.selected ? 'cat-option-on' : ''}}"
+            wx:for="{{g.items}}"
+            wx:for-item="opt"
+            wx:key="ci"
+            data-ci="{{opt.ci}}"
+            bindtap="onCategoryPick"
+          >
+            <text class="cat-option-text">{{opt.lev === 1 ? opt.name : opt.label}}</text>
+            <image class="cat-option-check" wx:if="{{opt.selected}}" src="/assets/icons/check-teal.png" />
+          </view>
+        </view>
+        <view class="cat-empty" wx:if="{{!filteredGroups.length}}">
+          <text class="hint">没有匹配的分类，可换个关键词或联系管理员新增</text>
+        </view>
+      </scroll-view>
+    </view>
+  </view>
 </view>

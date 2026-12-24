@@ -53,7 +53,10 @@
   <view class="card">
     <text class="section-title">回场定位</text>
     <view class="kv"><text class="k">位置</text><text class="v">{{locationText}}</text></view>
-    <button class="ghost-btn" style="margin-top:16rpx" loading="{{locating}}" bindtap="locate">重新定位</button>
+    <button class="act-btn act-soft act-btn-full" style="margin-top:16rpx" hover-class="act-press" loading="{{locating}}" bindtap="locate">
+      <image class="act-icon" src="/assets/icons/location-teal.png" />
+      <text>重新定位</text>
+    </button>
   </view>
 
   <view class="card">
@@ -61,6 +64,12 @@
     <textarea class="field" placeholder="回场情况说明" value="{{remark}}" bindinput="onRemarkInput" auto-height />
   </view>
 
-  <button class="primary-btn" loading="{{submitting}}" bindtap="submit">提交回场结算</button>
-  <button class="ghost-btn" wx:if="{{submitFailed}}" style="margin-top:16rpx" bindtap="submit">重试提交（沿用幂等键）</button>
+  <button class="act-btn act-amber act-btn-full act-btn-lg" hover-class="act-press" loading="{{submitting}}" bindtap="submit">
+    <image class="act-icon" src="/assets/icons/truck-white.png" />
+    <text>提交回场结算</text>
+  </button>
+  <button class="act-btn act-neutral act-btn-full" wx:if="{{submitFailed}}" style="margin-top:16rpx" hover-class="act-press" bindtap="submit">
+    <image class="act-icon" src="/assets/icons/refresh-gray.png" />
+    <text>重试提交（沿用幂等键）</text>
+  </button>
 </view>
