@@ -3,13 +3,13 @@
 .m-page {
   min-height: 100vh;
   background: #f4f7f6;
-  padding-bottom: 40rpx;
+  padding-bottom: 16rpx;
 }
 
 /* ---- 头区 ---- */
 .m-hero {
   background: linear-gradient(150deg, #04201e 0%, #0c5a52 62%, #0f766e 100%);
-  padding: 36rpx 32rpx 100rpx;
+  padding: 36rpx 32rpx 96rpx;
   color: #fff;
 }
 .m-top {
@@ -32,7 +32,7 @@
   display: flex;
   align-items: baseline;
   gap: 14rpx;
-  margin-top: 28rpx;
+  margin-top: 20rpx;
 }
 .m-scope-label {
   font-size: 22rpx;
@@ -47,7 +47,7 @@
 .range-row {
   display: flex;
   gap: 14rpx;
-  margin-top: 26rpx;
+  margin-top: 20rpx;
 }
 .range-chip {
   padding: 10rpx 26rpx;
@@ -66,7 +66,7 @@
 .stat-grid {
   display: flex;
   flex-wrap: wrap;
-  margin: -68rpx 24rpx 0;
+  margin: -56rpx 24rpx 0;
   background: #fff;
   border-radius: 22rpx;
   box-shadow: 0 10rpx 30rpx rgba(6, 48, 44, 0.1);
@@ -75,7 +75,7 @@
 .stat {
   width: 50%;
   box-sizing: border-box;
-  padding: 26rpx 28rpx;
+  padding: 24rpx 28rpx;
 }
 .stat:nth-child(odd) { border-right: 2rpx solid #f2f5f4; }
 .stat:nth-child(-n + 2) { border-bottom: 2rpx solid #f2f5f4; }
@@ -95,14 +95,19 @@
 
 /* ---- 卡片：统一左右边距（全局 .card 没有左右 margin） ---- */
 .m-page .card {
-  margin: 24rpx 24rpx 0;
+  margin: 28rpx 24rpx 0;
+  padding: 26rpx;
+}
+.m-page .card-title {
+  font-size: 28rpx;
+  margin: 4rpx 0 10rpx;
 }
 
 .chart {
   width: 100%;
-  height: 320rpx;
+  height: 250rpx;
   display: block;
-  margin-top: 12rpx;
+  margin-top: 8rpx;
 }
 .chart-empty {
   text-align: center;
@@ -110,7 +115,7 @@
 }
 
 /* ---- 品类占比 ---- */
-.cat { margin-top: 22rpx; }
+.cat { margin-top: 16rpx; }
 .cat-name {
   font-size: 26rpx;
   max-width: 55%;
@@ -124,7 +129,7 @@
   height: 12rpx;
   background: #eef2f1;
   border-radius: 999rpx;
-  margin-top: 12rpx;
+  margin-top: 8rpx;
   overflow: hidden;
 }
 .cat-bar {
@@ -169,7 +174,7 @@
 
 /* ---- 最近单 ---- */
 .recent {
-  padding: 20rpx 0;
+  padding: 18rpx 0;
   border-bottom: 2rpx solid #f2f5f4;
 }
 .recent:last-child { border-bottom: none; }
@@ -177,7 +182,7 @@
   font-size: 28rpx;
   font-weight: 600;
 }
-.recent-sub { margin-top: 10rpx; }
+.recent-sub { margin-top: 6rpx; }
 
 /* 最近单区块标题行：右边「查看全部 ›」，整行可点 */
 .head-link { margin-bottom: 8rpx; }
@@ -186,11 +191,11 @@
   font-size: 24rpx;
   color: #0f766e;
 }
-.empty-btn { margin-top: 24rpx; }
+.empty-btn { margin-top: 16rpx; }
 
 /* 底部切换/退出：实体按钮，扩大字号与点击区域 */
 .m-page .footer-row {
-  padding: 32rpx 24rpx 40rpx;
+  padding: 24rpx 24rpx 20rpx;
   gap: 20rpx;
 }
 .m-page .footer-row button {

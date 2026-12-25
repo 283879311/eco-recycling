@@ -16,11 +16,14 @@ const upload = require('../../utils/upload.js');
 const location = require('../../utils/location.js');
 const { messageOf, isReplay } = require('../../utils/errors.js');
 
+// 上次选中的车辆：跨趟次记住，下次进装车页自动预选，省去每次重选
+const LAST_VEHICLE_KEY = 'lastVehicleId';
+
 function emptyGoods() { return { goodsName: '', categoryIndex: -1, categoryId: null }; }
 
 /**
- * 把扁平分类列表按 pid/lev 组装成「父级分组 + 可选项」：
- * 父级自身也可选（与原来的下拉口径一致），子级显示「父 / 子」。
+ * 把扁平分类列表按 pid/lev 组装成「父级分组 + 子项选项」：
+ * 组标题即父级名，组内只列子项（无子项时父级自身作为唯一选项），选项文字显示纯子名。
  * 每项带 ci（categoryOptions 下标），点选时直接按 ci 回填，不再二次查找。
  */
 function buildCategoryGroups(options) {
@@ -43,11 +46,16 @@ function buildCategoryGroups(options) {
     lev: Number(o.lev) || 1,
     selected: false,
   });
-  const groups = parents.map((p) => ({
-    id: String(p.value),
-    name: p.name,
-    items: [p].concat(byPid[String(p.value)] || []).map(toOption),
-  }));
+  const groups = parents.map((p) => {
+    const children = byPid[String(p.value)] || [];
+    return {
+      id: String(p.value),
+      name: p.name,
+      // 组标题已是父级名，组内只列子项，避免出现「电器 → 电器」的重复；
+      // 没有子项的父级本身作为唯一可选值保留，避免漏选
+      items: (children.length ? children : [p]).map(toOption),
+    };
+  });
   // 父级不在启用列表里的孤立子项兜底一个分组，避免漏选
   const known = {};
   parents.forEach((p) => { known[String(p.value)] = true; });
@@ -164,9 +172,12 @@ Page({
         }))
         .filter((v) => v.id > 0);
       const labels = vehicles.map((v) => (v.plateNo || '') + ' · 自重 ' + v.tareWeight + ' kg');
-      const wantId = preserveId || this.data.selectedVehicleId;
+      // 优先级：刚新增的车辆 > 本页已选 > 上次记住的车辆（订单已锁车时不预选）
+      const cachedId = this.data.vehicleLocked ? 0 : wx.getStorageSync(LAST_VEHICLE_KEY);
+      const wantId = preserveId || this.data.selectedVehicleId || cachedId;
       const hit = wantId ? vehicles.findIndex((v) => v.id === Number(wantId)) : -1;
       if (hit >= 0) {
+        wx.setStorageSync(LAST_VEHICLE_KEY, vehicles[hit].id);
         this.setData({
           vehicles,
           vehicleLabels: labels,
@@ -175,6 +186,7 @@ Page({
           selectedVehicleText: labels[hit],
         });
       } else {
+        if (cachedId) wx.removeStorageSync(LAST_VEHICLE_KEY);
         this.setData({
           vehicles,
           vehicleLabels: labels,
@@ -192,6 +204,7 @@ Page({
     const idx = Number(e.detail.value);
     const v = this.data.vehicles[idx];
     if (!v) return;
+    wx.setStorageSync(LAST_VEHICLE_KEY, v.id);
     this.setData({
       vehicleIndex: idx,
       selectedVehicleId: v.id,

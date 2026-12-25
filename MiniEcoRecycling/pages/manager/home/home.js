@@ -100,13 +100,15 @@ Page({
       const cards = data.cards || {};
       const trend = data.trend || [];
       const scope = data.scope || null;
-      const categories = (data.categories || []).map((c) =>
+      // 首页竖列控制在一屏内：后端分别返回 20/5/8 条，这里各取前 2 条；
+      // 全部回收单仍可从「查看全部 ›」进入列表页查看。
+      const categories = (data.categories || []).slice(0, 2).map((c) =>
         Object.assign({}, c, { percentText: Math.round((c.ratio || 0) * 100) + '%' })
       );
-      const ranking = (data.ranking || []).map((x) =>
+      const ranking = (data.ranking || []).slice(0, 2).map((x) =>
         Object.assign({}, x, { kgText: fmtKg(x.kg) })
       );
-      const recent = (data.recent || []).map((o) =>
+      const recent = (data.recent || []).slice(0, 2).map((o) =>
         Object.assign({}, o, {
           statusText: STATUS_TEXT[o.status] || '',
           statusClass:

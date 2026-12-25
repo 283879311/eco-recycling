@@ -34,10 +34,10 @@
   <view class="card">
     <view class="row-between">
       <text class="section-title">使用车辆（必选）</text>
-      <button class="act-btn act-soft act-btn-sm" wx:if="{{!vehicleLocked}}" hover-class="act-press" bindtap="goAddVehicle">
+      <view class="act-btn act-soft act-btn-sm mini-add-btn" wx:if="{{!vehicleLocked}}" hover-class="act-press" bindtap="goAddVehicle">
         <image class="act-icon" src="/assets/icons/plus-teal.png" />
         <text>新增车辆</text>
-      </button>
+      </view>
     </view>
     <block wx:if="{{vehicleLocked}}">
       <view class="kv"><text class="k">本单车辆</text><text class="v">{{vehicleText}}</text></view>
@@ -51,9 +51,13 @@
         value="{{vehicleIndex >= 0 ? vehicleIndex : 0}}"
         bindchange="onVehicleChange"
       >
-        <view class="picker full {{selectedVehicleId ? '' : 'picker-empty'}}">{{selectedVehicleId ? selectedVehicleText : '点击选择车辆'}}</view>
+        <view class="vehicle-picker {{selectedVehicleId ? 'vehicle-picker-selected' : 'vehicle-picker-empty'}}">
+          <image class="vehicle-picker-icon" src="/assets/icons/truck-{{selectedVehicleId ? 'teal' : 'gray'}}.png" />
+          <text class="vehicle-picker-text">{{selectedVehicleId ? selectedVehicleText : '点击选择车辆（必选）'}}</text>
+          <image class="vehicle-picker-arrow" src="/assets/icons/chevron-{{selectedVehicleId ? 'teal' : 'gray'}}.png" />
+        </view>
       </picker>
-      <text class="hint" wx:if="{{!vehicleLabels.length}}">还没有可用车辆，请先点右上角「+ 新增车辆」。</text>
+      <text class="hint" wx:if="{{!vehicleLabels.length}}">还没有可用车辆，请先点右上角「新增车辆」。</text>
       <text class="hint" wx:elif="{{!selectedVehicleId}}">请选择本次装车使用的车辆，未选择无法提交。</text>
     </block>
   </view>
@@ -123,7 +127,13 @@
   </view>
 
   <view class="card">
-    <text class="section-title">货物分类（必选，可添加多行）</text>
+    <view class="row-between">
+      <text class="section-title">货物分类（必选，可添加多行）</text>
+      <view class="act-btn act-soft act-btn-sm mini-add-btn" hover-class="act-press" bindtap="addGoods">
+        <image class="act-icon" src="/assets/icons/plus-teal.png" />
+        <text>添加货物</text>
+      </view>
+    </view>
     <view class="goods-row" wx:for="{{goodsList}}" wx:key="index">
       <view class="goods-picker" data-index="{{index}}" bindtap="openCategoryPicker">
         <view class="picker {{item.categoryIndex >= 0 ? 'picker-selected' : 'picker-empty'}}">
@@ -135,10 +145,6 @@
         <image class="del-icon" src="/assets/icons/trash-red.png" />
       </button>
     </view>
-    <button class="act-btn act-soft act-btn-full" hover-class="act-press" bindtap="addGoods">
-      <image class="act-icon" src="/assets/icons/plus-teal.png" />
-      <text>添加一行货物</text>
-    </button>
     <text class="hint" wx:if="{{categoryLabels.length}}">分类来自后台「分类设置」，没有需要的分类请联系管理员新增。</text>
   </view>
 
@@ -183,7 +189,7 @@
             data-ci="{{opt.ci}}"
             bindtap="onCategoryPick"
           >
-            <text class="cat-option-text">{{opt.lev === 1 ? opt.name : opt.label}}</text>
+            <text class="cat-option-text">{{opt.name}}</text>
             <image class="cat-option-check" wx:if="{{opt.selected}}" src="/assets/icons/check-teal.png" />
           </view>
         </view>
