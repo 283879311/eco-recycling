@@ -1,0 +1,194 @@
+/* 管理台 · 称重仿真：沿用全局卡片/按钮口径，仅补充本页专用块 */
+
+.w-head {
+  padding: 8rpx 8rpx 24rpx;
+}
+.w-title {
+  font-size: 34rpx;
+  font-weight: 700;
+  color: #1f2329;
+}
+.w-badge {
+  flex-shrink: 0;
+  margin-left: 16rpx;
+  padding: 4rpx 16rpx;
+  border-radius: 999rpx;
+  background: #e6f4f1;
+  color: #0f766e;
+  font-size: 22rpx;
+}
+.w-note {
+  margin-bottom: 24rpx;
+  padding: 18rpx 24rpx;
+  border-radius: 16rpx;
+  background: #e6f4f1;
+  color: #0f766e;
+  font-size: 26rpx;
+  line-height: 1.6;
+  word-break: break-all;
+}
+
+.no-mb {
+  margin-bottom: 0;
+}
+.w-gap {
+  display: block;
+  margin-top: 16rpx;
+}
+.w-ok {
+  color: #0f766e;
+  font-weight: 600;
+}
+.w-bad {
+  color: #d14343;
+}
+.w-action {
+  flex-shrink: 0;
+  padding: 10rpx 16rpx;
+  color: #0f766e;
+  font-size: 26rpx;
+}
+.w-action-off {
+  opacity: 0.4;
+}
+
+/* ---- 扫描与设备列表 ---- */
+.w-scanning {
+  margin-top: 16rpx;
+}
+.w-device {
+  display: flex;
+  align-items: center;
+  gap: 16rpx;
+  padding: 22rpx 0;
+  border-bottom: 2rpx solid #f2f3f5;
+}
+.w-device:last-child {
+  border-bottom: none;
+  padding-bottom: 4rpx;
+}
+.w-device-name {
+  display: block;
+  font-size: 28rpx;
+  font-weight: 600;
+  margin-bottom: 4rpx;
+}
+.w-link {
+  flex-shrink: 0;
+  color: #0f766e;
+  font-size: 26rpx;
+}
+
+/* ---- 已登录设备条 ---- */
+.w-dev-card {
+  padding: 20rpx 28rpx;
+}
+.w-dev-text {
+  min-width: 0;
+  margin-right: 12rpx;
+}
+.w-dev-name {
+  display: block;
+  font-size: 30rpx;
+  font-weight: 600;
+  margin-bottom: 4rpx;
+}
+
+/* ---- 仿真参数 ---- */
+.w-grid2 {
+  display: flex;
+  gap: 20rpx;
+}
+.w-col {
+  flex: 1;
+  min-width: 0;
+}
+.w-picker {
+  min-height: 80rpx;
+  line-height: 80rpx;
+  padding: 0 20rpx;
+  margin-bottom: 20rpx;
+  box-sizing: border-box;
+  background: #f6f8f7;
+  border-radius: 12rpx;
+  font-size: 28rpx;
+  color: #1f2329;
+}
+.w-switch {
+  padding: 4rpx 0 16rpx;
+  font-size: 28rpx;
+  color: #1f2329;
+}
+
+/* ---- 报文预览 / 接收监视 ---- */
+.w-mono {
+  font-family: Menlo, Consolas, monospace;
+  font-size: 24rpx;
+  color: #1f2329;
+  line-height: 1.6;
+  word-break: break-all;
+}
+.w-preview {
+  margin-top: 14rpx;
+  padding: 16rpx 20rpx;
+  background: #f6f8f7;
+  border-radius: 12rpx;
+}
+.w-last {
+  margin-top: 20rpx;
+}
+.w-last-hex {
+  display: block;
+  margin-top: 8rpx;
+}
+
+/* ---- 运行指标 ---- */
+.w-meta {
+  display: flex;
+  flex-wrap: wrap;
+  margin: 4rpx 0 8rpx;
+}
+.w-meta-item {
+  width: 50%;
+  box-sizing: border-box;
+  padding: 12rpx 0;
+}
+.w-meta-v {
+  display: block;
+  margin-top: 4rpx;
+  font-size: 30rpx;
+  font-weight: 600;
+  color: #1f2329;
+}
+.w-btn {
+  width: 100%;
+  margin: 16rpx 0 0;
+}
+
+/* ---- 接收行 ---- */
+.w-rx {
+  padding: 16rpx 0;
+  border-bottom: 2rpx solid #f2f3f5;
+}
+.w-rx:last-child {
+  border-bottom: none;
+}
+.w-rx-meta {
+  display: block;
+  font-size: 26rpx;
+  color: #1f2329;
+  word-break: break-all;
+}
+.w-rx-hex {
+  display: block;
+  margin-top: 6rpx;
+  font-family: Menlo, Consolas, monospace;
+  font-size: 22rpx;
+  color: #8a9099;
+  word-break: break-all;
+}
+
+.w-foot {
+  display: block;
+  padding: 8rpx 8rpx 48rpx;
+}

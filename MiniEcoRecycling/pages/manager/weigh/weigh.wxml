@@ -1,0 +1,247 @@
+<view class="page">
+  <view class="w-head">
+    <view class="row-between">
+      <text class="w-title">称重仿真 · BLE → UART1</text>
+      <text class="w-badge">仅管理员</text>
+    </view>
+    <text class="hint">用手机蓝牙近场连接 iothub 设备，模拟地磅把称重报文写入 UART1。MQTT 方式后续实施。</text>
+  </view>
+
+  <view class="w-note" wx:if="{{message}}">{{message}}</view>
+
+  <view class="card" wx:if="{{checkingRole}}">
+    <text class="hint">正在核对管理员身份…</text>
+  </view>
+
+  <view class="card" wx:elif="{{!roleOk}}">
+    <text class="card-title">无法进入称重仿真</text>
+    <text class="hint">称重仿真仅对回收站长、站点管理员和系统管理员开放；若身份核对失败，请返回管理台稍后重试。</text>
+  </view>
+
+  <block wx:else>
+    <!-- 设备连接 -->
+    <view class="card" wx:if="{{!loggedIn}}">
+      <view class="row-between">
+        <text class="card-title no-mb">连接设备</text>
+        <text class="tag {{linked ? 'tag-active' : ''}}">{{linked ? '已连接 · 待登录' : '未连接'}}</text>
+      </view>
+
+      <block wx:if="{{!linked}}">
+        <text class="hint w-gap">靠近已通电的 iothub 设备，允许微信使用蓝牙；扫描持续 8 秒，首次会弹出隐私授权。安卓手机还需开启系统定位。</text>
+        <view class="btn-row">
+          <button wx:if="{{!scanning}}" class="primary-btn flex1" bindtap="scan" disabled="{{busy}}">扫描附近设备</button>
+          <button wx:else class="ghost-btn flex1" bindtap="onStopScan">停止扫描</button>
+        </view>
+        <view class="w-scanning" wx:if="{{scanning}}">
+          <text class="hint">正在扫描附近设备…</text>
+        </view>
+        <view
+          class="w-device"
+          wx:for="{{list}}"
+          wx:key="handle"
+          data-id="{{item.handle}}"
+          bindtap="selectDevice"
+        >
+          <view class="flex1">
+            <text class="w-device-name ellipsis">{{item.name}}</text>
+            <text class="hint">标识末段 {{item.hint}} · 信号 {{item.rssi}} dBm</text>
+          </view>
+          <text class="w-link">连接 ›</text>
+        </view>
+      </block>
+
+      <block wx:else>
+        <view class="kv"><text class="k">设备名称</text><text class="v">{{deviceName}}</text></view>
+        <view class="kv"><text class="k">设备标识</text><text class="v">{{deviceId}}</text></view>
+        <view class="kv" wx:if="{{deviceSub}}"><text class="k">版本信息</text><text class="v">{{deviceSub}}</text></view>
+        <text class="hint w-gap">请填写这台设备的管理员账号和密码，密码不会保存到手机。</text>
+        <input
+          class="field"
+          placeholder="设备管理员账号"
+          value="{{username}}"
+          bindinput="onUsernameInput"
+          disabled="{{busy}}"
+          cursor-spacing="64"
+        />
+        <input
+          class="field"
+          password
+          placeholder="设备密码（出厂默认 123456）"
+          value="{{password}}"
+          bindinput="onPasswordInput"
+          disabled="{{busy}}"
+          cursor-spacing="64"
+        />
+        <view class="btn-row">
+          <button class="primary-btn flex1" bindtap="login" disabled="{{busy}}" loading="{{busy}}">登录设备</button>
+          <button class="ghost-btn flex1" bindtap="disconnect" disabled="{{busy}}">断开</button>
+        </view>
+      </block>
+    </view>
+
+    <block wx:if="{{loggedIn}}">
+      <!-- 设备信息 -->
+      <view class="card w-dev-card">
+        <view class="row-between">
+          <view class="flex1 w-dev-text">
+            <text class="w-dev-name ellipsis">{{deviceName}}</text>
+            <text class="hint ellipsis">{{deviceId}}{{deviceSub ? ' · ' + deviceSub : ''}}</text>
+          </view>
+          <text class="w-action {{busy || running ? 'w-action-off' : ''}}" bindtap="disconnect">断开</text>
+        </view>
+      </view>
+
+      <!-- 数据链路 -->
+      <view class="card">
+        <view class="row-between">
+          <text class="card-title no-mb">数据链路</text>
+          <text class="w-action {{busy || running ? 'w-action-off' : ''}}" bindtap="refresh">刷新状态</text>
+        </view>
+        <view class="kv">
+          <text class="k">BLE → UART1</text>
+          <text class="v {{routeOk ? 'w-ok' : 'w-bad'}}">{{routeOk ? '已启用' : '未启用'}}</text>
+        </view>
+        <view class="kv"><text class="k">路由状态</text><text class="v">{{routeBits}}</text></view>
+        <view class="kv" wx:if="{{loaded}}"><text class="k">UART1</text><text class="v">{{uartText}}</text></view>
+        <view class="kv" wx:if="{{loaded}}"><text class="k">TX 计数</text><text class="v">{{uartTx}}</text></view>
+        <text class="hint w-gap" wx:if="{{mqttMirror}}">提示：当前 BLE→MQTT 镜像也开启，仿真帧会同时上报到 MQTT。</text>
+        <text class="hint w-bad" wx:if="{{loaded && !uartOk}}">串口驱动未就绪，UART1 可能无法输出，请到设备端核对串口配置。</text>
+        <text class="hint w-gap" wx:if="{{loaded && !routeOk}}">仿真需要 BLE→UART1 且未处于回环状态。</text>
+        <view class="btn-row" wx:if="{{loaded && !routeOk}}">
+          <button class="ghost-btn flex1" bindtap="fixRoute" disabled="{{busy || running}}">开启 BLE→UART1 / 退出回环</button>
+        </view>
+        <text class="hint w-gap" wx:if="{{loaded && routeOk}}">{{dataReady ? '数据特征可用，可以开始仿真' : '数据特征不可用，请确认固件版本'}}</text>
+      </view>
+
+      <!-- 仿真参数 -->
+      <view class="card">
+        <text class="card-title">仿真参数</text>
+        <text class="hint">停稳目标重量 (kg)</text>
+        <input
+          class="field"
+          type="number"
+          value="{{target}}"
+          data-field="target"
+          bindinput="edit"
+          disabled="{{running || busy}}"
+          placeholder="1000-100000"
+        />
+        <view class="w-grid2">
+          <view class="w-col">
+            <text class="hint">车辆速度 (km/h)</text>
+            <input
+              class="field"
+              type="number"
+              value="{{speed}}"
+              data-field="speed"
+              bindinput="edit"
+              disabled="{{running || busy}}"
+              placeholder="1-15"
+            />
+          </view>
+          <view class="w-col">
+            <text class="hint">发送节拍</text>
+            <picker
+              mode="selector"
+              range="{{intervalLabels}}"
+              value="{{intervalIndex}}"
+              bindchange="pickInterval"
+              disabled="{{running || busy}}"
+            >
+              <view class="w-picker">{{intervalText}} ›</view>
+            </picker>
+          </view>
+        </view>
+        <view class="w-grid2">
+          <view class="w-col">
+            <text class="hint">重量协议</text>
+            <picker
+              mode="selector"
+              range="{{protocolLabels}}"
+              value="{{protocolIndex}}"
+              bindchange="pickProtocol"
+              disabled="{{running || busy}}"
+            >
+              <view class="w-picker">{{protocolText}} ›</view>
+            </picker>
+          </view>
+          <view class="w-col">
+            <text class="hint">步进跳动</text>
+            <picker
+              mode="selector"
+              range="{{stepLabels}}"
+              value="{{stepIndex}}"
+              bindchange="pickStep"
+              disabled="{{running || busy || allowDecimal}}"
+            >
+              <view class="w-picker">{{stepText}} ›</view>
+            </picker>
+          </view>
+        </view>
+        <view class="row-between w-switch">
+          <text>允许小数值输出</text>
+          <switch color="#0f766e" checked="{{allowDecimal}}" bindchange="toggleDecimal" disabled="{{running || busy}}" />
+        </view>
+        <text class="hint">未开启时按步进取整；开启后 EMS 保留 1 位小数、DS10 按 1 位小数输出（目标过大时自动退回整数）。</text>
+        <text class="hint">目标重量支持 1000-100000 的整数；速度 1-15 km/h 影响上磅与驶出节奏。</text>
+      </view>
+
+      <!-- 目标报文预览 -->
+      <view class="card">
+        <view class="row-between">
+          <text class="card-title no-mb">目标报文预览</text>
+          <text class="hint">{{allowDecimal ? '小数输出' : '整数步进'}}</text>
+        </view>
+        <view class="w-mono w-preview">{{previewPreview}}</view>
+        <view class="w-mono w-preview">{{previewHex}}</view>
+      </view>
+
+      <!-- 运行控制 -->
+      <view class="card">
+        <text class="card-title">运行控制</text>
+        <view class="w-meta">
+          <view class="w-meta-item">
+            <text class="hint">已发送</text>
+            <text class="w-meta-v">{{sendCount}} 帧</text>
+          </view>
+          <view class="w-meta-item">
+            <text class="hint">当前阶段</text>
+            <text class="w-meta-v">{{phaseText}}</text>
+          </view>
+          <view class="w-meta-item">
+            <text class="hint">当前重量</text>
+            <text class="w-meta-v">{{weightText}}</text>
+          </view>
+          <view class="w-meta-item">
+            <text class="hint">当前节拍</text>
+            <text class="w-meta-v">{{intervalText}}</text>
+          </view>
+        </view>
+        <text class="hint w-gap" wx:if="{{running}}">目标 {{targetActive}} · {{phaseText}}{{exitWaiting ? ' · 可点击车辆驶出' : ''}}</text>
+        <button class="primary-btn w-btn" bindtap="start" disabled="{{busy || (running && !canRestart)}}">{{running ? (canRestart ? '再次上磅' : '正在发送') : '车辆上磅'}}</button>
+        <button class="ghost-btn w-btn" bindtap="exitVehicle" disabled="{{!exitWaiting}}">车辆驶出</button>
+        <button class="ghost-btn w-btn" wx:if="{{running}}" bindtap="stop">停止发送</button>
+        <view class="w-last">
+          <text class="hint">最近发送 · {{lastPreview}}</text>
+          <text class="w-mono w-last-hex">{{lastHex}}</text>
+        </view>
+      </view>
+
+      <!-- 接收监视 -->
+      <view class="card">
+        <view class="row-between">
+          <text class="card-title no-mb">接收监视 · UART1 → BLE</text>
+          <text class="w-action {{rxRows.length ? '' : 'w-action-off'}}" bindtap="clearRx">清空</text>
+        </view>
+        <text class="hint">订阅 DATA 通知，显示串口返回的原始字节；无应用层校验。</text>
+        <text class="hint w-gap" wx:if="{{!rxRows.length}}">等待数据…</text>
+        <view class="w-rx" wx:for="{{rxRows}}" wx:key="id">
+          <text class="w-rx-meta">{{item.time}} · {{item.text}}</text>
+          <text class="w-rx-hex">{{item.hex}}</text>
+        </view>
+      </view>
+
+      <text class="hint w-foot">BLE 数据通道为 best-effort，写入特征成功不代表仪表已收到；可用 UART TX 计数与串口端实际输出核对。</text>
+    </block>
+  </block>
+</view>

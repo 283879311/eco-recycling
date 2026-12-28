@@ -6,6 +6,10 @@
         <text class="m-name">{{displayName}}</text>
         <text class="m-role">{{roleText}}</text>
       </view>
+      <view class="m-tool" wx:if="{{canWeigh}}" bindtap="goWeigh" hover-class="m-tool-press">
+        <text>称重仿真</text>
+        <text class="m-tool-arrow">›</text>
+      </view>
     </view>
 
     <view class="m-scope">

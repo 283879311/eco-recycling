@@ -5,6 +5,7 @@
     "pages/manager/home/home",
     "pages/manager/orders/orders",
     "pages/manager/trace/trace",
+    "pages/manager/weigh/weigh",
     "pages/load/load",
     "pages/vehicle/add/add",
     "pages/pick-location/pick-location",

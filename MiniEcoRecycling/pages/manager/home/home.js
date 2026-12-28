@@ -19,6 +19,8 @@ const { drawTrend, fmtKg } = require('../../../utils/chart.js');
 
 // 与后台口径一致：状态 10待装车 20收运中 30已完成 90已取消
 const STATUS_TEXT = { 10: '待装车', 20: '收运中', 30: '已完成', 90: '已取消' };
+// 与 pages/index/index.js 同一口径：三个管理角色可使用管理台工具
+const MANAGER_ROLES = ['station_chief', 'station_admin', 'admin'];
 const RANGE_TEXT = { today: '今日', week: '近 7 天', month: '近 30 天' };
 
 function fmtTime(v) {
@@ -46,6 +48,7 @@ Page({
     recent: [],
     scope: null,
     scopeText: '',
+    canWeigh: false,
   },
 
   onShow() {
@@ -66,6 +69,7 @@ Page({
           me: me || null,
           displayName: (me && (me.nickName || me.wxNickName || me.staffNo)) || '管理员',
           roleText: (me && me.roleName) || '',
+          canWeigh: MANAGER_ROLES.indexOf(roleKey) >= 0,
         });
         this.load(this.data.range);
       },
@@ -175,6 +179,12 @@ Page({
     const r = e.currentTarget.dataset.range;
     if (!r || r === this.data.range) return;
     this.load(r).catch(() => {});
+  },
+
+  /** 称重仿真（仅管理台角色可见，页面内还会再核对一次角色） */
+  goWeigh() {
+    if (!this.data.canWeigh) return;
+    wx.navigateTo({ url: '/pages/manager/weigh/weigh' });
   },
 
   /** 站长切到工作台干活 */
